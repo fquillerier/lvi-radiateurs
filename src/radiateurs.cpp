@@ -84,11 +84,12 @@ void Radiateurs::demarrer(bool legere) {
         this->settings_.corr_ready = false;
     }
     if (!this->energy_pref_.load(&this->energy_)) this->energy_ = EnergyStore{};
+    if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ABSENT) this->maison_ = Maison{};
     // Émission autorisée par défaut (le module pilote les radiateurs) ; le choix fait dans l'application reste.
     uint8_t tx = 1;
     this->tx_pref_.load(&tx);
     this->tx_ = tx != 0;
-    uint8_t ec = 1;
+    uint8_t ec = 0;  // fenêtre d'écoute désactivée par défaut (mémoire)
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
     this->ring_.set_capacity(this->ecoute_ ? 150 : 0);
@@ -124,6 +125,7 @@ void Radiateurs::demarrer(bool legere) {
         this->sample_tick_();
         this->pairing_tick_();
         this->energy_tick_();
+        this->programme_tick_();
         this->ha_tick_();
         if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
     });
@@ -842,7 +844,15 @@ bool Radiateurs::set_device_name(uint32_t id, const std::string& name) {
 
 bool Radiateurs::save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    bool nouveau = index < 0;
     if (!set_room(this->rooms_, index, name, watts, rx, tx)) return false;
+    // Un nouveau radiateur reçoit les températures par défaut (Plus › Application).
+    size_t k = this->rooms_.n - 1;
+    if (nouveau && k < 12) {
+        for (int s = 0; s < 3; s++) this->temps_.t[k][s] = this->maison_.def_c10[s];
+        this->temps_pref_.save(&this->temps_);
+        this->prog_applique_ = 0xff;  // le programme de la maison s'applique aussi à lui
+    }
     this->save_rooms_();
     this->ha_relire_ = true;
     return true;
@@ -895,6 +905,85 @@ bool Radiateurs::delete_room(size_t index) {
     this->save_rooms_();
     this->ha_relire_ = true;  // publish the discovery again
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// Toute la maison : « Je suis là » suit l'horaire du jour (confort de debut à fin, éco sinon), « Je suis
+// absent » met tout en hors gel. Le programme n'envoie un ordre qu'au changement (activation, 8 h, 22 h) :
+// une pièce réglée à la main garde son réglage jusqu'au changement suivant.
+
+uint8_t Radiateurs::programme_voulu_() {
+    if (this->maison_.prog == PROG_ABSENT) return 0x02;
+    if (this->maison_.prog != PROG_PRESENT) return 0xff;
+    struct tm t;
+    if (!socle::noyau().heureLocale(socle::noyau().epoch(), t)) return 0xff;  // heure pas encore connue
+    uint16_t m = (uint16_t)(t.tm_hour * 60 + t.tm_min);
+    const Maison& h = this->maison_;
+    bool confort = h.debut <= h.fin ? (m >= h.debut && m < h.fin) : (m >= h.debut || m < h.fin);
+    return confort ? 0x00 : 0x03;
+}
+
+void Radiateurs::programme_tick_() {
+    static uint32_t dernier = 0;
+    if (millis() - dernier < 5000) return;
+    dernier = millis();
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    uint8_t voulu = this->programme_voulu_();
+    if (voulu == 0xff || voulu == this->prog_applique_ || !this->tx_) return;
+    std::string err = this->house_command(voulu);
+    this->prog_applique_ = voulu;
+    const char* nom = voulu == 0x00 ? "confort" : voulu == 0x03 ? "éco" : "hors gel";
+    if (err.empty())
+        JOURNAL_R(TAG, "Maison : %s (%s)", nom, this->maison_.prog == PROG_ABSENT ? "je suis absent" : "je suis là");
+    else
+        JOURNAL_R(TAG, "Maison : %s impossible (%s)", nom, err.c_str());
+    this->counts_dirty_ = true;
+}
+
+std::string Radiateurs::set_programme(uint8_t prog) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (prog > PROG_ABSENT) return "programme inconnu";
+    if (!this->tx_) return "émission désactivée";
+    this->maison_.prog = prog;
+    this->maison_pref_.save(&this->maison_);
+    this->prog_applique_ = 0xff;  // appliqué tout de suite
+    this->ha_relire_ = true;
+    return "";
+}
+
+std::string Radiateurs::set_horaires(uint16_t debut, uint16_t fin) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (debut >= 24 * 60 || fin >= 24 * 60 || debut == fin) return "horaires invalides";
+    this->maison_.debut = debut;
+    this->maison_.fin = fin;
+    this->maison_pref_.save(&this->maison_);
+    this->prog_applique_ = 0xff;
+    return "";
+}
+
+std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    int16_t c10 = (int16_t)lroundf(c * 10), e10 = (int16_t)lroundf(e * 10), h10 = (int16_t)lroundf(h * 10);
+    if (c10 < 55 || c10 > 300) return "confort entre 5,5 et 30 °C";
+    if (e10 < 55 || e10 > 190 || e10 > c10 - 5) return "éco entre 5,5 et 19 °C, au plus confort − 0,5 °C";
+    if (h10 < 50 || h10 > 100) return "hors gel entre 5 et 10 °C";
+    this->maison_.def_c10[0] = c10;
+    this->maison_.def_c10[1] = e10;
+    this->maison_.def_c10[2] = h10;
+    this->maison_pref_.save(&this->maison_);
+    if (!tous) return "";
+    for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
+        set_mode_temp(this->temps_, i, 0x00, c10, this->max_of_(i));
+        set_mode_temp(this->temps_, i, 0x03, e10, this->max_of_(i));
+        set_mode_temp(this->temps_, i, 0x02, h10, this->max_of_(i));
+    }
+    this->temps_pref_.save(&this->temps_);
+    // Les radiateurs reçoivent la température de leur mode actuel.
+    for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
+        uint8_t o = this->last_order_[i];
+        if (this->rooms_.rooms[i].rx_id && (o == 0x00 || o == 0x03 || o == 0x02)) this->room_command(i, o);
+    }
+    return "";
 }
 
 void Radiateurs::set_listening(bool on) {
@@ -1005,6 +1094,12 @@ std::string Radiateurs::json_state() {
     j += ",\"valid\":" + std::to_string(this->registry_.valid_frames());
     j += ",\"other\":" + std::to_string(this->registry_.other_frames());
     j += ",\"ecoute\":" + std::string(this->ecoute_ ? "true" : "false");
+    j += ",\"maison\":{\"prog\":" + std::to_string(this->maison_.prog) +
+         ",\"debut\":" + std::to_string(this->maison_.debut) + ",\"fin\":" + std::to_string(this->maison_.fin) +
+         ",\"voulu\":" + std::to_string(this->programme_voulu_()) +
+         ",\"dc\":" + json_num1(this->maison_.def_c10[0] / 10.0f) +
+         ",\"de\":" + json_num1(this->maison_.def_c10[1] / 10.0f) +
+         ",\"dh\":" + json_num1(this->maison_.def_c10[2] / 10.0f) + "}";
     j += ",\"buffered\":" + std::to_string(this->ring_.size()) +
          ",\"capacity\":" + std::to_string(this->ring_.capacity());
     j += ",\"last\":" + std::to_string(this->ring_.last_seq());
@@ -1282,8 +1377,10 @@ void Radiateurs::set_cold_threshold(float c) {
 // Home Assistant (MQTT du socle) : un appareil « le module » avec, par pièce, un thermostat pilotable et ses
 // capteurs. États dans lvi/piece/<i> (mêmes identifiants que la version ESPHome : lvi_p<i>_temp…).
 
-static const char* const PRESETS[] = {"Confort", "Éco", "Hors gel", "Boost"};
-static const uint8_t PRESET_MODES[] = {0x00, 0x03, 0x02, 0x04};
+static const char* const PRESETS[] = {"Confort", "Éco", "Hors gel"};
+static const uint8_t PRESET_MODES[] = {0x00, 0x03, 0x02};
+static const size_t NPRESETS = 3;
+static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Je suis absent"};
 
 static std::string q(const std::string& s) { return json_str(s); }
 static std::string json_num3(double v) {
@@ -1340,7 +1437,7 @@ void Radiateurs::ha_decouverte_() {
         }
         // Thermostat : chauffe / arrêt, préréglages Confort, Éco, Hors gel, Boost ; la consigne est celle du mode.
         std::string pr = "[";
-        for (size_t k = 0; k < 4; k++) pr += (k ? "," : "") + q(PRESETS[k]);
+        for (size_t k = 0; k < NPRESETS; k++) pr += (k ? "," : "") + q(PRESETS[k]);
         pr += "]";
         m.decouverte("climate", pi + "thermostat",
                      "{\"name\":" + q(room) + ",\"uniq_id\":" + q(std::string(nom) + "_" + pi + "thermostat") +
@@ -1355,11 +1452,14 @@ void Radiateurs::ha_decouverte_() {
                          ",\"action_template\":\"{{ value_json.action }}\",\"min_temp\":5,\"max_temp\":30,"
                          "\"temp_step\":0.5,\"precision\":0.1,\"temperature_unit\":\"C\"" +
                          dispo + ",\"dev\":" + dev + "}");
-        m.decouverte("button", pi + "boost",
-                     "{\"name\":" + q(room + " boost") + ",\"uniq_id\":" + q(std::string(nom) + "_" + pi + "boost") +
-                         ",\"cmd_t\":" + q(base + "/boost/set") + ",\"pl_prs\":\"30\",\"ic\":\"mdi:fire\"" + dispo +
-                         ",\"dev\":" + dev + "}");
+        m.decouverte("button", pi + "boost", "");  // boost retiré (inutile sur un bain d'huile)
     }
+    // Toute la maison : Je suis là / Je suis absent (Manuel : aucun programme).
+    m.decouverte("select", "maison",
+                 "{\"name\":\"Maison\",\"uniq_id\":" + q(std::string(nom) + "_maison") +
+                     ",\"stat_t\":" + q(m.sujet("maison")) + ",\"cmd_t\":" + q(m.sujet("maison/set")) +
+                     ",\"options\":[\"Manuel\",\"Je suis là\",\"Je suis absent\"],\"ic\":\"mdi:home-account\"" + dispo +
+                     ",\"dev\":" + dev + "}");
     // Module : signal Wi-Fi et mise à jour (comme la version ESPHome).
     m.decouverte("sensor", "wifi",
                  "{\"name\":\"Signal Wi-Fi\",\"uniq_id\":" + q(std::string(nom) + "_wifi") +
@@ -1389,17 +1489,13 @@ void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::stri
         else if (v == "heat")
             err = this->room_command(i, ordre == 0x01 || ordre == 0xff || mode_slot(ordre) < 0 ? 0x00 : ordre);
     } else if (quoi == "preset") {
-        for (size_t k = 0; k < 4; k++)
-            if (v == PRESETS[k])
-                err = PRESET_MODES[k] == 0x04 ? this->room_boost(i, 30) : this->room_command(i, PRESET_MODES[k]);
+        for (size_t k = 0; k < NPRESETS; k++)
+            if (v == PRESETS[k]) err = this->room_command(i, PRESET_MODES[k]);
     } else if (quoi == "consigne") {
         float c = strtof(v.c_str(), nullptr);
-        // La consigne de Home Assistant devient celle du mode en cours (confort s'il est à l'arrêt ou en boost).
+        // La consigne de Home Assistant devient celle du mode en cours (confort s'il est à l'arrêt).
         uint8_t mode = ordre == 0x03 || ordre == 0x02 ? ordre : 0x00;
         err = this->room_command(i, mode, c);
-    } else if (quoi == "boost") {
-        int min = atoi(v.c_str());
-        err = this->room_boost(i, min > 0 ? min : 30);
     }
     if (!err.empty()) JOURNAL_R(TAG, "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
     this->counts_dirty_ = true;
@@ -1417,13 +1513,21 @@ void Radiateurs::ha_tick_() {
         if (!abonne) {
             abonne = true;
             for (size_t i = 0; i < MAX_ROOMS; i++)
-                for (const char* quoi : {"mode", "preset", "consigne", "boost"}) {
+                for (const char* quoi : {"mode", "preset", "consigne"}) {
                     std::string s = m.sujet(("piece/" + std::to_string(i) + "/" + quoi + "/set").c_str());
                     m.abonner(s, [this, i, quoi](const std::string&, const std::string& msg) {
                         std::lock_guard<std::recursive_mutex> lock(this->mu_);
                         if (i < this->rooms_.n) this->ha_commande_(i, quoi, msg);
                     });
                 }
+            m.abonner(m.sujet("maison/set"), [this](const std::string&, const std::string& msg) {
+                for (uint8_t k = 0; k < 3; k++)
+                    if (msg == PROGRAMMES[k]) {
+                        std::string e = this->set_programme(k);
+                        if (!e.empty()) JOURNAL_R(TAG, "Home Assistant, maison : %s", e.c_str());
+                    }
+                this->counts_dirty_ = true;
+            });
             m.abonner(m.sujet("maj/installer"), [](const std::string&, const std::string&) {
                 std::string d = socle::jsonLireTexte(socle::maj().jsonEtat(), nullptr, "derniere");
                 if (!d.empty()) socle::maj().installer("", "", d.c_str(), false, "Home Assistant");
@@ -1448,7 +1552,7 @@ void Radiateurs::ha_tick_() {
         int mode = i < 12 && this->last_order_[i] != 0xff ? this->last_order_[i] : d && d->has_setpoint ? d->mode : -1;
         const char* hvac = mode < 0 ? "None" : mode == 0x01 ? "off" : "heat";
         const char* preset = "none";
-        for (size_t k = 0; k < 4; k++)
+        for (size_t k = 0; k < NPRESETS; k++)
             if (mode == PRESET_MODES[k]) preset = PRESETS[k];
         // En chauffe : le bit du rapport (immédiat), sinon la montée du compteur entre deux rapports.
         bool chauffe = d && (d->has_heating ? d->heating : d->has_rise && d->rose);
@@ -1468,6 +1572,7 @@ void Radiateurs::ha_tick_() {
                          "}";
         m.publier(m.sujet(("piece/" + std::to_string(i)).c_str()), st, true);
     }
+    m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= 2 ? this->maison_.prog : 0], true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();
     std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");

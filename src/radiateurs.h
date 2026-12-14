@@ -83,6 +83,12 @@ class Radiateurs {
     void set_sample_interval(uint16_t minutes);
     // Fenêtre d'écoute du module (12 Ko) : désactivable pour laisser la mémoire au reste.
     void set_listening(bool on);
+    // Toute la maison : « Je suis là » (confort de `debut` à `fin`, éco sinon) ou « Je suis absent » (hors gel).
+    enum Programme : uint8_t { PROG_AUCUN = 0, PROG_PRESENT = 1, PROG_ABSENT = 2 };
+    std::string set_programme(uint8_t prog);
+    std::string set_horaires(uint16_t debut_min, uint16_t fin_min);
+    // Températures données aux nouveaux radiateurs (et à tous si `tous`) : confort, éco, hors gel en °C.
+    std::string set_temps_defaut(float c, float e, float h, bool tous);
     void set_crc(bool on);
     void set_tx(bool on);
     void select_preset(size_t index);
@@ -203,7 +209,18 @@ class Radiateurs {
     Pref settings_pref_{"reglages"};
     Pref tx_pref_{"emission"};
     Pref ecoute_pref_{"ecoute"};
-    bool ecoute_{true};
+    bool ecoute_{false};
+    struct Maison {
+        uint8_t prog{PROG_AUCUN};
+        uint16_t debut{8 * 60};
+        uint16_t fin{22 * 60};
+        int16_t def_c10[3]{190, 170, 50};  // confort, éco, hors gel par défaut
+    };
+    Maison maison_{};
+    Pref maison_pref_{"maison"};
+    uint8_t prog_applique_{0xff};  // mode déjà envoyé par le programme (0 confort, 3 éco, 2 hors gel)
+    void programme_tick_();
+    uint8_t programme_voulu_();
     bool hist_dirty_{false};
     uint32_t last_hist_save_ms_{0};
     uint32_t last_sample_ms_{0};

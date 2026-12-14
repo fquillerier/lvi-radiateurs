@@ -1,5 +1,15 @@
 # Versions
 
+## 1.1.0
+- **Toute la maison : « Je suis là » et « Je suis absent »**, comme sur le spa. Je suis là : confort de 8 h à 22 h, éco le reste du temps (heures réglables dans Plus › Application). Je suis absent : hors gel partout. Toucher le bouton déjà choisi arrête le programme. Dans Home Assistant : liste « Maison » (Manuel, Je suis là, Je suis absent).
+- **Températures par défaut** (Plus › Application) : confort 19 °C, éco 17 °C, hors gel 5 °C pour chaque nouveau radiateur, avec « Appliquer à tous les radiateurs ».
+- **Relevés des températures** : le réglage (toutes les 10 min par défaut, le même pour toutes les pièces) passe dans Plus › Application.
+- **Dépannage** : trois onglets, Journal, Espion (l'écoute radio) et Tests. Le Journal quitte le menu Plus. L'onglet Appareils disparaît. Dans l'espion, les trames portent le nom de la pièce du radiateur (« Module → Chambre rouge »).
+- **Accueil** : le signal de réception du radiateur s'affiche à côté de l'icône de détection de fenêtre.
+- **Fiche du radiateur** : température maximale, détection de fenêtre ouverte (non prise en charge, désactivée, activée) et limitation de puissance (non prise en charge, 55, 70, 100 %) y sont réglées ; les réglages avancés quittent la page de la pièce. Titres des réglages en gras.
+- **Boost supprimé** (inutile sur un radiateur à bain d'huile), aussi dans Home Assistant.
+- Fenêtre d'écoute du module désactivée par défaut (mémoire).
+
 ## 1.0.3
 - **Mémoire** : la connexion chiffrée (mise à jour en ligne, météo) échouait faute de mémoire (« SSL - Memory allocation failed », 77 Ko libres).
   - Fenêtre d'écoute du module ramenée de 400 à 150 trames (12 Ko au lieu de 32), et **désactivable** dans Dépannage › Écoute, comme sur le spa.
