@@ -1,5 +1,8 @@
 # Versions
 
+## 1.1.1
+- **Mémoire pour la mise à jour en ligne** : l'historique (3 000 relevés, 36 Ko) n'est plus gardé en mémoire vive mais directement dans un fichier de la flash ; seuls les relevés pas encore écrits restent en mémoire (écrits toutes les 30 min et avant un redémarrage). L'historique de la version précédente est repris.
+
 ## 1.1.0
 - **Toute la maison : « Je suis là » et « Je suis absent »**, comme sur le spa. Je suis là : confort de 8 h à 22 h, éco le reste du temps (heures réglables dans Plus › Application). Je suis absent : hors gel partout. Toucher le bouton déjà choisi arrête le programme. Dans Home Assistant : liste « Maison » (Manuel, Je suis là, Je suis absent).
 - **Températures par défaut** (Plus › Application) : confort 19 °C, éco 17 °C, hors gel 5 °C pour chaque nouveau radiateur, avec « Appliquer à tous les radiateurs ».

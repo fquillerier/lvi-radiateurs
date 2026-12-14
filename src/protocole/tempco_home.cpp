@@ -192,6 +192,141 @@ std::vector<uint8_t> History::serialize() const {
     return out;
 }
 
+static void pack_sample(const Sample& s, uint8_t* q) {
+    for (int sh = 0; sh < 4; sh++) q[sh] = (uint8_t)(s.minute >> (8 * sh));
+    q[4] = s.room;
+    q[5] = s.mode;
+    q[6] = s.power;
+    q[7] = 0;
+    q[8] = (uint8_t)(s.temp & 0xff);
+    q[9] = (uint8_t)((uint16_t)s.temp >> 8);
+    q[10] = (uint8_t)(s.set & 0xff);
+    q[11] = (uint8_t)((uint16_t)s.set >> 8);
+}
+
+Sample unpack_sample(const uint8_t* q) {
+    Sample s;
+    s.minute = (uint32_t)q[0] | (uint32_t)q[1] << 8 | (uint32_t)q[2] << 16 | (uint32_t)q[3] << 24;
+    s.room = q[4];
+    s.mode = q[5];
+    s.power = q[6];
+    s.temp = (int16_t)(q[8] | q[9] << 8);
+    s.set = (int16_t)(q[10] | q[11] << 8);
+    return s;
+}
+
+static const uint8_t ROOM_DELETED = 0xfd;
+
+bool FlashHistory::write_header_() {
+    uint8_t h[16] = {'H', 'F', '1', 0};
+    uint32_t v[3] = {(uint32_t)this->capacity_, this->head_, this->count_};
+    for (int k = 0; k < 3; k++)
+        for (int b = 0; b < 4; b++) h[4 + k * 4 + b] = (uint8_t)(v[k] >> (8 * b));
+    return this->dev_->write(0, h, sizeof(h));
+}
+
+bool FlashHistory::open(HistoryDevice* dev, bool& fresh) {
+    this->dev_ = dev;
+    this->pending_.clear();
+    uint8_t h[16];
+    fresh = true;
+    if (dev->read(0, h, sizeof(h)) && h[0] == 'H' && h[1] == 'F' && h[2] == '1') {
+        uint32_t v[3];
+        for (int k = 0; k < 3; k++)
+            v[k] = (uint32_t)h[4 + k * 4] | (uint32_t)h[5 + k * 4] << 8 | (uint32_t)h[6 + k * 4] << 16 |
+                   (uint32_t)h[7 + k * 4] << 24;
+        if (v[0] == this->capacity_ && v[1] < v[0] && v[2] <= v[0]) {
+            this->head_ = v[1];
+            this->count_ = v[2];
+            fresh = false;
+            return true;
+        }
+    }
+    this->head_ = 0;
+    this->count_ = 0;
+    return this->write_header_();
+}
+
+void FlashHistory::add(const Sample& s) {
+    this->pending_.push_back(s);
+    if (this->pending_.size() >= 64) this->flush();
+    // Never more than the file holds, even if writing fails.
+    if (this->pending_.size() > this->capacity_) this->pending_.erase(this->pending_.begin());
+}
+
+bool FlashHistory::flush() {
+    if (this->dev_ == nullptr || this->pending_.empty()) return true;
+    bool ok = true;
+    for (const Sample& s : this->pending_) {
+        uint8_t q[12];
+        pack_sample(s, q);
+        ok &= this->dev_->write(16 + (size_t)this->head_ * 12, q, sizeof(q));
+        this->head_ = (uint32_t)((this->head_ + 1) % this->capacity_);
+        if (this->count_ < this->capacity_) this->count_++;
+    }
+    ok &= this->write_header_();
+    if (ok) this->pending_.clear();
+    return ok;
+}
+
+// Visits the samples in the file, oldest first, by pieces of 32; `write_back`
+// saves the pieces the visitor changed.
+void FlashHistory::each_(const std::function<void(Sample&, bool& changed)>& f, bool write_back) const {
+    if (this->dev_ == nullptr || this->count_ == 0) return;
+    uint8_t b[12 * 32];
+    size_t start = (this->head_ + this->capacity_ - this->count_) % this->capacity_;
+    size_t k = 0;
+    while (k < this->count_) {
+        size_t pos = (start + k) % this->capacity_;
+        size_t n = this->count_ - k;
+        if (n > 32) n = 32;
+        if (n > this->capacity_ - pos) n = this->capacity_ - pos;  // up to the end of the file, then from 0
+        if (!this->dev_->read(16 + pos * 12, b, n * 12)) return;
+        bool changed = false;
+        for (size_t j = 0; j < n; j++) {
+            Sample s = unpack_sample(b + j * 12);
+            bool c = false;
+            f(s, c);
+            if (c) {
+                pack_sample(s, b + j * 12);
+                changed = true;
+            }
+        }
+        if (write_back && changed) this->dev_->write(16 + pos * 12, b, n * 12);
+        k += n;
+    }
+}
+
+std::vector<Sample> FlashHistory::query(int room, uint32_t from_minute) const {
+    std::vector<Sample> out;
+    auto keep = [&](const Sample& s) {
+        if (s.room != ROOM_DELETED && (room < 0 || s.room == room) && s.minute >= from_minute) out.push_back(s);
+    };
+    this->each_([&](Sample& s, bool&) { keep(s); }, false);
+    for (const Sample& s : this->pending_) keep(s);
+    return out;
+}
+
+void FlashHistory::drop_room(uint8_t room) {
+    auto fix = [room](Sample& s, bool& c) {
+        if (s.room == room) {
+            s.room = ROOM_DELETED;
+            c = true;
+        } else if (s.room > room && s.room < 0xf0) {
+            s.room--;
+            c = true;
+        }
+    };
+    this->each_(fix, true);
+    std::vector<Sample> keep;
+    for (Sample s : this->pending_) {
+        bool c = false;
+        fix(s, c);
+        if (s.room != ROOM_DELETED) keep.push_back(s);
+    }
+    this->pending_.swap(keep);
+}
+
 bool History::load(const uint8_t* data, size_t len) {
     if (len < 6 || data[0] != 'T' || data[1] != 'H' || data[2] != 1) return false;
     size_t n = data[4] | data[5] << 8;

@@ -190,6 +190,45 @@ class History {
     size_t count_{0};
 };
 
+// History kept in a file (flash) instead of memory: a ring of 12-byte samples
+// after a 16-byte header (magic "HF1", capacity, head, count). Only the samples
+// not yet written stay in memory (flush() every 30 min, before a restart, or
+// when 64 are waiting). The storage is abstract (tested on PC with memory).
+class HistoryDevice {
+  public:
+    virtual ~HistoryDevice() {}
+    virtual bool read(size_t offset, void* data, size_t len) = 0;
+    virtual bool write(size_t offset, const void* data, size_t len) = 0;
+};
+
+// A 12-byte sample as saved (same layout in both history formats).
+Sample unpack_sample(const uint8_t* q);
+
+class FlashHistory {
+  public:
+    explicit FlashHistory(size_t capacity) : capacity_(capacity) {}
+    // Reads the header; a missing or different file is started empty (`fresh`).
+    bool open(HistoryDevice* dev, bool& fresh);
+    void add(const Sample& s);
+    bool flush();
+    size_t pending() const { return this->pending_.size(); }
+    std::vector<Sample> query(int room, uint32_t from_minute) const;
+    size_t size() const { return this->count_ + this->pending_.size(); }
+    size_t capacity() const { return this->capacity_; }
+    void drop_room(uint8_t room);
+    // Size of the file for `capacity` samples.
+    static size_t file_size(size_t capacity) { return 16 + capacity * 12; }
+
+  protected:
+    void each_(const std::function<void(Sample&, bool& changed)>& f, bool write_back) const;
+    bool write_header_();
+    HistoryDevice* dev_{nullptr};
+    size_t capacity_;
+    uint32_t head_{0};
+    uint32_t count_{0};
+    std::vector<Sample> pending_;
+};
+
 // Alerts of a room. silent: the radiator was heard but not for `silent_ms`, or
 // never heard after the module has been up that long. cold: its last reported
 // temperature (still fresh) is below the threshold.

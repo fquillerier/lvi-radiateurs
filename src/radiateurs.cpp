@@ -135,29 +135,63 @@ void Radiateurs::boucle() { radio().boucle(); }
 
 uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
+// Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
+// les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
+static const char* const FICHIER_HISTORIQUE_FLASH = "/historique2.bin";
+class FichierHistorique : public HistoryDevice {
+  public:
+    File f;
+    bool read(size_t o, void* p, size_t n) override { return f && f.seek(o) && f.read((uint8_t*)p, n) == n; }
+    bool write(size_t o, const void* p, size_t n) override {
+        if (!f || !f.seek(o) || f.write((const uint8_t*)p, n) != n) return false;
+        if (o == 0) f.flush();  // l'en-tête est écrit en dernier : le fichier est alors cohérent
+        return true;
+    }
+};
+static FichierHistorique g_fichier_hist;
+
 void Radiateurs::load_history_() {
-    if (!LittleFS.begin(true)) return;
-    File f = LittleFS.open(FICHIER_HISTORIQUE, "r");
-    if (!f) return;
-    std::vector<uint8_t> buf(f.size());
-    size_t n = f.read(buf.data(), buf.size());
-    f.close();
-    if (n == buf.size() && this->history_.load(buf.data(), n))
-        JOURNAL_R(TAG, "Historique rechargé : %u relevés", (unsigned)this->history_.size());
+    if (!LittleFS.begin(true)) {
+        socle::noyau().journal('E', "Historique : mémoire flash indisponible");
+        return;
+    }
+    size_t taille = FlashHistory::file_size(this->history_.capacity());
+    File t = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r");
+    bool bon = t && t.size() == taille;
+    if (t) t.close();
+    if (!bon) {
+        // Fichier créé à sa taille finale (zéros), une fois.
+        File c = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "w");
+        uint8_t z[256] = {};
+        for (size_t k = 0; c && k < taille; k += sizeof(z)) c.write(z, taille - k < sizeof(z) ? taille - k : sizeof(z));
+        if (c) c.close();
+    }
+    g_fichier_hist.f = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r+");
+    bool neuf = false;
+    if (!g_fichier_hist.f || !this->history_.open(&g_fichier_hist, neuf)) {
+        socle::noyau().journal('E', "Historique : fichier impossible à ouvrir");
+        return;
+    }
+    // Ancien format (versions 1.0.x, tout en mémoire) : repris une fois, par morceaux.
+    File old = LittleFS.open(FICHIER_HISTORIQUE, "r");
+    if (old) {
+        uint8_t h[6];
+        if (old.read(h, 6) == 6 && h[0] == 'T' && h[1] == 'H' && h[2] == 1) {
+            uint8_t q[12];
+            while (old.read(q, 12) == 12) this->history_.add(unpack_sample(q));
+            this->history_.flush();
+        }
+        old.close();
+        LittleFS.remove(FICHIER_HISTORIQUE);
+    }
+    JOURNAL_R(TAG, "Historique : %u relevés en flash", (unsigned)this->history_.size());
 }
 
 void Radiateurs::save_history_now() {
     this->last_hist_save_ms_ = millis();
-    // Écrit par morceaux de 384 octets : pas de copie de tout l'historique (36 Ko) en mémoire.
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     this->hist_dirty_ = false;
-    File f = LittleFS.open(FICHIER_HISTORIQUE, "w");
-    bool ok = (bool)f;
-    if (f) {
-        this->history_.serialize_to([&f, &ok](const uint8_t* p, size_t n) { ok &= f.write(p, n) == n; });
-        f.close();
-    }
-    if (!ok) socle::noyau().journal('E', "Historique non enregistré");
+    if (!this->history_.flush()) socle::noyau().journal('E', "Historique non enregistré");
 }
 
 // Énergie : chaque montée du compteur de chauffe du récepteur, multipliée par la puissance de la pièce (et par

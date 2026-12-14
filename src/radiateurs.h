@@ -199,8 +199,8 @@ class Radiateurs {
     void sync_temps_(const std::vector<uint8_t>& p);
 
     std::recursive_mutex mu_;
-    FrameRing ring_{0};  // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
-    History history_{3000};
+    FrameRing ring_{0};           // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
+    FlashHistory history_{3000};  // en flash : seuls les relevés pas encore écrits restent en mémoire
     RoomsStore rooms_;
     NamesStore names_;
     Settings settings_;

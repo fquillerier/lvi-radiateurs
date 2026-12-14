@@ -226,6 +226,53 @@ int main() {
         CHECK(all.size() == 3 && all[1].room == 1 && all[2].room == ROOM_OUTDOOR,
               "outdoor series kept when a room goes");
     }
+    {
+        // History in a file: same answers as in memory, across a restart and a wrap-around.
+        struct Mem : HistoryDevice {
+            std::vector<uint8_t> d;
+            bool read(size_t o, void* p, size_t n) override {
+                if (o + n > d.size()) return false;
+                memcpy(p, d.data() + o, n);
+                return true;
+            }
+            bool write(size_t o, const void* p, size_t n) override {
+                if (o + n > d.size()) d.resize(o + n);
+                memcpy(d.data() + o, p, n);
+                return true;
+            }
+        } mem;
+        FlashHistory h(10);
+        bool fresh = false;
+        CHECK(h.open(&mem, fresh) && fresh && h.size() == 0, "history file started");
+        for (uint32_t m = 1; m <= 14; m++) {
+            Sample s;
+            s.minute = m;
+            s.room = (uint8_t)(m % 3 == 0 ? ROOM_OUTDOOR : m % 2);
+            s.temp = (int16_t)(200 + m);
+            h.add(s);
+            if (m == 6) h.flush();
+        }
+        CHECK(h.pending() == 8 && h.size() == 14, "pending %u size %u", (unsigned)h.pending(), (unsigned)h.size());
+        h.flush();
+        FlashHistory back(10);
+        CHECK(back.open(&mem, fresh) && !fresh && back.size() == 10, "history file reopened %u", (unsigned)back.size());
+        auto all = back.query(-1, 0);
+        CHECK(all.size() == 10 && all.front().minute == 5 && all.back().minute == 14 && all.back().temp == 214,
+              "oldest dropped after the wrap");
+        CHECK(back.query(1, 0).size() == 4 && back.query(ROOM_OUTDOOR, 0).size() == 3 && back.query(-1, 12).size() == 3,
+              "filters by room and time");
+        Sample p;
+        p.minute = 15;
+        p.room = 1;
+        back.add(p);
+        back.drop_room(0);
+        auto d = back.query(-1, 0);
+        bool none0 = true;
+        for (auto& s : d) none0 &= s.room == 0 || s.room == ROOM_OUTDOOR;
+        CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(ROOM_OUTDOOR, 0).size() == 3 && none0,
+              "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
+    }
+
     printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
