@@ -1,5 +1,8 @@
 # Versions
 
+## 1.0.2
+- Socle 0.8 : quand la mise à jour en ligne ou la météo n'arrivent pas à joindre leur serveur, le message dit pourquoi (nom introuvable, connexion ou chiffrement refusé, délai dépassé) et donne la mémoire disponible. Version de diagnostic.
+
 ## 1.0.1
 - **Interroger** visait le module lui-même au lieu du radiateur choisi : corrigé (le radiateur de la première fiche est choisi d'office).
 - **Réception radio dans une tâche à part** : la trame est lue dès son arrivée, même quand le module répond au téléphone ou à Home Assistant. Une réponse du radiateur pouvait se perdre.
