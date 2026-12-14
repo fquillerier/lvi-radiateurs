@@ -32,7 +32,19 @@ std::string json_num1(float v) {
 
 // ---------------------------------------------------------------------------
 
+void FrameRing::set_capacity(size_t n) {
+    std::vector<StoredFrame>().swap(this->buf_);
+    this->buf_.resize(n);
+    this->buf_.shrink_to_fit();
+    this->head_ = 0;
+    this->count_ = 0;
+}
+
 void FrameRing::push(const std::vector<uint8_t>& p, uint32_t ms, float rssi, float foff_khz) {
+    if (this->buf_.empty()) {
+        this->next_++;
+        return;
+    }
     StoredFrame& f = this->buf_[this->head_];
     f.seq = this->next_++;
     f.ms = ms;
@@ -147,22 +159,36 @@ void History::drop_room(uint8_t room) {
     }
 }
 
-std::vector<uint8_t> History::serialize() const {
-    std::vector<Sample> all = this->query(-1, 0);
-    std::vector<uint8_t> out;
-    out.reserve(6 + all.size() * 12);
-    out.insert(out.end(), {'T', 'H', 1, 0, (uint8_t)(all.size() & 0xff), (uint8_t)(all.size() >> 8)});
-    for (const Sample& s : all) {
-        for (int sh = 0; sh < 32; sh += 8) out.push_back((uint8_t)(s.minute >> sh));
-        out.push_back(s.room);
-        out.push_back(s.mode);
-        out.push_back(s.power);
-        out.push_back(0);
-        out.push_back((uint8_t)(s.temp & 0xff));
-        out.push_back((uint8_t)((uint16_t)s.temp >> 8));
-        out.push_back((uint8_t)(s.set & 0xff));
-        out.push_back((uint8_t)((uint16_t)s.set >> 8));
+void History::serialize_to(const std::function<void(const uint8_t*, size_t)>& out) const {
+    const uint8_t head[6] = {'T', 'H', 1, 0, (uint8_t)(this->count_ & 0xff), (uint8_t)(this->count_ >> 8)};
+    out(head, sizeof(head));
+    if (this->count_ == 0) return;
+    uint8_t b[12 * 32];
+    size_t n = 0, size = this->buf_.size(), start = (this->head_ + size - this->count_) % size;
+    for (size_t k = 0; k < this->count_; k++) {
+        const Sample& s = this->buf_[(start + k) % size];
+        uint8_t* q = b + n * 12;
+        for (int sh = 0; sh < 4; sh++) q[sh] = (uint8_t)(s.minute >> (8 * sh));
+        q[4] = s.room;
+        q[5] = s.mode;
+        q[6] = s.power;
+        q[7] = 0;
+        q[8] = (uint8_t)(s.temp & 0xff);
+        q[9] = (uint8_t)((uint16_t)s.temp >> 8);
+        q[10] = (uint8_t)(s.set & 0xff);
+        q[11] = (uint8_t)((uint16_t)s.set >> 8);
+        if (++n == 32) {
+            out(b, n * 12);
+            n = 0;
+        }
     }
+    if (n) out(b, n * 12);
+}
+
+std::vector<uint8_t> History::serialize() const {
+    std::vector<uint8_t> out;
+    out.reserve(6 + this->count_ * 12);
+    this->serialize_to([&out](const uint8_t* p, size_t n) { out.insert(out.end(), p, p + n); });
     return out;
 }
 

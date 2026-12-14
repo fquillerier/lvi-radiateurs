@@ -88,6 +88,10 @@ void Radiateurs::demarrer(bool legere) {
     uint8_t tx = 1;
     this->tx_pref_.load(&tx);
     this->tx_ = tx != 0;
+    uint8_t ec = 1;
+    this->ecoute_pref_.load(&ec);
+    this->ecoute_ = ec != 0;
+    this->ring_.set_capacity(this->ecoute_ ? 150 : 0);
     // Identifiant de télécommande tiré de l'adresse de la puce, comme dans la version ESPHome (D04FB7D8 pour
     // le module actuel) : les radiateurs déjà appairés le restent.
     uint8_t mac[6];
@@ -142,15 +146,15 @@ void Radiateurs::load_history_() {
 
 void Radiateurs::save_history_now() {
     this->last_hist_save_ms_ = millis();
-    std::vector<uint8_t> blob;
-    {
-        std::lock_guard<std::recursive_mutex> lock(this->mu_);
-        blob = this->history_.serialize();
-        this->hist_dirty_ = false;
-    }
+    // Écrit par morceaux de 384 octets : pas de copie de tout l'historique (36 Ko) en mémoire.
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    this->hist_dirty_ = false;
     File f = LittleFS.open(FICHIER_HISTORIQUE, "w");
-    bool ok = f && f.write(blob.data(), blob.size()) == blob.size();
-    if (f) f.close();
+    bool ok = (bool)f;
+    if (f) {
+        this->history_.serialize_to([&f, &ok](const uint8_t* p, size_t n) { ok &= f.write(p, n) == n; });
+        f.close();
+    }
     if (!ok) socle::noyau().journal('E', "Historique non enregistré");
 }
 
@@ -893,6 +897,15 @@ bool Radiateurs::delete_room(size_t index) {
     return true;
 }
 
+void Radiateurs::set_listening(bool on) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (on == this->ecoute_) return;
+    this->ecoute_ = on;
+    uint8_t v = on ? 1 : 0;
+    this->ecoute_pref_.save(&v);
+    this->ring_.set_capacity(on ? 150 : 0);
+}
+
 void Radiateurs::set_sample_interval(uint16_t minutes) {
     if (minutes < 1 || minutes > 30) return;
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
@@ -991,6 +1004,7 @@ std::string Radiateurs::json_state() {
     j += ",\"corr\":" + json_num1(this->settings_.corr_ready ? this->settings_.corr_hz / 1000 : NAN);
     j += ",\"valid\":" + std::to_string(this->registry_.valid_frames());
     j += ",\"other\":" + std::to_string(this->registry_.other_frames());
+    j += ",\"ecoute\":" + std::string(this->ecoute_ ? "true" : "false");
     j += ",\"buffered\":" + std::to_string(this->ring_.size()) +
          ",\"capacity\":" + std::to_string(this->ring_.capacity());
     j += ",\"last\":" + std::to_string(this->ring_.last_seq());

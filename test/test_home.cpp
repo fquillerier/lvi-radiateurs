@@ -181,6 +181,30 @@ int main() {
     }
 
     {
+        FrameRing off(4);
+        off.set_capacity(0);
+        off.push({1, 2, 3}, 10, -50, 0);
+        bool lost = false;
+        CHECK(off.capacity() == 0 && off.size() == 0 && off.since(0, 10, lost).empty(), "listening window off");
+        off.set_capacity(3);
+        off.push({1, 2}, 11, -50, 0);
+        CHECK(off.size() == 1 && off.since(0, 10, lost).size() == 1, "listening window back on");
+        History h(5);
+        for (uint32_t m = 1; m <= 7; m++) {
+            Sample s;
+            s.minute = m;
+            s.room = (uint8_t)(m % 2);
+            s.temp = (int16_t)(200 + m);
+            h.add(s);
+        }
+        std::vector<uint8_t> parts;
+        h.serialize_to([&parts](const uint8_t* p, size_t n) { parts.insert(parts.end(), p, p + n); });
+        History back(5);
+        CHECK(parts == h.serialize() && parts.size() == 6 + 5 * 12 && back.load(parts.data(), parts.size()) &&
+                  back.query(-1, 0).front().minute == 3,
+              "history saved in pieces, same bytes");
+    }
+    {
         History h(10);
         Sample a;
         a.minute = 1;

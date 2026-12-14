@@ -1,5 +1,10 @@
 # Versions
 
+## 1.0.3
+- **Mémoire** : la connexion chiffrée (mise à jour en ligne, météo) échouait faute de mémoire (« SSL - Memory allocation failed », 77 Ko libres).
+  - Fenêtre d'écoute du module ramenée de 400 à 150 trames (12 Ko au lieu de 32), et **désactivable** dans Dépannage › Écoute, comme sur le spa.
+  - L'historique s'enregistre en flash par petits morceaux : plus de copie complète de 36 Ko en mémoire toutes les 30 min.
+
 ## 1.0.2
 - Socle 0.8 : quand la mise à jour en ligne ou la météo n'arrivent pas à joindre leur serveur, le message dit pourquoi (nom introuvable, connexion ou chiffrement refusé, délai dépassé) et donne la mémoire disponible. Version de diagnostic.
 

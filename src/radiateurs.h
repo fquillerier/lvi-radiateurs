@@ -81,6 +81,8 @@ class Radiateurs {
     bool save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
     bool delete_room(size_t index);
     void set_sample_interval(uint16_t minutes);
+    // Fenêtre d'écoute du module (12 Ko) : désactivable pour laisser la mémoire au reste.
+    void set_listening(bool on);
     void set_crc(bool on);
     void set_tx(bool on);
     void select_preset(size_t index);
@@ -191,7 +193,7 @@ class Radiateurs {
     void sync_temps_(const std::vector<uint8_t>& p);
 
     std::recursive_mutex mu_;
-    FrameRing ring_{400};
+    FrameRing ring_{0};  // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
     History history_{3000};
     RoomsStore rooms_;
     NamesStore names_;
@@ -200,6 +202,8 @@ class Radiateurs {
     Pref names_pref_{"noms"};
     Pref settings_pref_{"reglages"};
     Pref tx_pref_{"emission"};
+    Pref ecoute_pref_{"ecoute"};
+    bool ecoute_{true};
     bool hist_dirty_{false};
     uint32_t last_hist_save_ms_{0};
     uint32_t last_sample_ms_{0};

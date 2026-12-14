@@ -30,6 +30,7 @@ void Radiateurs::routes_() {
         if (w.a("preset")) this->select_preset((size_t)atoi(arg("preset").c_str()));
         if (w.a("crc")) this->set_crc(arg("crc") == "1");
         if (w.a("tx")) this->set_tx(arg("tx") == "1");
+        if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
         if (w.a("emetteur") || w.a("recepteur")) this->set_ids(arg("emetteur"), arg("recepteur"));
         if (w.a("interroger")) this->start_poll();
         if (w.a("piece_cmd")) {

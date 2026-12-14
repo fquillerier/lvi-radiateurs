@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -34,6 +35,8 @@ struct StoredFrame {
 class FrameRing {
   public:
     explicit FrameRing(size_t capacity) : buf_(capacity) {}
+    // Changes the size (0: the window is off, no memory used); forgets the frames.
+    void set_capacity(size_t n);
     void push(const std::vector<uint8_t>& p, uint32_t ms, float rssi, float foff_khz);
     uint32_t last_seq() const { return this->next_ - 1; }
     size_t size() const { return this->count_; }
@@ -177,6 +180,8 @@ class History {
     // 6-byte header (magic "TH", version, count). load() returns false and keeps
     // nothing on a bad blob.
     std::vector<uint8_t> serialize() const;
+    // Same bytes, written in small pieces (no copy of the whole history in memory).
+    void serialize_to(const std::function<void(const uint8_t*, size_t)>& out) const;
     bool load(const uint8_t* data, size_t len);
 
   protected:

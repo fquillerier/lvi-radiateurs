@@ -305,7 +305,9 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
     <div class="seg f3 sseg" id="dtabs"><button data-d="ecoute" class="sel">Écoute</button><button data-d="appareils">Appareils</button><button data-d="tests">Tests</button></div>
 
     <div id="d-ecoute">
-      <div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div></div>
+      <div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
+        <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Fenêtre d'écoute du module <span class="small">(150 trames, 12 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
+        <p class="note" style="margin:4px 0 0">Désactivée, le module garde sa mémoire pour le reste (mise à jour, météo, Home Assistant) ; la page voit encore les trames tant qu'elle est ouverte.</p></div>
       <div class="card stats">
         <div><b id="sv">0</b><span>reconnues</span></div><div><b id="so">0</b><span>autre format</span></div>
         <div><b id="swn">0</b><span>dans la fenêtre</span></div><div><b id="sb">0</b><span>tampon module</span></div>
@@ -670,7 +672,7 @@ function nameOf(id){if(!S.st)return"";const d=S.st.devices.find(x=>x.id===id);if
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
 function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
-  $("crc").checked=st.crc;
+  $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
   $("tx").checked=st.tx;$("poll").disabled=!st.tx||st.testing;
   
@@ -688,6 +690,7 @@ function renderDep(){const st=S.st;
     return '<div class="dev" data-id="'+d.id+'" style="cursor:pointer'+(S.dev===d.id?";background:var(--seg);border-radius:12px;padding-left:6px":"")+'"><div class="icn">'+(role==="rx"?"♨":"?")+'</div><div class="mn"><div class="nm">'+esc(nm||(role==="rx"?"récepteur (radiateur)":"autre appareil"))+"<i>"+d.id+'</i></div><div class="sub">vers '+esc(nameOf(d.to)||d.to)+" · "+plural(d.count,"trame")+" · "+bars(d.rssi)+Math.round(d.rssi)+" dBm · il y a "+agoTxt(d.ms)+(d.room!=null?" · "+f1(d.room)+" °C":"")+'</div><div class="row" style="margin-top:6px"><button class="sbtn" data-name="'+d.id+'">Nommer</button>'+(role==="rx"&&!st.rooms.some(r=>r.rx===d.id)?'<button class="sbtn" data-mk="'+d.id+'">Créer la fiche</button>':"")+"</div></div></div>"}).join(""):'<div class="empty">Rien entendu pour l\'instant.<br>Les radiateurs envoient leur état toutes les 3 min.</div>');
 }
 $("crc").onchange=e=>act("crc="+(e.target.checked?1:0));
+$("ecoute").onchange=e=>act("ecoute="+(e.target.checked?1:0),e.target.checked?"Fenêtre d'écoute activée":"Fenêtre d'écoute désactivée");
 $("tx").onchange=e=>act("tx="+(e.target.checked?1:0),e.target.checked?"Émission autorisée":"Émission coupée");
 // Device pickers: the module, the devices heard and the rooms' radiators, by name.
 function knownIds(withModule){const st=S.st,m=new Map();
