@@ -1,5 +1,8 @@
 # Versions
 
+## 1.1.3
+- Accueil : « Je suis là » et « Je suis absent » en deux grands boutons avec icône, le choix en cours en couleur ; la ligne dessous dit ce qui se passe et la prochaine étape.
+
 ## 1.1.2
 - Page de la pièce : le signal de réception du radiateur (barres, dBm et qualité : excellent, bon, moyen, faible).
 
