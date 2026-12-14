@@ -31,17 +31,13 @@ void Radiateurs::routes_() {
         if (w.a("crc")) this->set_crc(arg("crc") == "1");
         if (w.a("tx")) this->set_tx(arg("tx") == "1");
         if (w.a("emetteur") || w.a("recepteur")) this->set_ids(arg("emetteur"), arg("recepteur"));
-        if (w.a("reprendre")) this->take_latest_link();
         if (w.a("interroger")) this->start_poll();
-        if (w.a("rejouer")) this->start_replay();
         if (w.a("piece_cmd")) {
             std::string c = arg("c");
             err = this->room_command((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
                                      c.empty() ? -1.0f : (float)atof(c.c_str()));
         }
         if (w.a("maison")) err = this->house_command((uint8_t)atoi(arg("maison").c_str()));
-        if (w.a("consigne"))
-            this->start_command((float)atof(arg("consigne").c_str()), (uint8_t)atoi(arg("mode").c_str()));
         if (w.a("appairer")) {
             if (arg("appairer") == "1")
                 this->start_pairing();
@@ -83,8 +79,6 @@ void Radiateurs::routes_() {
         if (w.a("accueil"))
             this->set_layout(arg("ordre"), (uint16_t)atoi(arg("masque").c_str()), (uint8_t)atoi(arg("elems").c_str()));
         if (w.a("boost")) err = this->room_boost((size_t)atoi(arg("boost").c_str()), atoi(arg("min").c_str()));
-        if (w.a("test_sonde"))
-            err = this->test_room_temp((size_t)atoi(arg("test_sonde").c_str()), (float)atof(arg("t").c_str()));
         if (w.a("nouvelles")) {
             int m = atoi(arg("nouvelles").c_str());
             if (m < 0 || m > 60)

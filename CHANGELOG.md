@@ -6,5 +6,7 @@
 - **Météo** : température extérieure relevée par le module (Open-Meteo), sur l'accueil et dans l'historique (pointillés).
 - **Home Assistant** : un **thermostat par pièce** (chauffe/arrêt, Confort, Éco, Hors gel, Boost, consigne), **en chauffe**, **puissance moyenne** (W), **énergie** (kWh, pour le tableau Énergie), bouton **boost** (30 min), température extérieure, mise à jour du firmware. Les entités existantes gardent leurs identifiants (`lvi_p<i>_temp`…).
 - Le **taux de chauffe** ne reprend plus la limite de puissance envoyée par la grosse télécommande (les deux se mélangeaient).
-- Option par pièce : **limite appliquée au calcul d'énergie** (désactivée par défaut, à valider par un test sur place).
+- **Radiateurs** (Plus › Radiateurs) : une fiche par radiateur, avec sa pièce (un radiateur par pièce), sa puissance, son récepteur et ses fonctions (fenêtre ouverte, limitation de puissance, correction de la sonde de -3 à +3 °C). La notion de télécommande disparaît : le module est la seule commande des radiateurs.
+- Dépannage › Tests : appairage et interrogation d'un radiateur (délai et signal de la réponse, pour la portée). Le rejeu, l'envoi « comme la télécommande » et le test de la sonde sont retirés.
+- Option par radiateur : **limite appliquée au calcul d'énergie** (désactivée par défaut, à valider par un test sur place).
 - Deux versions : `lvi-complet.bin` et `lvi-leger.bin` (secours : état des pièces en lecture seule, pilotage par Home Assistant). Première installation par USB : `lvi-complet-installation.bin` à l'adresse 0x0 (efface les réglages ESPHome : Wi-Fi par le point d'accès « LVI-Setup », pièces à ressaisir).

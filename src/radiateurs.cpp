@@ -831,7 +831,6 @@ std::string Radiateurs::device_name_(uint32_t id) const {
         const RoomCfg& r = this->rooms_.rooms[i];
         std::string rn(r.name, strnlen(r.name, NAME_LEN));
         if (r.rx_id == id) return "Radiateur " + rn;
-        if (r.tx_id == id) return "Télécommande " + rn;
     }
     return "";
 }
