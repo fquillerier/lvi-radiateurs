@@ -1,0 +1,243 @@
+#pragma once
+// Radiateurs LVI / Purmo / Finimetal (récepteurs Deco/Delta, 868 MHz) : le module remplace la télécommande.
+//
+// Reprise du composant ESPHome (tempco_probe 0.13) sur le socle : même protocole, mêmes pièces, même
+// appairage (comme les télécommandes, identifiant D0 tiré de l'adresse de la puce), mêmes adresses de l'API
+// de l'application (/api/etat, /api/trames, /api/historique, /api/action) et mêmes entités Home Assistant.
+//
+// Tout s'exécute dans la boucle (radio, serveur web, messages MQTT reçus) : pas de partage entre tâches,
+// le verrou reste pour la sûreté.
+
+#include <Preferences.h>
+
+#include <functional>
+#include <map>
+#include <mutex>
+#include <string>
+#include <vector>
+
+#include "protocole/tempco_frames.h"
+#include "protocole/tempco_home.h"
+
+namespace lvi {
+
+struct Preset {
+    const char *name;
+    float freq_hz;
+    float symbol_rate;
+    float deviation_hz;
+};
+
+// Réglage enregistré (bloc d'octets) dans les réglages de l'appareil, comme les préférences d'ESPHome.
+class Pref {
+  public:
+    Pref() = default;
+    explicit Pref(const char *cle) : cle_(cle) {}
+    template <typename T>
+    bool load(T *v) const {
+        return this->lire_(v, sizeof(T));
+    }
+    template <typename T>
+    void save(const T *v) const {
+        this->ecrire_(v, sizeof(T));
+    }
+
+  private:
+    bool lire_(void *v, size_t n) const;
+    void ecrire_(const void *v, size_t n) const;
+    const char *cle_{nullptr};
+};
+
+class Radiateurs {
+  public:
+    void demarrer(bool legere);
+    void boucle();
+
+    static const std::vector<Preset> &presets();
+    void apply_preset(size_t index);
+    void set_crc_filter(bool on);
+    void on_tx_switch(bool on);
+    void on_packet(const std::vector<uint8_t> &packet, float freq_offset, float rssi, uint8_t lqi);
+    void start_poll();
+    void start_replay();
+    void start_command(float setpoint_c, uint8_t mode);
+    std::string room_command(size_t room, uint8_t mode, float setpoint_c = -1.0f);
+    std::string house_command(uint8_t mode);
+    std::string room_boost(size_t room, int minutes);
+    std::string test_room_temp(size_t room, float temp_c);
+    std::string room_poll(size_t room);
+    void set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit);
+    size_t room_count() const { return this->rooms_.n; }
+    uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
+    void take_latest_link();
+    void log_summary();
+
+    std::recursive_mutex &mutex() { return this->mu_; }
+    std::string json_state();
+    std::string json_frames(uint32_t after);
+    std::string json_history(int room, uint32_t hours);
+    void set_ids(const std::string &emitter, const std::string &target);
+    bool set_device_name(uint32_t id, const std::string &name);
+    bool save_room(int index, const std::string &name, uint16_t watts, uint32_t rx, uint32_t tx);
+    bool delete_room(size_t index);
+    void set_sample_interval(uint16_t minutes);
+    void set_crc(bool on);
+    void set_tx(bool on);
+    void select_preset(size_t index);
+    void start_pairing();
+    void cancel_pairing(const char *why);
+    uint32_t controller_id() const { return this->ctrl_id_; }
+    void set_cold_threshold(float c);
+    void set_keepalive_min(uint8_t m);
+    std::string set_room_opts(size_t room, float max_c, int power, bool window);
+    void set_layout(const std::string &order, uint16_t hidden, uint8_t elems);
+    void save_history_now();
+    // Énergie estimée d'une pièce (kWh depuis la mise en service du module).
+    double energie_kwh(size_t room) const;
+
+  protected:
+    enum TestKind : uint8_t { TEST_NONE = 0, TEST_POLL = 1, TEST_REPLAY = 2, TEST_COMMAND = 3 };
+
+    bool prepare_test_(const char *what, uint32_t &from, uint32_t &to);
+    void send_(const std::vector<uint8_t> &frame);
+    void test_tick_();
+    void finish_test_(const std::string &msg, bool ok);
+    void set_result_(const std::string &msg);
+    void sample_tick_();
+    void pairing_tick_();
+    void finish_pairing_(bool confirmed);
+    void after_pairing_(uint32_t rx);
+    void load_history_();
+    uint32_t epoch_min_();
+    RoomAlert alert_of_(size_t i, uint32_t now);
+    void calibrate_(float foff_hz, bool quick);
+    void retune_();
+    void save_rooms_();
+    void save_names_();
+    void save_settings_();
+    std::string device_name_(uint32_t id) const;
+    // Minuteries nommées (une nouvelle remplace l'ancienne du même nom).
+    void plus_tard_(const char *nom, uint32_t ms, std::function<void()> f);
+    void annuler_(const char *nom);
+    // Web, Home Assistant, énergie (fichiers à part).
+    void routes_();
+    void ha_tick_();
+    void ha_decouverte_();
+    void ha_commande_(size_t room, const std::string &quoi, const std::string &valeur);
+    void energy_tick_();
+
+    struct Settings {
+        uint16_t interval_min{10};
+        float corr_hz{0};  // frequency correction of this CC1101
+        bool corr_ready{false};
+        int16_t cold_c10{50};  // "too cold" alert below this (0.1 C)
+    };
+    enum PairState : uint8_t { PAIR_NONE = 0, PAIR_BEACON = 1, PAIR_JOINED = 2 };
+
+    bool tx_{true};
+    bool crc_{true};
+    bool legere_{false};
+    Registry registry_;
+    size_t preset_{0};
+    bool counts_dirty_{false};
+    uint32_t last_publish_ms_{0};
+
+    TestKind test_{TEST_NONE};
+    uint32_t test_from_{0};
+    uint32_t test_to_{0};
+    uint32_t test_start_ms_{0};
+    uint32_t test_last_send_ms_{0};
+    uint8_t test_sends_{0};
+    std::vector<uint8_t> test_frame_;
+    std::vector<uint8_t> last_report_;
+    struct QueuedCmd {
+        std::vector<uint8_t> frame;
+        uint8_t sent{0};
+        uint8_t times{2};
+        uint32_t not_before{0};
+    };
+    void queue_poll_(uint32_t rx, uint32_t delay_ms);
+    bool boot_polled_{false};
+    std::vector<QueuedCmd> cmd_q_;
+    uint32_t cmd_last_ms_{0};
+    RoomTemps temps_{};
+    Pref temps_pref_{"temps"};
+    struct HomeLayout {
+        uint8_t n{0};
+        uint8_t order[12]{};
+        uint16_t hidden{0};
+        uint8_t elems{7};
+    };
+    HomeLayout layout_{};
+    Pref layout_pref_{"accueil"};
+    RoomOptsStore opts_{};
+    Pref opts_pref_{"options"};
+    LinkWatch link_[12];
+    uint32_t boost_until_ms_[12]{};
+    uint8_t boost_prev_[12]{};
+    void boost_tick_();
+    void queue_order_(size_t room, uint8_t mode, float setpoint_c);
+    float shown_c_(size_t i, float raw_c) const;
+    uint32_t asked_ms_[12]{};
+    std::vector<uint8_t> report_(size_t i, uint32_t rx, float room_c, float set_c, uint8_t mode, bool ask);
+    int16_t max_of_(size_t i) const { return i < 12 ? this->opts_.r[i].max_c10 : 300; }
+    uint8_t last_order_[12];
+    uint32_t last_tx_ms_[12]{};
+    uint32_t keepalive_ms_{0};
+    uint8_t keepalive_min_{20};
+    Pref keepalive_pref_{"maintien"};
+    void keepalive_tick_();
+    void cmd_tick_();
+    void sync_temps_(const std::vector<uint8_t> &p);
+
+    std::recursive_mutex mu_;
+    FrameRing ring_{400};
+    History history_{3000};
+    RoomsStore rooms_;
+    NamesStore names_;
+    Settings settings_;
+    Pref rooms_pref_{"pieces"};
+    Pref names_pref_{"noms"};
+    Pref settings_pref_{"reglages"};
+    Pref tx_pref_{"emission"};
+    bool hist_dirty_{false};
+    uint32_t last_hist_save_ms_{0};
+    uint32_t last_sample_ms_{0};
+    std::string result_;
+    std::string emitter_;
+    std::string target_;
+
+    uint32_t ctrl_id_{0};
+    PairState pair_{PAIR_NONE};
+    uint32_t pair_until_ms_{0};
+    uint32_t pair_last_beacon_ms_{0};
+    uint8_t beacon_n_{1};
+    uint32_t pair_rx_{0};
+    uint32_t pair_as_{0};
+    uint32_t pair_acc_ms_{0};
+    uint32_t pair_join_ms_{0};
+    bool pair_polled_{false};
+    uint32_t paired_rx_{0};
+    float cal_sum_{0};
+    uint16_t cal_n_{0};
+
+    std::map<std::string, int> minuteries_;
+
+    // Énergie : Wh cumulés par pièce (enregistrés toutes les 30 min et avant un redémarrage).
+    struct EnergyStore {
+        double wh[12]{};
+    };
+    EnergyStore energy_{};
+    Pref energy_pref_{"energie"};
+    uint32_t energy_seen_s_[12]{};  // compteur de chauffe du récepteur déjà compté (Registry::heat_total_s)
+    bool energy_dirty_{false};
+    uint32_t energy_saved_ms_{0};
+
+    // Home Assistant
+    bool ha_relire_{true};
+    uint32_t ha_etats_ms_{0};
+};
+
+Radiateurs &radiateurs();
+
+}  // namespace lvi

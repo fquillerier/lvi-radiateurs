@@ -1,0 +1,87 @@
+name: CI
+# Tests du protocole sur PC, compilation des versions complète et légère, et, sur main, publication de la
+# version (src/version.h) avec son manifeste : la mise à jour en ligne du module la lit.
+on:
+  push:
+  pull_request:
+permissions:
+  contents: write
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests sur PC (protocole, pièces, historique)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc test/test_probe.cpp src/protocole/tempco_frames.cpp -o t1 && ./t1
+          g++ -std=c++17 -Wall -Wextra -Werror -Isrc test/test_home.cpp src/protocole/tempco_home.cpp \
+            src/protocole/tempco_frames.cpp -o t2 && ./t2
+      - name: Mise en forme
+        run: clang-format --dry-run -Werror src/*.h src/*.cpp src/protocole/* test/*.cpp
+  firmware:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --upgrade platformio esptool
+      - name: Application web (socle au même commit que platformio.ini)
+        run: |
+          SHA=$(grep -oP 'esp32-socle\.git#\K[0-9a-f]+' platformio.ini)
+          git clone -q https://github.com/fquillerier/esp32-socle.git build/socle
+          git -C build/socle checkout -q "$SHA"
+          A=build/socle/outils/assembler.py
+          python3 $A --socle build/socle/web --appareil web/appareil.html --titre "Chauffage maison" \
+            --entete src/webui.h --html build/index.html
+          python3 $A --socle build/socle/web --appareil web/leger.html --titre "Chauffage maison" \
+            --entete src/webui_leger.h --html build/leger.html
+          for f in build/index.html build/leger.html; do
+            node -e "const s=require('fs').readFileSync('$f','utf8');require('fs').writeFileSync('build/s.js',[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))"
+            node --check build/s.js
+          done
+      - name: Compilation
+        run: pio run -e complet -e leger
+      - name: Fichiers de la version
+        run: |
+          set -e
+          VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -n 1)
+          mkdir -p out
+          for v in complet leger; do
+            B=.pio/build/$v
+            cp $B/firmware.bin out/lvi-$v.bin
+            # Image complète pour une première installation par USB (adresse 0x0, efface les anciens réglages)
+            esptool.py --chip esp32 merge_bin -o out/lvi-$v-installation.bin --flash_mode dio --flash_size 4MB \
+              0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BOOT_APP0" 0x10000 $B/firmware.bin
+          done
+          D="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$VER"
+          SC=$(sha256sum out/lvi-complet.bin | cut -d' ' -f1); SL=$(sha256sum out/lvi-leger.bin | cut -d' ' -f1)
+          printf '{"version":"%s","complet":{"url":"%s/lvi-complet.bin","sha256":"%s"},"leger":{"url":"%s/lvi-leger.bin","sha256":"%s"}}\n' \
+            "$VER" "$D" "$SC" "$D" "$SL" > out/manifest.json
+          cat out/manifest.json; ls -l out
+          grep -E "RAM:|Flash:" -r .pio/build/*/firmware.map >/dev/null 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lvi-firmware
+          path: out/*
+      - name: Publication de la version
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
+          awk -v v="## $VER" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md | sed '/^$/d' > notes.md || true
+          if [ ! -s notes.md ]; then git log -1 --format=%B > notes.md; fi
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            gh release upload "v$VER" out/* --clobber
+            gh release edit "v$VER" --notes-file notes.md
+          else
+            gh release create "v$VER" out/* --title "v$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest
+          fi

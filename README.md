@@ -1,0 +1,20 @@
+# Radiateurs LVI
+
+Pilotage des radiateurs LVI / Purmo / Finimetal à récepteur Deco/Delta (868 MHz) par un ESP32 et un module
+CC1101 : le module remplace la télécommande. Application web (`lvi.local`), Home Assistant par MQTT (chiffré).
+
+Bâti sur le socle commun [`esp32-socle`](https://github.com/fquillerier/esp32-socle) (réseau, application,
+mise à jour, Home Assistant, météo, journal), épinglé par son commit dans `platformio.ini`.
+
+| Dossier | Contenu |
+|---|---|
+| `src/protocole` | trames, pièces, historique : code pur, testé sur PC (`test/`) |
+| `src/radio.*` | CC1101 par RadioLib (SPI 18/19/23, CS 5, GDO0 4) |
+| `src/radiateurs*` | pièces, ordres, maintien de la liaison, appairage, boost, énergie, Home Assistant, API |
+| `web/appareil.html`, `web/leger.html` | pages de l'appareil, assemblées avec celles du socle par la CI |
+
+Versions : `complet` (application entière) et `leger` (secours). La CI publie à chaque version sur `main`
+les deux firmwares, leurs images d'installation par USB et le manifeste lu par la mise à jour en ligne.
+
+Origine du protocole : composant ESPHome `fquillerier/esphome-clevertouch-radio` (0.13.1), lui-même dérivé de
+`esphome-clevertouch-radio`.

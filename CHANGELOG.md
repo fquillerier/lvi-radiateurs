@@ -1,0 +1,10 @@
+# Versions
+
+## 1.0.0
+- **Nouveau firmware** sur le socle commun (`esp32-socle`), à la place de la version ESPHome (0.13.1). Mêmes radiateurs, même appairage : l'identifiant du module (D0…) est toujours tiré de sa puce, les récepteurs déjà appairés le restent.
+- Application : celle de la version ESPHome (accueil, pièce, historique, pièces, affichage, liaison, alertes, dépannage avec écoute), avec les pages communes du socle : réseau Wi-Fi avec recherche, mise à jour, Home Assistant, sécurité, application, état du module, journal.
+- **Météo** : température extérieure relevée par le module (Open-Meteo), sur l'accueil et dans l'historique (pointillés).
+- **Home Assistant** : un **thermostat par pièce** (chauffe/arrêt, Confort, Éco, Hors gel, Boost, consigne), **en chauffe**, **puissance moyenne** (W), **énergie** (kWh, pour le tableau Énergie), bouton **boost** (30 min), température extérieure, mise à jour du firmware. Les entités existantes gardent leurs identifiants (`lvi_p<i>_temp`…).
+- Le **taux de chauffe** ne reprend plus la limite de puissance envoyée par la grosse télécommande (les deux se mélangeaient).
+- Option par pièce : **limite appliquée au calcul d'énergie** (désactivée par défaut, à valider par un test sur place).
+- Deux versions : `lvi-complet.bin` et `lvi-leger.bin` (secours : état des pièces en lecture seule, pilotage par Home Assistant). Première installation par USB : `lvi-complet-installation.bin` à l'adresse 0x0 (efface les réglages ESPHome : Wi-Fi par le point d'accès « LVI-Setup », pièces à ressaisir).
