@@ -2,3 +2,5 @@ BasedOnStyle: Google
 IndentWidth: 4
 ColumnLimit: 120
 AccessModifierOffset: -2
+DerivePointerAlignment: false
+PointerAlignment: Left

@@ -36,20 +36,20 @@ static const uint32_t HIST_SAVE_MS = 1800000;
 static const uint32_t SILENT_MS = 600000;  // 10 min: 3 reports missed
 static const uint32_t MQTT_STATE_MS = 60000;
 
-Radiateurs &radiateurs() {
+Radiateurs& radiateurs() {
     static Radiateurs r;
     return r;
 }
 
-bool Pref::lire_(void *v, size_t n) const {
-    Preferences &p = socle::noyau().reglages();
+bool Pref::lire_(void* v, size_t n) const {
+    Preferences& p = socle::noyau().reglages();
     if (p.getBytesLength(this->cle_) != n) return false;
     return p.getBytes(this->cle_, v, n) == n;
 }
 
-void Pref::ecrire_(const void *v, size_t n) const { socle::noyau().reglages().putBytes(this->cle_, v, n); }
+void Pref::ecrire_(const void* v, size_t n) const { socle::noyau().reglages().putBytes(this->cle_, v, n); }
 
-void Radiateurs::plus_tard_(const char *nom, uint32_t ms, std::function<void()> f) {
+void Radiateurs::plus_tard_(const char* nom, uint32_t ms, std::function<void()> f) {
     this->annuler_(nom);
     std::string n = nom;
     this->minuteries_[n] = socle::noyau().apres(ms, [this, n, f]() {
@@ -58,14 +58,14 @@ void Radiateurs::plus_tard_(const char *nom, uint32_t ms, std::function<void()> 
     });
 }
 
-void Radiateurs::annuler_(const char *nom) {
+void Radiateurs::annuler_(const char* nom) {
     auto it = this->minuteries_.find(nom);
     if (it == this->minuteries_.end()) return;
     socle::noyau().annuler(it->second);
     this->minuteries_.erase(it);
 }
 
-static const char *const FICHIER_HISTORIQUE = "/historique.bin";
+static const char* const FICHIER_HISTORIQUE = "/historique.bin";
 
 void Radiateurs::demarrer(bool legere) {
     this->legere_ = legere;
@@ -95,13 +95,13 @@ void Radiateurs::demarrer(bool legere) {
     this->ctrl_id_ = controller_id_from_mac(mac[4], mac[5]);
     this->load_history_();
 
-    const Preset &p = presets()[0];
+    const Preset& p = presets()[0];
     if (radio().demarrer(p.freq_hz + this->settings_.corr_hz, p.symbol_rate, p.deviation_hz, 203e3f))
         socle::noyau().journal('S', "Radio CC1101 prête, module %s, correction %.1f kHz",
                                id_text(this->remote_id()).c_str(), this->settings_.corr_hz / 1000);
     else
         socle::noyau().journal('E', "Radio : %s", radio().erreur());
-    radio().quandRecu([this](const std::vector<uint8_t> &pk, float foff, float rssi, uint8_t lqi) {
+    radio().quandRecu([this](const std::vector<uint8_t>& pk, float foff, float rssi, uint8_t lqi) {
         this->on_packet(pk, foff, rssi, lqi);
     });
     this->set_ids("", "");
@@ -158,9 +158,9 @@ void Radiateurs::save_history_now() {
 // la limite de puissance si l'option est cochée).
 void Radiateurs::energy_tick_() {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         auto rx = devs.find(r.rx_id);
         if (r.rx_id == 0 || rx == devs.end()) continue;
         uint32_t total = rx->second.heat_total_s;
@@ -168,7 +168,7 @@ void Radiateurs::energy_tick_() {
         uint32_t ds = total - this->energy_seen_s_[i];
         if (ds == 0) continue;
         this->energy_seen_s_[i] = total;
-        const RoomOpts &o = this->opts_.r[i];
+        const RoomOpts& o = this->opts_.r[i];
         double part = (o.caps & CAP_POWER) && (o.caps & CAP_ENERGY_LIMIT) ? power_step(o.power) / 100.0 : 1.0;
         this->energy_.wh[i] += ds * (double)r.watts * part / 3600.0;
         this->energy_dirty_ = true;
@@ -182,7 +182,7 @@ void Radiateurs::energy_tick_() {
 
 double Radiateurs::energie_kwh(size_t room) const { return room < 12 ? this->energy_.wh[room] / 1000.0 : 0; }
 
-static std::string clean_id(const std::string &value) {
+static std::string clean_id(const std::string& value) {
     std::string v;
     for (char ch : value)
         if (ch != ' ') v += (char)toupper((unsigned char)ch);
@@ -192,7 +192,7 @@ static std::string clean_id(const std::string &value) {
 // ---------------------------------------------------------------------------
 // Radio settings
 
-const std::vector<Preset> &Radiateurs::presets() {
+const std::vector<Preset>& Radiateurs::presets() {
     // The first one is the radiators' (docs/PROTOCOL.md) and the one in the YAML.
     static const std::vector<Preset> P = {
         {"868,35 MHz, 38,4 kBd", 868.35e6f, 38383.0f, 19.04e3f},
@@ -206,7 +206,7 @@ const std::vector<Preset> &Radiateurs::presets() {
 
 void Radiateurs::apply_preset(size_t index) {
     if (index >= presets().size()) return;
-    const Preset &p = presets()[index];
+    const Preset& p = presets()[index];
     this->preset_ = index;
     radio().reglerModulation(p.symbol_rate, p.deviation_hz);
     radio().reglerFrequence(p.freq_hz + this->settings_.corr_hz);
@@ -222,7 +222,7 @@ void Radiateurs::set_crc_filter(bool on) {
 
 // ---------------------------------------------------------------------------
 
-void Radiateurs::on_packet(const std::vector<uint8_t> &packet, float freq_offset, float rssi, uint8_t lqi) {
+void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi) {
     std::vector<uint8_t> p;
     p.reserve(packet.size() + 1);
     p.push_back((uint8_t)packet.size());
@@ -324,7 +324,7 @@ void Radiateurs::on_tx_switch(bool on) {
     }
 }
 
-bool Radiateurs::prepare_test_(const char *what, uint32_t &from, uint32_t &to) {
+bool Radiateurs::prepare_test_(const char* what, uint32_t& from, uint32_t& to) {
     std::string err;
     if (!this->tx_)
         err = "activez d'abord « Autoriser l'émission »";
@@ -359,7 +359,7 @@ void Radiateurs::start_poll() {
 void Radiateurs::start_replay() {
     uint32_t from, to;
     if (!this->prepare_test_("Rejeu", from, to)) return;
-    const std::vector<uint8_t> *last = this->registry_.last_frame(from, to);
+    const std::vector<uint8_t>* last = this->registry_.last_frame(from, to);
     if (last == nullptr || last->size() < 2) {
         this->set_result_("Rejeu non lancé : aucune trame entendue de " + id_text(from) + " vers " + id_text(to) +
                           ". Utilisez la télécommande d'abord.");
@@ -384,7 +384,7 @@ void Radiateurs::start_command(float setpoint_c, uint8_t mode) {
         this->set_result_("Envoi non lancé : consigne entre 5 et 30 °C, mode confort, éco ou hors gel");
         return;
     }
-    const std::vector<uint8_t> *tmpl = this->registry_.last_frame(from, to);
+    const std::vector<uint8_t>* tmpl = this->registry_.last_frame(from, to);
     if (tmpl == nullptr || tmpl->size() < 11 || (*tmpl)[10] != 0x8d)
         tmpl = this->last_report_.empty() ? nullptr : &this->last_report_;
     std::vector<uint8_t> out;
@@ -411,7 +411,7 @@ std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (!this->tx_) return "émission désactivée (Plus › Dépannage › Tests et appairage)";
     if (room >= this->rooms_.n) return "pièce inconnue";
-    const RoomCfg &r = this->rooms_.rooms[room];
+    const RoomCfg& r = this->rooms_.rooms[room];
     if (r.rx_id == 0) return "pas de radiateur associé à cette pièce";
     if (mode_slot(mode) < 0 || room >= 12) return "mode non pris en charge";
     this->boost_until_ms_[room] = 0;  // any other order ends a boost
@@ -426,9 +426,9 @@ std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c
 }
 
 void Radiateurs::queue_order_(size_t room, uint8_t mode, float setpoint_c) {
-    const RoomCfg &r = this->rooms_.rooms[room];
+    const RoomCfg& r = this->rooms_.rooms[room];
     float room_c = 20.0f;
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     auto rx = devs.find(r.rx_id);
     if (rx != devs.end() && rx->second.has_room) room_c = rx->second.room_c;
     this->last_order_[room] = mode;
@@ -459,7 +459,7 @@ std::string Radiateurs::room_boost(size_t room, int minutes) {
     }
     if (minutes > 240) return "boost de 4 h au plus";
     if (!this->tx_) return "émission désactivée (Plus › Dépannage › Tests et appairage)";
-    const RoomCfg &r = this->rooms_.rooms[room];
+    const RoomCfg& r = this->rooms_.rooms[room];
     if (r.rx_id == 0) return "pas de radiateur associé à cette pièce";
     if (this->last_order_[room] != 0x04) {
         uint8_t prev = this->last_order_[room];
@@ -501,7 +501,7 @@ std::string Radiateurs::test_room_temp(size_t room, float temp_c) {
     if (room >= this->rooms_.n || room >= 12) return "pièce inconnue";
     if (!(temp_c >= 0.0f && temp_c <= 35.0f)) return "température entre 0 et 35 °C";
     if (!this->tx_) return "émission désactivée";
-    const RoomCfg &r = this->rooms_.rooms[room];
+    const RoomCfg& r = this->rooms_.rooms[room];
     if (r.rx_id == 0) return "pas de radiateur associé à cette pièce";
     uint8_t mode = this->last_order_[room];
     float set_c;
@@ -537,7 +537,7 @@ std::string Radiateurs::house_command(uint8_t mode) {
     return n == 0 ? "aucune pièce avec un radiateur" : "";
 }
 
-void Radiateurs::sync_temps_(const std::vector<uint8_t> &p) {
+void Radiateurs::sync_temps_(const std::vector<uint8_t>& p) {
     if (!is_e3_layout(p) || !app_crc_ok(p) || p[10] != 0xdf) return;
     Decoded d = decode(p);
     if (!d.has_setpoint || (d.mode != 0 && d.mode != 3 && d.mode != 2)) return;
@@ -555,7 +555,7 @@ void Radiateurs::sync_temps_(const std::vector<uint8_t> &p) {
 }
 
 std::vector<uint8_t> Radiateurs::report_(size_t i, uint32_t rx, float room_c, float set_c, uint8_t mode, bool ask) {
-    const RoomOpts *o = i < 12 ? &this->opts_.r[i] : nullptr;
+    const RoomOpts* o = i < 12 ? &this->opts_.r[i] : nullptr;
     bool boost = mode == 0x04;
     if (o == nullptr || ((o->caps & (CAP_WINDOW | CAP_POWER)) == 0 && !boost))
         return build_report(this->remote_id(), rx, c_to_f10(room_c), c_to_f10(set_c), mode, ask);
@@ -574,7 +574,7 @@ std::string Radiateurs::set_room_opts(size_t room, float max_c, int power, bool 
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (room >= this->rooms_.n || room >= 12) return "pièce inconnue";
     if (!(max_c >= 5.5f && max_c <= 30.0f)) return "température max entre 5,5 et 30 °C";
-    RoomOpts &o = this->opts_.r[room];
+    RoomOpts& o = this->opts_.r[room];
     int16_t conf = this->temps_.t[room][SLOT_CONFORT];
     set_max_temp(this->temps_, o, room, (int16_t)lroundf(max_c * 10.0f));
     bool radio = o.power != power_step(power) || (o.window != 0) != window;
@@ -599,7 +599,7 @@ std::string Radiateurs::set_room_opts(size_t room, float max_c, int power, bool 
 void Radiateurs::set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (room >= 12) return;
-    RoomOpts &o = this->opts_.r[room];
+    RoomOpts& o = this->opts_.r[room];
     uint8_t caps =
         (uint8_t)((window ? CAP_WINDOW : 0) | (power ? CAP_POWER : 0) | (energy_limit ? CAP_ENERGY_LIMIT : 0));
     int off = (int)lroundf(offset_c * 10.0f);
@@ -622,7 +622,7 @@ float Radiateurs::shown_c_(size_t i, float raw_c) const {
     return i < 12 ? raw_c + this->opts_.r[i].offset_c10 / 10.0f : raw_c;
 }
 
-void Radiateurs::set_layout(const std::string &order, uint16_t hidden, uint8_t elems) {
+void Radiateurs::set_layout(const std::string& order, uint16_t hidden, uint8_t elems) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     HomeLayout l;
     l.n = 0;
@@ -654,9 +654,9 @@ void Radiateurs::keepalive_tick_() {
     if (this->keepalive_min_ == 0 || now < 60000 || now - this->keepalive_ms_ < 10000) return;
     this->keepalive_ms_ = now;
     if (!this->tx_ || !this->cmd_q_.empty()) return;
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         if (r.rx_id == 0 || (this->last_tx_ms_[i] != 0 && now - this->last_tx_ms_[i] < PERIOD_MS)) continue;
         auto rx = devs.find(r.rx_id);
         bool known = rx != devs.end();
@@ -705,7 +705,7 @@ void Radiateurs::cmd_tick_() {
         }
     }
     if (this->cmd_q_.empty() || this->test_ != TEST_NONE || this->pair_ != PAIR_NONE) return;
-    QueuedCmd &q = this->cmd_q_.front();
+    QueuedCmd& q = this->cmd_q_.front();
     uint32_t gap = q.sent == 0 ? 1500 : 500;
     if ((this->cmd_last_ms_ != 0 && now - this->cmd_last_ms_ < gap) || (int32_t)(now - q.not_before) < 0) return;
     this->send_(q.frame);
@@ -744,7 +744,7 @@ void Radiateurs::test_tick_() {
     }
 }
 
-void Radiateurs::send_(const std::vector<uint8_t> &frame) {
+void Radiateurs::send_(const std::vector<uint8_t>& frame) {
     if (!this->tx_) return;
     if (!radio().emettre(frame)) {
         JOURNAL_R(TAG, "%s", radio().erreur());
@@ -763,7 +763,7 @@ void Radiateurs::send_(const std::vector<uint8_t> &frame) {
     }
 }
 
-void Radiateurs::finish_test_(const std::string &msg, bool ok) {
+void Radiateurs::finish_test_(const std::string& msg, bool ok) {
     this->test_ = TEST_NONE;
     if (ok)
         ESP_LOGI(TAG, "%s", msg.c_str());
@@ -772,7 +772,7 @@ void Radiateurs::finish_test_(const std::string &msg, bool ok) {
     this->set_result_(msg);
 }
 
-void Radiateurs::set_result_(const std::string &msg) {
+void Radiateurs::set_result_(const std::string& msg) {
     {
         std::lock_guard<std::recursive_mutex> lock(this->mu_);
         this->result_ = msg;
@@ -795,13 +795,13 @@ void Radiateurs::log_summary() {
     ESP_LOGI(TAG, "=== récapitulatif : %u trames valides, %u d'un autre format ===",
              (unsigned)this->registry_.valid_frames(), (unsigned)this->registry_.other_frames());
     if (lines.empty()) ESP_LOGI(TAG, "rien entendu pour l'instant (réglage : %s)", presets()[this->preset_].name);
-    for (auto &l : lines) ESP_LOGI(TAG, "%s", l.c_str());
+    for (auto& l : lines) ESP_LOGI(TAG, "%s", l.c_str());
 }
 
 // ---------------------------------------------------------------------------
 // Web app: settings saved on the module
 
-void Radiateurs::set_ids(const std::string &emitter, const std::string &target) {
+void Radiateurs::set_ids(const std::string& emitter, const std::string& target) {
     std::string e = clean_id(emitter), r = clean_id(target);
     {
         std::lock_guard<std::recursive_mutex> lock(this->mu_);
@@ -828,7 +828,7 @@ std::string Radiateurs::device_name_(uint32_t id) const {
     std::string n = get_name(this->names_, id);
     if (!n.empty()) return n;
     for (size_t i = 0; i < this->rooms_.n; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         std::string rn(r.name, strnlen(r.name, NAME_LEN));
         if (r.rx_id == id) return "Radiateur " + rn;
         if (r.tx_id == id) return "Télécommande " + rn;
@@ -836,14 +836,14 @@ std::string Radiateurs::device_name_(uint32_t id) const {
     return "";
 }
 
-bool Radiateurs::set_device_name(uint32_t id, const std::string &name) {
+bool Radiateurs::set_device_name(uint32_t id, const std::string& name) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (!set_name(this->names_, id, name)) return false;
     this->save_names_();
     return true;
 }
 
-bool Radiateurs::save_room(int index, const std::string &name, uint16_t watts, uint32_t rx, uint32_t tx) {
+bool Radiateurs::save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (!set_room(this->rooms_, index, name, watts, rx, tx)) return false;
     this->save_rooms_();
@@ -921,17 +921,17 @@ void Radiateurs::sample_tick_() {
     if (emin == 0) return;  // no clock yet (NTP): the samples are dated
     this->last_sample_ms_ = now;
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     // Older than this, a value is not "now" any more.
     uint32_t fresh = every * 2 + 300000;
     for (size_t i = 0; i < this->rooms_.n; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         Sample s;
         s.minute = emin;
         s.room = (uint8_t)i;
         auto rx = devs.find(r.rx_id);
         if (rx != devs.end() && now - rx->second.last_ms < fresh) {
-            const Registry::Dev &d = rx->second;
+            const Registry::Dev& d = rx->second;
             if (d.has_room) s.temp = (int16_t)lroundf(this->shown_c_(i, d.room_c) * 10);
             if (d.has_setpoint) {
                 s.set = (int16_t)lroundf(d.setpoint_c * 10);
@@ -1004,11 +1004,11 @@ std::string Radiateurs::json_state() {
     j += ",\"hist_used\":" + std::to_string(this->history_.size()) +
          ",\"hist_capacity\":" + std::to_string(this->history_.capacity());
 
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     j += ",\"devices\":[";
     bool first = true;
-    for (const auto &kv : devs) {
-        const Registry::Dev &d = kv.second;
+    for (const auto& kv : devs) {
+        const Registry::Dev& d = kv.second;
         j += first ? "{" : ",{";
         first = false;
         j += "\"id\":" + json_str(id_text(kv.first)) + ",\"to\":" + json_str(id_text(d.last_to));
@@ -1029,7 +1029,7 @@ std::string Radiateurs::json_state() {
     }
     j += "],\"rooms\":[";
     for (size_t i = 0; i < this->rooms_.n; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         j += i ? ",{" : "{";
         j += "\"name\":" + json_str(std::string(r.name, strnlen(r.name, NAME_LEN)));
         j += ",\"watts\":" + std::to_string(r.watts);
@@ -1038,7 +1038,7 @@ std::string Radiateurs::json_state() {
         auto rx = devs.find(r.rx_id);
         auto tx = devs.find(r.tx_id);
         bool has_rx = rx != devs.end();
-        const Registry::Dev *set_src = nullptr;
+        const Registry::Dev* set_src = nullptr;
         if (has_rx && rx->second.has_setpoint)
             set_src = &rx->second;
         else if (tx != devs.end() && tx->second.has_setpoint)
@@ -1089,7 +1089,7 @@ std::string Radiateurs::json_frames(uint32_t after) {
     std::string j = "{\"now\":" + std::to_string(millis()) + ",\"last\":" + std::to_string(this->ring_.last_seq()) +
                     ",\"lost\":" + (lost ? "true" : "false") + ",\"frames\":[";
     bool first = true;
-    for (const StoredFrame *f : list) {
+    for (const StoredFrame* f : list) {
         std::vector<uint8_t> p(f->data, f->data + f->len);
         j += first ? "{" : ",{";
         first = false;
@@ -1122,7 +1122,7 @@ std::string Radiateurs::json_history(int room, uint32_t hours) {
         size_t stride = samples.size() / 300 + 1;
         j += ",\"s\":[";
         for (size_t k = 0; k < samples.size(); k += stride) {
-            const Sample &s = samples[k];
+            const Sample& s = samples[k];
             j += k ? ",[" : "[";
             j += std::to_string(s.minute) + "," + (s.temp == NO_TEMP ? "null" : json_num1(s.temp / 10.0f)) + "," +
                  (s.set == NO_TEMP ? "null" : json_num1(s.set / 10.0f)) + "," +
@@ -1161,7 +1161,7 @@ void Radiateurs::start_pairing() {
     JOURNAL_R(TAG, "appairage : balises en tant que %s pendant 2 min", id_text(this->ctrl_id_).c_str());
 }
 
-void Radiateurs::cancel_pairing(const char *why) {
+void Radiateurs::cancel_pairing(const char* why) {
     if (this->pair_ == PAIR_NONE) return;
     this->pair_ = PAIR_NONE;
     this->annuler_("accept");
@@ -1242,7 +1242,7 @@ void Radiateurs::calibrate_(float foff_hz, bool quick) {
 }
 
 void Radiateurs::retune_() {
-    const Preset &p = presets()[this->preset_];
+    const Preset& p = presets()[this->preset_];
     radio().reglerFrequence(p.freq_hz + this->settings_.corr_hz);
 }
 
@@ -1250,8 +1250,8 @@ void Radiateurs::retune_() {
 // Clock, history in flash, alerts, security, Home Assistant (MQTT)
 
 RoomAlert Radiateurs::alert_of_(size_t i, uint32_t now) {
-    const RoomCfg &r = this->rooms_.rooms[i];
-    const auto &devs = this->registry_.devices();
+    const RoomCfg& r = this->rooms_.rooms[i];
+    const auto& devs = this->registry_.devices();
     auto rx = devs.find(r.rx_id);
     bool heard = r.rx_id != 0 && rx != devs.end();
     RoomAlert a =
@@ -1275,10 +1275,10 @@ void Radiateurs::set_cold_threshold(float c) {
 // Home Assistant (MQTT du socle) : un appareil « le module » avec, par pièce, un thermostat pilotable et ses
 // capteurs. États dans lvi/piece/<i> (mêmes identifiants que la version ESPHome : lvi_p<i>_temp…).
 
-static const char *const PRESETS[] = {"Confort", "Éco", "Hors gel", "Boost"};
+static const char* const PRESETS[] = {"Confort", "Éco", "Hors gel", "Boost"};
 static const uint8_t PRESET_MODES[] = {0x00, 0x03, 0x02, 0x04};
 
-static std::string q(const std::string &s) { return json_str(s); }
+static std::string q(const std::string& s) { return json_str(s); }
 static std::string json_num3(double v) {
     char b[24];
     snprintf(b, sizeof(b), "%.3f", v);
@@ -1286,7 +1286,7 @@ static std::string json_num3(double v) {
 }
 
 void Radiateurs::ha_decouverte_() {
-    socle::Mqtt &m = socle::mqtt();
+    socle::Mqtt& m = socle::mqtt();
     std::string dev = m.jsonAppareil("Radiateurs LVI (ESP32 + CC1101)");
     std::string dispo = ",\"avty_t\":" + q(m.sujetDisponibilite());
     struct Ent {
@@ -1307,14 +1307,14 @@ void Radiateurs::ha_decouverte_() {
         {"binary_sensor", "cold", "température basse", ",\"dev_cla\":\"cold\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
         {"binary_sensor", "lost", "liaison perdue", ",\"dev_cla\":\"problem\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
     };
-    const char *nom = socle::noyau().identite().nom;
+    const char* nom = socle::noyau().identite().nom;
     for (size_t i = 0; i < MAX_ROOMS; i++) {
         std::string pi = "p" + std::to_string(i) + "_", base = m.sujet(("piece/" + std::to_string(i)).c_str());
         bool existe = i < this->rooms_.n;
         std::string room = existe
                                ? std::string(this->rooms_.rooms[i].name, strnlen(this->rooms_.rooms[i].name, NAME_LEN))
                                : std::string();
-        for (const Ent &e : ENTS) {
+        for (const Ent& e : ENTS) {
             if (!existe) {
                 m.decouverte(e.comp, pi + e.key, "");  // une pièce supprimée disparaît de Home Assistant
                 continue;
@@ -1369,7 +1369,7 @@ void Radiateurs::ha_decouverte_() {
     m.publier(std::string("homeassistant/sensor/") + nom + "/signal_wi-fi/config", "", true);
 }
 
-void Radiateurs::ha_commande_(size_t i, const std::string &quoi, const std::string &v) {
+void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::string& v) {
     std::string err;
     uint8_t ordre = i < 12 ? this->last_order_[i] : 0xff;
     if (ordre == 0xff && i < this->rooms_.n) {
@@ -1399,7 +1399,7 @@ void Radiateurs::ha_commande_(size_t i, const std::string &quoi, const std::stri
 }
 
 void Radiateurs::ha_tick_() {
-    socle::Mqtt &m = socle::mqtt();
+    socle::Mqtt& m = socle::mqtt();
     if (!m.connecte()) return;
     uint32_t now = millis();
     if (this->ha_relire_) {
@@ -1410,14 +1410,14 @@ void Radiateurs::ha_tick_() {
         if (!abonne) {
             abonne = true;
             for (size_t i = 0; i < MAX_ROOMS; i++)
-                for (const char *quoi : {"mode", "preset", "consigne", "boost"}) {
+                for (const char* quoi : {"mode", "preset", "consigne", "boost"}) {
                     std::string s = m.sujet(("piece/" + std::to_string(i) + "/" + quoi + "/set").c_str());
-                    m.abonner(s, [this, i, quoi](const std::string &, const std::string &msg) {
+                    m.abonner(s, [this, i, quoi](const std::string&, const std::string& msg) {
                         std::lock_guard<std::recursive_mutex> lock(this->mu_);
                         if (i < this->rooms_.n) this->ha_commande_(i, quoi, msg);
                     });
                 }
-            m.abonner(m.sujet("maj/installer"), [](const std::string &, const std::string &) {
+            m.abonner(m.sujet("maj/installer"), [](const std::string&, const std::string&) {
                 std::string d = socle::jsonLireTexte(socle::maj().jsonEtat(), nullptr, "derniere");
                 if (!d.empty()) socle::maj().installer("", "", d.c_str(), false, "Home Assistant");
             });
@@ -1430,22 +1430,22 @@ void Radiateurs::ha_tick_() {
     this->ha_etats_ms_ = now;
     this->counts_dirty_ = false;
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    const auto &devs = this->registry_.devices();
+    const auto& devs = this->registry_.devices();
     for (size_t i = 0; i < this->rooms_.n; i++) {
-        const RoomCfg &r = this->rooms_.rooms[i];
+        const RoomCfg& r = this->rooms_.rooms[i];
         auto rx = devs.find(r.rx_id);
         bool fresh = rx != devs.end() && now - rx->second.last_ms < SILENT_MS;
-        const Registry::Dev *d = fresh ? &rx->second : nullptr;
+        const Registry::Dev* d = fresh ? &rx->second : nullptr;
         RoomAlert al = this->alert_of_(i, now);
         // Mode : l'ordre du module s'il en a donné un, sinon ce que dit le radiateur.
         int mode = i < 12 && this->last_order_[i] != 0xff ? this->last_order_[i] : d && d->has_setpoint ? d->mode : -1;
-        const char *hvac = mode < 0 ? "None" : mode == 0x01 ? "off" : "heat";
-        const char *preset = "none";
+        const char* hvac = mode < 0 ? "None" : mode == 0x01 ? "off" : "heat";
+        const char* preset = "none";
         for (size_t k = 0; k < 4; k++)
             if (mode == PRESET_MODES[k]) preset = PRESETS[k];
         // En chauffe : le bit du rapport (immédiat), sinon la montée du compteur entre deux rapports.
         bool chauffe = d && (d->has_heating ? d->heating : d->has_rise && d->rose);
-        const char *action = mode == 0x01 ? "off" : !d ? "idle" : chauffe ? "heating" : "idle";
+        const char* action = mode == 0x01 ? "off" : !d ? "idle" : chauffe ? "heating" : "idle";
         float w = d && d->has_power ? d->power * r.watts / 100.0f : 0;
         std::string st = "{\"temp\":" + num_or_null(d && d->has_room, d ? this->shown_c_(i, d->room_c) : 0) +
                          ",\"set\":" + num_or_null(d && d->has_setpoint, d ? d->setpoint_c : 0) +
@@ -1464,7 +1464,7 @@ void Radiateurs::ha_tick_() {
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();
     std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");
-    const char *ver = socle::noyau().identite().version;
+    const char* ver = socle::noyau().identite().version;
     m.publier(m.sujet("maj"),
               "{\"installed_version\":" + q(ver) + ",\"latest_version\":" + q(der.empty() ? ver : der) +
                   ",\"title\":\"Radiateurs LVI\",\"release_url\":" +

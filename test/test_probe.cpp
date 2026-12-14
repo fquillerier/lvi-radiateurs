@@ -25,7 +25,7 @@ static int g_failed = 0, g_checks = 0;
         }                                                          \
     } while (0)
 
-static std::vector<uint8_t> hex(const std::string &s) {
+static std::vector<uint8_t> hex(const std::string& s) {
     std::vector<uint8_t> out;
     std::string t;
     for (char ch : s)
@@ -35,7 +35,7 @@ static std::vector<uint8_t> hex(const std::string &s) {
 }
 
 // Length byte + payload + CRC, from a payload written without them.
-static std::vector<uint8_t> frame(const std::string &payload) {
+static std::vector<uint8_t> frame(const std::string& payload) {
     std::vector<uint8_t> e = hex(payload);
     uint16_t c = crc16(e, 0, e.size());
     e.push_back(c & 0xff);
@@ -44,7 +44,7 @@ static std::vector<uint8_t> frame(const std::string &payload) {
     return e;
 }
 
-static bool contains(const std::string &s, const std::string &part) { return s.find(part) != std::string::npos; }
+static bool contains(const std::string& s, const std::string& part) { return s.find(part) != std::string::npos; }
 
 int main() {
     // The poll example of PROTOCOL.md, CRC 88 dc.
@@ -130,7 +130,7 @@ int main() {
     uint32_t from = 0, to = 0;
     CHECK(r.latest_link(from, to) && from == 0xf11a6571 && to == 0xf14f8b6c, "latest link %08X %08X", (unsigned)from,
           (unsigned)to);
-    const std::vector<uint8_t> *last = r.last_frame(0xf14f8b6c, 0xf11a6571);
+    const std::vector<uint8_t>* last = r.last_frame(0xf14f8b6c, 0xf11a6571);
     CHECK(last != nullptr && *last == poll, "last frame");
     CHECK(r.last_heard(0xf11a6571) == 1200 && r.last_heard(0x12345678) == 0, "last heard");
     std::string s = r.summary(5000);
@@ -194,7 +194,7 @@ int main() {
               -55, 0, 1000);
         g.add(hex("22 d0e00635 c6 d03a4ce9 df 00 10 05 40 8a 03 5c 08 4b 02 b3 1a 00 da 06 95 00 00 0b 01 0a 0b 97 60"),
               -55, 0, 24000);
-        const auto &dv = g.devices().at(0xd0e00635);
+        const auto& dv = g.devices().at(0xd0e00635);
         CHECK(dv.has_room && dv.has_power && dv.power == 100, "heat power %u", (unsigned)dv.power);
         CHECK(dv.has_heating && dv.heating, "heating bit");
         CHECK(dv.heat_total_s == 23 && dv.has_rise && dv.rose, "heat total %u", (unsigned)dv.heat_total_s);
@@ -218,7 +218,7 @@ int main() {
         std::vector<uint8_t> p55 =
             hex("2a d03a135e c6 d0e00635 8d 00 01 04 8a 02 96 00 4b 03 2b 3b 00 8e 0a 24 5f 45 00 "
                 "00 e1 00 37 00 00 0e 00 bb 80 00 00 f5 9c");
-        auto body = [](const std::vector<uint8_t> &f) { return std::vector<uint8_t>(f.begin() + 1, f.end()); };
+        auto body = [](const std::vector<uint8_t>& f) { return std::vector<uint8_t>(f.begin() + 1, f.end()); };
         CHECK(build_report_full(0xd03a135e, 0xd0e00635, 0x341, 0x296, 0, true, 100, false, 0x5f) == body(off),
               "full report, window off");
         CHECK(build_report_full(0xd03a135e, 0xd0e00635, 0x343, 0x296, 0, true, 100, true, 0x5f) == body(on),

@@ -15,7 +15,7 @@ namespace lvi {
 // JSON
 
 // The string between quotes, escaped (", \, control characters).
-std::string json_str(const std::string &s);
+std::string json_str(const std::string& s);
 // One decimal, '.' separator; "null" for NaN.
 std::string json_num1(float v);
 
@@ -34,13 +34,13 @@ struct StoredFrame {
 class FrameRing {
   public:
     explicit FrameRing(size_t capacity) : buf_(capacity) {}
-    void push(const std::vector<uint8_t> &p, uint32_t ms, float rssi, float foff_khz);
+    void push(const std::vector<uint8_t>& p, uint32_t ms, float rssi, float foff_khz);
     uint32_t last_seq() const { return this->next_ - 1; }
     size_t size() const { return this->count_; }
     size_t capacity() const { return this->buf_.size(); }
     // Frames with seq > after, oldest first, at most max. `lost` when some of
     // them were already overwritten.
-    std::vector<const StoredFrame *> since(uint32_t after, size_t max, bool &lost) const;
+    std::vector<const StoredFrame*> since(uint32_t after, size_t max, bool& lost) const;
 
   protected:
     std::vector<StoredFrame> buf_;
@@ -70,14 +70,14 @@ enum TempSlot : uint8_t { SLOT_CONFORT = 0, SLOT_ECO = 1, SLOT_HORS_GEL = 2 };
 struct RoomTemps {
     int16_t t[12][3];
 };
-void temps_default(RoomTemps &rt);
+void temps_default(RoomTemps& rt);
 // The slot of a mode (0 confort, 3 eco, 2 hors gel, 1 arrêt -> hors gel), or -1.
 int mode_slot(uint8_t mode);
 // Stores `tenths` for the mode's slot, after the rules (confort lowered: eco
 // follows); returns what is stored.
 // `max_c10`: the room's maximum temperature (caps confort, and eco below it).
-int16_t set_mode_temp(RoomTemps &rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10 = 300);
-int16_t mode_temp(const RoomTemps &rt, size_t room, uint8_t mode);
+int16_t set_mode_temp(RoomTemps& rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10 = 300);
+int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode);
 
 // Settings per room. The radiator's functions (caps) say what it supports:
 // open-window detection and power limit (55, 70 or 100 %) go to it in each
@@ -103,7 +103,7 @@ struct RoomOptsStore {
 uint8_t power_step(int pct);
 // Stores the maximum (rounded to 0.5, 5.5-30) and caps the room's confort and
 // eco temperatures to it; returns what is stored.
-int16_t set_max_temp(RoomTemps &rt, RoomOpts &o, size_t room, int16_t tenths);
+int16_t set_max_temp(RoomTemps& rt, RoomOpts& o, size_t room, int16_t tenths);
 
 // A receiver that no longer hears its master reports every minute instead of
 // every 3 (its LED blinks fast), about 68 minutes after the last contact.
@@ -137,13 +137,13 @@ struct NamesStore {
 };
 
 // Copies at most NAME_LEN-1 bytes, never cutting a UTF-8 character.
-void copy_name(char *dst, const std::string &src);
+void copy_name(char* dst, const std::string& src);
 // index < 0: add. Returns false when full or index out of range.
-bool set_room(RoomsStore &s, int index, const std::string &name, uint16_t watts, uint32_t rx, uint32_t tx);
-bool remove_room(RoomsStore &s, size_t index);
+bool set_room(RoomsStore& s, int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
+bool remove_room(RoomsStore& s, size_t index);
 // Empty name: removes the entry. Returns false when full.
-bool set_name(NamesStore &s, uint32_t id, const std::string &name);
-std::string get_name(const NamesStore &s, uint32_t id);
+bool set_name(NamesStore& s, uint32_t id, const std::string& name);
+std::string get_name(const NamesStore& s, uint32_t id);
 
 // ---------------------------------------------------------------------------
 // History: one sample per room every few minutes, in a shared ring.
@@ -165,7 +165,7 @@ struct Sample {
 class History {
   public:
     explicit History(size_t capacity) : buf_(capacity) {}
-    void add(const Sample &s);
+    void add(const Sample& s);
     // Samples of `room` (all rooms if < 0) with minute >= from, oldest first.
     std::vector<Sample> query(int room, uint32_t from_minute) const;
     size_t size() const { return this->count_; }
@@ -177,7 +177,7 @@ class History {
     // 6-byte header (magic "TH", version, count). load() returns false and keeps
     // nothing on a bad blob.
     std::vector<uint8_t> serialize() const;
-    bool load(const uint8_t *data, size_t len);
+    bool load(const uint8_t* data, size_t len);
 
   protected:
     std::vector<Sample> buf_;
@@ -204,6 +204,6 @@ struct Stats {
     float kwh{0};
 };
 // Each sample stands for `interval_min` minutes.
-Stats room_stats(const std::vector<Sample> &samples, uint16_t interval_min, uint16_t watts);
+Stats room_stats(const std::vector<Sample>& samples, uint16_t interval_min, uint16_t watts);
 
 }  // namespace lvi

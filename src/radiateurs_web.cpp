@@ -7,13 +7,13 @@
 
 namespace lvi {
 
-static uint32_t parse_hex_id(const std::string &s) {
+static uint32_t parse_hex_id(const std::string& s) {
     uint32_t id = 0;
     return parse_id(s, id) ? id : 0;
 }
 
 void Radiateurs::routes_() {
-    socle::Web &w = socle::web();
+    socle::Web& w = socle::web();
     w.route("/api/etat", HTTP_GET, [this, &w]() { w.json(this->json_state()); });
     w.route("/api/trames", HTTP_GET,
             [this, &w]() { w.json(this->json_frames((uint32_t)strtoul(w.arg("depuis").c_str(), nullptr, 10))); });
@@ -24,7 +24,7 @@ void Radiateurs::routes_() {
         w.json(this->json_history(p.length() ? p.toInt() : -1, (uint32_t)hours));
     });
     w.route("/api/action", HTTP_POST, [this, &w]() {
-        auto arg = [&w](const char *n) { return std::string(w.arg(n).c_str()); };
+        auto arg = [&w](const char* n) { return std::string(w.arg(n).c_str()); };
         std::lock_guard<std::recursive_mutex> lock(this->mu_);
         std::string err;
         if (w.a("preset")) this->select_preset((size_t)atoi(arg("preset").c_str()));

@@ -22,7 +22,7 @@
 namespace lvi {
 
 struct Preset {
-    const char *name;
+    const char* name;
     float freq_hz;
     float symbol_rate;
     float deviation_hz;
@@ -32,20 +32,20 @@ struct Preset {
 class Pref {
   public:
     Pref() = default;
-    explicit Pref(const char *cle) : cle_(cle) {}
+    explicit Pref(const char* cle) : cle_(cle) {}
     template <typename T>
-    bool load(T *v) const {
+    bool load(T* v) const {
         return this->lire_(v, sizeof(T));
     }
     template <typename T>
-    void save(const T *v) const {
+    void save(const T* v) const {
         this->ecrire_(v, sizeof(T));
     }
 
   private:
-    bool lire_(void *v, size_t n) const;
-    void ecrire_(const void *v, size_t n) const;
-    const char *cle_{nullptr};
+    bool lire_(void* v, size_t n) const;
+    void ecrire_(const void* v, size_t n) const;
+    const char* cle_{nullptr};
 };
 
 class Radiateurs {
@@ -53,11 +53,11 @@ class Radiateurs {
     void demarrer(bool legere);
     void boucle();
 
-    static const std::vector<Preset> &presets();
+    static const std::vector<Preset>& presets();
     void apply_preset(size_t index);
     void set_crc_filter(bool on);
     void on_tx_switch(bool on);
-    void on_packet(const std::vector<uint8_t> &packet, float freq_offset, float rssi, uint8_t lqi);
+    void on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi);
     void start_poll();
     void start_replay();
     void start_command(float setpoint_c, uint8_t mode);
@@ -72,25 +72,25 @@ class Radiateurs {
     void take_latest_link();
     void log_summary();
 
-    std::recursive_mutex &mutex() { return this->mu_; }
+    std::recursive_mutex& mutex() { return this->mu_; }
     std::string json_state();
     std::string json_frames(uint32_t after);
     std::string json_history(int room, uint32_t hours);
-    void set_ids(const std::string &emitter, const std::string &target);
-    bool set_device_name(uint32_t id, const std::string &name);
-    bool save_room(int index, const std::string &name, uint16_t watts, uint32_t rx, uint32_t tx);
+    void set_ids(const std::string& emitter, const std::string& target);
+    bool set_device_name(uint32_t id, const std::string& name);
+    bool save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
     bool delete_room(size_t index);
     void set_sample_interval(uint16_t minutes);
     void set_crc(bool on);
     void set_tx(bool on);
     void select_preset(size_t index);
     void start_pairing();
-    void cancel_pairing(const char *why);
+    void cancel_pairing(const char* why);
     uint32_t controller_id() const { return this->ctrl_id_; }
     void set_cold_threshold(float c);
     void set_keepalive_min(uint8_t m);
     std::string set_room_opts(size_t room, float max_c, int power, bool window);
-    void set_layout(const std::string &order, uint16_t hidden, uint8_t elems);
+    void set_layout(const std::string& order, uint16_t hidden, uint8_t elems);
     void save_history_now();
     // Énergie estimée d'une pièce (kWh depuis la mise en service du module).
     double energie_kwh(size_t room) const;
@@ -98,11 +98,11 @@ class Radiateurs {
   protected:
     enum TestKind : uint8_t { TEST_NONE = 0, TEST_POLL = 1, TEST_REPLAY = 2, TEST_COMMAND = 3 };
 
-    bool prepare_test_(const char *what, uint32_t &from, uint32_t &to);
-    void send_(const std::vector<uint8_t> &frame);
+    bool prepare_test_(const char* what, uint32_t& from, uint32_t& to);
+    void send_(const std::vector<uint8_t>& frame);
     void test_tick_();
-    void finish_test_(const std::string &msg, bool ok);
-    void set_result_(const std::string &msg);
+    void finish_test_(const std::string& msg, bool ok);
+    void set_result_(const std::string& msg);
     void sample_tick_();
     void pairing_tick_();
     void finish_pairing_(bool confirmed);
@@ -117,13 +117,13 @@ class Radiateurs {
     void save_settings_();
     std::string device_name_(uint32_t id) const;
     // Minuteries nommées (une nouvelle remplace l'ancienne du même nom).
-    void plus_tard_(const char *nom, uint32_t ms, std::function<void()> f);
-    void annuler_(const char *nom);
+    void plus_tard_(const char* nom, uint32_t ms, std::function<void()> f);
+    void annuler_(const char* nom);
     // Web, Home Assistant, énergie (fichiers à part).
     void routes_();
     void ha_tick_();
     void ha_decouverte_();
-    void ha_commande_(size_t room, const std::string &quoi, const std::string &valeur);
+    void ha_commande_(size_t room, const std::string& quoi, const std::string& valeur);
     void energy_tick_();
 
     struct Settings {
@@ -188,7 +188,7 @@ class Radiateurs {
     Pref keepalive_pref_{"maintien"};
     void keepalive_tick_();
     void cmd_tick_();
-    void sync_temps_(const std::vector<uint8_t> &p);
+    void sync_temps_(const std::vector<uint8_t>& p);
 
     std::recursive_mutex mu_;
     FrameRing ring_{400};
@@ -238,6 +238,6 @@ class Radiateurs {
     uint32_t ha_etats_ms_{0};
 };
 
-Radiateurs &radiateurs();
+Radiateurs& radiateurs();
 
 }  // namespace lvi

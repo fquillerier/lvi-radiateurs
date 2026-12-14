@@ -5,7 +5,7 @@
 
 namespace lvi {
 
-uint16_t crc16(const std::vector<uint8_t> &d, size_t from, size_t to) {
+uint16_t crc16(const std::vector<uint8_t>& d, size_t from, size_t to) {
     uint16_t c = 0xFFFF;
     for (size_t i = from; i < to; i++) {
         c ^= d[i];
@@ -14,13 +14,13 @@ uint16_t crc16(const std::vector<uint8_t> &d, size_t from, size_t to) {
     return c;
 }
 
-uint32_t get_u32(const std::vector<uint8_t> &p, size_t i) {
+uint32_t get_u32(const std::vector<uint8_t>& p, size_t i) {
     return (uint32_t)p[i] << 24 | (uint32_t)p[i + 1] << 16 | (uint32_t)p[i + 2] << 8 | p[i + 3];
 }
 
-bool is_e3_layout(const std::vector<uint8_t> &p) { return p.size() >= 13 && p[5] == 0xc6; }
+bool is_e3_layout(const std::vector<uint8_t>& p) { return p.size() >= 13 && p[5] == 0xc6; }
 
-bool app_crc_ok(const std::vector<uint8_t> &p) {
+bool app_crc_ok(const std::vector<uint8_t>& p) {
     if (p.size() < 4) return false;
     uint16_t c = crc16(p, 1, p.size() - 2);
     return c == (p[p.size() - 2] | p[p.size() - 1] << 8);
@@ -31,7 +31,7 @@ bool is_broadcast(uint32_t id) {
     return (id & 0xffffff00) == 0xf1100000 || (id & 0xffffff00) == 0xd0000000 || id == 0x00ffffff;
 }
 
-std::string hex_bytes(const std::vector<uint8_t> &p) {
+std::string hex_bytes(const std::vector<uint8_t>& p) {
     std::string out;
     char buf[4];
     for (size_t i = 0; i < p.size(); i++) {
@@ -47,7 +47,7 @@ std::string id_text(uint32_t id) {
     return buf;
 }
 
-bool parse_id(const std::string &s, uint32_t &out) {
+bool parse_id(const std::string& s, uint32_t& out) {
     std::string t;
     for (char ch : s)
         if (ch != ' ') t += ch;
@@ -80,7 +80,7 @@ std::string c_text(float c) {
     return s;
 }
 
-const char *mode_name(uint8_t mode) {
+const char* mode_name(uint8_t mode) {
     switch (mode) {
         case 0x00:
             return "confort";
@@ -103,7 +103,7 @@ const char *mode_name(uint8_t mode) {
     }
 }
 
-const char *cmd_name(uint8_t cmd) {
+const char* cmd_name(uint8_t cmd) {
     switch (cmd) {
         case 0x19:
             return "demande de rapport";
@@ -124,7 +124,7 @@ const char *cmd_name(uint8_t cmd) {
 
 // Walks the tags from the command byte; calls f(tag, value_index, value_len).
 template <typename F>
-static size_t walk_tags(const std::vector<uint8_t> &p, F f) {
+static size_t walk_tags(const std::vector<uint8_t>& p, F f) {
     if (p.size() < 13) return 0;
     size_t i = 10, end = p.size() - 2;
     while (i < end && p[i] != 0x00) {
@@ -136,7 +136,7 @@ static size_t walk_tags(const std::vector<uint8_t> &p, F f) {
     return i;
 }
 
-std::string tags_text(const std::vector<uint8_t> &p) {
+std::string tags_text(const std::vector<uint8_t>& p) {
     std::string out;
     char buf[8];
     size_t i = walk_tags(p, [&](uint8_t tag, size_t at, size_t n) {
@@ -157,7 +157,7 @@ std::string tags_text(const std::vector<uint8_t> &p) {
     return out;
 }
 
-Decoded decode(const std::vector<uint8_t> &p) {
+Decoded decode(const std::vector<uint8_t>& p) {
     Decoded d;
     d.e3 = is_e3_layout(p);
     d.crc_ok = app_crc_ok(p);
@@ -206,7 +206,7 @@ Decoded decode(const std::vector<uint8_t> &p) {
     return d;
 }
 
-std::string describe(const std::vector<uint8_t> &p) {
+std::string describe(const std::vector<uint8_t>& p) {
     Decoded d = decode(p);
     if (!d.e3) return "trame d'un autre format (" + std::to_string(p.size()) + " octets) : " + hex_bytes(p);
     std::string s = id_text(d.from) + " -> " + id_text(d.to);
@@ -246,11 +246,11 @@ std::vector<uint8_t> build_poll(uint32_t from, uint32_t to) {
     return e;
 }
 
-static void put_u32(std::vector<uint8_t> &e, uint32_t v) {
+static void put_u32(std::vector<uint8_t>& e, uint32_t v) {
     for (int sh = 24; sh >= 0; sh -= 8) e.push_back((uint8_t)(v >> sh));
 }
 
-static void add_crc(std::vector<uint8_t> &e) {
+static void add_crc(std::vector<uint8_t>& e) {
     uint16_t c = crc16(e, 0, e.size());
     e.push_back(c & 0xff);
     e.push_back(c >> 8);
@@ -292,8 +292,8 @@ std::vector<uint8_t> build_accept(uint32_t ctrl, uint32_t radiator) {
 
 uint16_t c_to_f10(float c) { return (uint16_t)((c * 9.0f / 5.0f + 32.0f) * 10.0f + 0.5f); }
 
-bool build_command(const std::vector<uint8_t> &tmpl, uint32_t from, uint32_t to, uint16_t f10, uint8_t mode,
-                   std::vector<uint8_t> &out) {
+bool build_command(const std::vector<uint8_t>& tmpl, uint32_t from, uint32_t to, uint16_t f10, uint8_t mode,
+                   std::vector<uint8_t>& out) {
     if (!is_e3_layout(tmpl) || !app_crc_ok(tmpl)) return false;
     std::vector<uint8_t> c = tmpl;
     for (int k = 0; k < 4; k++) {
@@ -357,7 +357,7 @@ uint32_t controller_id_from_mac(uint8_t mac4, uint8_t mac5) { return 0xf14f0000 
 // ---------------------------------------------------------------------------
 // Registry
 
-void Registry::add(const std::vector<uint8_t> &p, float rssi, float foff_khz, uint32_t now_ms) {
+void Registry::add(const std::vector<uint8_t>& p, float rssi, float foff_khz, uint32_t now_ms) {
     if (!is_e3_layout(p) || !app_crc_ok(p)) {
         this->other_++;
         this->last_other_ = hex_bytes(p);
@@ -372,7 +372,7 @@ void Registry::add(const std::vector<uint8_t> &p, float rssi, float foff_khz, ui
             if (it->second.last_ms < oldest->second.last_ms) oldest = it;
         this->devs_.erase(oldest);
     }
-    Dev &v = this->devs_[d.from];
+    Dev& v = this->devs_[d.from];
     v.count++;
     v.last_ms = now_ms;
     v.last_to = d.to;
@@ -421,7 +421,7 @@ void Registry::add(const std::vector<uint8_t> &p, float rssi, float foff_khz, ui
             if (it->second.last_ms < oldest->second.last_ms) oldest = it;
         this->links_.erase(oldest);
     }
-    Link &l = this->links_[key];
+    Link& l = this->links_[key];
     l.count++;
     l.last_ms = now_ms;
     l.last = p;
@@ -437,16 +437,16 @@ static std::string ago(uint32_t now_ms, uint32_t ms) {
 std::string Registry::summary(uint32_t now_ms, size_t max_len) const {
     (void)now_ms;
     if (this->devs_.empty() && this->other_ == 0) return "rien entendu pour l'instant";
-    std::vector<std::pair<uint32_t, const Dev *>> list;
-    for (auto &kv : this->devs_) list.emplace_back(kv.first, &kv.second);
+    std::vector<std::pair<uint32_t, const Dev*>> list;
+    for (auto& kv : this->devs_) list.emplace_back(kv.first, &kv.second);
     std::sort(list.begin(), list.end(),
-              [](const std::pair<uint32_t, const Dev *> &a, const std::pair<uint32_t, const Dev *> &b) {
+              [](const std::pair<uint32_t, const Dev*>& a, const std::pair<uint32_t, const Dev*>& b) {
                   return a.second->last_ms > b.second->last_ms;
               });
     std::string out;
     char buf[24];
-    for (auto &e : list) {
-        const Dev &v = *e.second;
+    for (auto& e : list) {
+        const Dev& v = *e.second;
         std::string item = id_text(e.first) + ">" + id_text(v.last_to) + " x" + std::to_string(v.count);
         snprintf(buf, sizeof(buf), " %.0fdBm", v.rssi);
         item += buf;
@@ -468,8 +468,8 @@ std::string Registry::summary(uint32_t now_ms, size_t max_len) const {
 std::vector<std::string> Registry::details(uint32_t now_ms) const {
     std::vector<std::string> out;
     char buf[48];
-    for (auto &kv : this->devs_) {
-        const Dev &v = kv.second;
+    for (auto& kv : this->devs_) {
+        const Dev& v = kv.second;
         std::string s = "appareil " + id_text(kv.first) + " : " + std::to_string(v.count) + " trames, vers " +
                         id_text(v.last_to) + ", commandes";
         for (uint8_t i = 0; i < v.n_cmds; i++) {
@@ -484,7 +484,7 @@ std::vector<std::string> Registry::details(uint32_t now_ms) const {
         s += ", il y a " + ago(now_ms, v.last_ms);
         out.push_back(s);
     }
-    for (auto &kv : this->links_) {
+    for (auto& kv : this->links_) {
         uint32_t from = (uint32_t)(kv.first >> 32), to = (uint32_t)kv.first;
         out.push_back("échange " + id_text(from) + " -> " + id_text(to) + " : " + std::to_string(kv.second.count) +
                       " trames, dernière il y a " + ago(now_ms, kv.second.last_ms) + " : " + hex_bytes(kv.second.last));
@@ -494,7 +494,7 @@ std::vector<std::string> Registry::details(uint32_t now_ms) const {
     return out;
 }
 
-const std::vector<uint8_t> *Registry::last_frame(uint32_t from, uint32_t to) const {
+const std::vector<uint8_t>* Registry::last_frame(uint32_t from, uint32_t to) const {
     auto it = this->links_.find((uint64_t)from << 32 | to);
     return it == this->links_.end() ? nullptr : &it->second.last;
 }
@@ -504,10 +504,10 @@ uint32_t Registry::last_heard(uint32_t id) const {
     return it == this->devs_.end() ? 0 : it->second.last_ms;
 }
 
-bool Registry::latest_link(uint32_t &from, uint32_t &to) const {
+bool Registry::latest_link(uint32_t& from, uint32_t& to) const {
     bool found = false;
     uint32_t best = 0;
-    for (auto &kv : this->links_) {
+    for (auto& kv : this->links_) {
         uint32_t t = (uint32_t)kv.first;
         if (is_broadcast(t)) continue;
         if (!found || kv.second.last_ms >= best) {

@@ -6,7 +6,7 @@
 
 namespace lvi {
 
-std::string json_str(const std::string &s) {
+std::string json_str(const std::string& s) {
     std::string out = "\"";
     char buf[8];
     for (unsigned char ch : s) {
@@ -32,8 +32,8 @@ std::string json_num1(float v) {
 
 // ---------------------------------------------------------------------------
 
-void FrameRing::push(const std::vector<uint8_t> &p, uint32_t ms, float rssi, float foff_khz) {
-    StoredFrame &f = this->buf_[this->head_];
+void FrameRing::push(const std::vector<uint8_t>& p, uint32_t ms, float rssi, float foff_khz) {
+    StoredFrame& f = this->buf_[this->head_];
     f.seq = this->next_++;
     f.ms = ms;
     f.rssi = (int8_t)(rssi < -128 ? -128 : rssi > 127 ? 127 : rssi);
@@ -45,15 +45,15 @@ void FrameRing::push(const std::vector<uint8_t> &p, uint32_t ms, float rssi, flo
     if (this->count_ < this->buf_.size()) this->count_++;
 }
 
-std::vector<const StoredFrame *> FrameRing::since(uint32_t after, size_t max, bool &lost) const {
-    std::vector<const StoredFrame *> out;
+std::vector<const StoredFrame*> FrameRing::since(uint32_t after, size_t max, bool& lost) const {
+    std::vector<const StoredFrame*> out;
     lost = false;
     if (this->count_ == 0) return out;
     size_t start = (this->head_ + this->buf_.size() - this->count_) % this->buf_.size();
     uint32_t oldest = this->buf_[start].seq;
     if (after + 1 < oldest && after != 0) lost = true;
     for (size_t k = 0; k < this->count_ && out.size() < max; k++) {
-        const StoredFrame &f = this->buf_[(start + k) % this->buf_.size()];
+        const StoredFrame& f = this->buf_[(start + k) % this->buf_.size()];
         if (f.seq > after) out.push_back(&f);
     }
     return out;
@@ -61,7 +61,7 @@ std::vector<const StoredFrame *> FrameRing::since(uint32_t after, size_t max, bo
 
 // ---------------------------------------------------------------------------
 
-void copy_name(char *dst, const std::string &src) {
+void copy_name(char* dst, const std::string& src) {
     size_t n = src.size() < NAME_LEN - 1 ? src.size() : NAME_LEN - 1;
     // Don't cut a UTF-8 character: back off over continuation bytes.
     if (n < src.size())
@@ -70,8 +70,8 @@ void copy_name(char *dst, const std::string &src) {
     memset(dst + n, 0, NAME_LEN - n);
 }
 
-bool set_room(RoomsStore &s, int index, const std::string &name, uint16_t watts, uint32_t rx, uint32_t tx) {
-    RoomCfg *r;
+bool set_room(RoomsStore& s, int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx) {
+    RoomCfg* r;
     if (index < 0) {
         if (s.n >= MAX_ROOMS) return false;
         r = &s.rooms[s.n++];
@@ -86,14 +86,14 @@ bool set_room(RoomsStore &s, int index, const std::string &name, uint16_t watts,
     return true;
 }
 
-bool remove_room(RoomsStore &s, size_t index) {
+bool remove_room(RoomsStore& s, size_t index) {
     if (index >= s.n) return false;
     for (size_t i = index; i + 1 < s.n; i++) s.rooms[i] = s.rooms[i + 1];
     s.rooms[--s.n] = RoomCfg{};
     return true;
 }
 
-bool set_name(NamesStore &s, uint32_t id, const std::string &name) {
+bool set_name(NamesStore& s, uint32_t id, const std::string& name) {
     for (size_t i = 0; i < s.n; i++) {
         if (s.e[i].id != id) continue;
         if (name.empty()) {
@@ -112,7 +112,7 @@ bool set_name(NamesStore &s, uint32_t id, const std::string &name) {
     return true;
 }
 
-std::string get_name(const NamesStore &s, uint32_t id) {
+std::string get_name(const NamesStore& s, uint32_t id) {
     for (size_t i = 0; i < s.n; i++)
         if (s.e[i].id == id) return std::string(s.e[i].name, strnlen(s.e[i].name, NAME_LEN));
     return "";
@@ -120,7 +120,7 @@ std::string get_name(const NamesStore &s, uint32_t id) {
 
 // ---------------------------------------------------------------------------
 
-void History::add(const Sample &s) {
+void History::add(const Sample& s) {
     this->buf_[this->head_] = s;
     this->head_ = (this->head_ + 1) % this->buf_.size();
     if (this->count_ < this->buf_.size()) this->count_++;
@@ -130,7 +130,7 @@ std::vector<Sample> History::query(int room, uint32_t from_minute) const {
     std::vector<Sample> out;
     size_t start = (this->head_ + this->buf_.size() - this->count_) % this->buf_.size();
     for (size_t k = 0; k < this->count_; k++) {
-        const Sample &s = this->buf_[(start + k) % this->buf_.size()];
+        const Sample& s = this->buf_[(start + k) % this->buf_.size()];
         if ((room < 0 || s.room == room) && s.minute >= from_minute) out.push_back(s);
     }
     return out;
@@ -152,7 +152,7 @@ std::vector<uint8_t> History::serialize() const {
     std::vector<uint8_t> out;
     out.reserve(6 + all.size() * 12);
     out.insert(out.end(), {'T', 'H', 1, 0, (uint8_t)(all.size() & 0xff), (uint8_t)(all.size() >> 8)});
-    for (const Sample &s : all) {
+    for (const Sample& s : all) {
         for (int sh = 0; sh < 32; sh += 8) out.push_back((uint8_t)(s.minute >> sh));
         out.push_back(s.room);
         out.push_back(s.mode);
@@ -166,7 +166,7 @@ std::vector<uint8_t> History::serialize() const {
     return out;
 }
 
-bool History::load(const uint8_t *data, size_t len) {
+bool History::load(const uint8_t* data, size_t len) {
     if (len < 6 || data[0] != 'T' || data[1] != 'H' || data[2] != 1) return false;
     size_t n = data[4] | data[5] << 8;
     if (len != 6 + n * 12) return false;
@@ -175,7 +175,7 @@ bool History::load(const uint8_t *data, size_t len) {
     // Keep the newest if the ring got smaller.
     size_t skip = n > this->buf_.size() ? n - this->buf_.size() : 0;
     for (size_t k = skip; k < n; k++) {
-        const uint8_t *b = data + 6 + k * 12;
+        const uint8_t* b = data + 6 + k * 12;
         Sample s;
         s.minute = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
         s.room = b[4];
@@ -197,10 +197,10 @@ RoomAlert room_alert(bool configured, bool heard, uint32_t age_ms, bool has_temp
     return a;
 }
 
-Stats room_stats(const std::vector<Sample> &samples, uint16_t interval_min, uint16_t watts) {
+Stats room_stats(const std::vector<Sample>& samples, uint16_t interval_min, uint16_t watts) {
     Stats st;
     size_t n_power = 0, n_on = 0;
-    for (const Sample &s : samples) {
+    for (const Sample& s : samples) {
         if (s.temp != NO_TEMP) {
             float c = s.temp / 10.0f;
             if (!st.has_temp) {
@@ -230,8 +230,8 @@ static int16_t clamp_half(int16_t v, int16_t lo, int16_t hi) {
     return v < lo ? lo : v > hi ? hi : v;
 }
 
-void temps_default(RoomTemps &rt) {
-    for (auto &r : rt.t) {
+void temps_default(RoomTemps& rt) {
+    for (auto& r : rt.t) {
         r[SLOT_CONFORT] = 190;
         r[SLOT_ECO] = 160;
         r[SLOT_HORS_GEL] = 70;
@@ -254,10 +254,10 @@ int mode_slot(uint8_t mode) {
 
 static int16_t eco_max(int16_t confort) { return confort - 5 < 190 ? (int16_t)(confort - 5) : (int16_t)190; }
 
-int16_t set_mode_temp(RoomTemps &rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10) {
+int16_t set_mode_temp(RoomTemps& rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10) {
     int slot = mode_slot(mode);
     if (room >= 12 || slot < 0) return 0;
-    int16_t *r = rt.t[room];
+    int16_t* r = rt.t[room];
     if (max_c10 < 55 || max_c10 > 300) max_c10 = 300;
     if (slot == SLOT_CONFORT) {
         r[SLOT_CONFORT] = clamp_half(tenths, 55, max_c10);
@@ -277,7 +277,7 @@ uint8_t power_step(int pct) {
     return pct < 85 ? 70 : 100;
 }
 
-int16_t set_max_temp(RoomTemps &rt, RoomOpts &o, size_t room, int16_t tenths) {
+int16_t set_max_temp(RoomTemps& rt, RoomOpts& o, size_t room, int16_t tenths) {
     o.max_c10 = clamp_half(tenths, 55, 300);
     if (room < 12 && rt.t[room][SLOT_CONFORT] > o.max_c10) set_mode_temp(rt, room, 0x00, o.max_c10, o.max_c10);
     return o.max_c10;
@@ -300,7 +300,7 @@ void LinkWatch::report(uint32_t now_ms, bool answer) {
     this->last_ms_ = now_ms;
 }
 
-int16_t mode_temp(const RoomTemps &rt, size_t room, uint8_t mode) {
+int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode) {
     int slot = mode_slot(mode);
     return room < 12 && slot >= 0 ? rt.t[room][slot] : 0;
 }

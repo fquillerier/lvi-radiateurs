@@ -16,27 +16,27 @@
 
 namespace lvi {
 
-uint16_t crc16(const std::vector<uint8_t> &d, size_t from, size_t to);
-uint32_t get_u32(const std::vector<uint8_t> &p, size_t i);
+uint16_t crc16(const std::vector<uint8_t>& d, size_t from, size_t to);
+uint32_t get_u32(const std::vector<uint8_t>& p, size_t i);
 // At least 13 bytes and the constant c6 byte at its place.
-bool is_e3_layout(const std::vector<uint8_t> &p);
+bool is_e3_layout(const std::vector<uint8_t>& p);
 // The CRC at the end of the frame matches (CRC16/MODBUS of everything between
 // the length byte and the CRC).
-bool app_crc_ok(const std::vector<uint8_t> &p);
+bool app_crc_ok(const std::vector<uint8_t>& p);
 // Broadcast addresses of the pairing beacons and of unpaired devices.
 bool is_broadcast(uint32_t id);
-std::string hex_bytes(const std::vector<uint8_t> &p);
+std::string hex_bytes(const std::vector<uint8_t>& p);
 std::string id_text(uint32_t id);
 // "1A2B3C4D" or "1a2b3c4d" -> value. False if not exactly 8 hex digits.
-bool parse_id(const std::string &s, uint32_t &out);
+bool parse_id(const std::string& s, uint32_t& out);
 // 0.1 degree Fahrenheit (the radio's unit) to degrees Celsius.
 float f10_to_c(int tenths_f);
 // "20,4" (French decimal comma, one decimal).
 std::string c_text(float c);
-const char *mode_name(uint8_t mode);
-const char *cmd_name(uint8_t cmd);
+const char* mode_name(uint8_t mode);
+const char* cmd_name(uint8_t cmd);
 // From the command byte on: "4b=02b0 8a=024503 ..." (tag rules of PROTOCOL.md).
-std::string tags_text(const std::vector<uint8_t> &p);
+std::string tags_text(const std::vector<uint8_t>& p);
 
 // What a frame says, as far as it is understood.
 struct Decoded {
@@ -68,10 +68,10 @@ struct Decoded {
     bool has_window{false};
     bool window{false};
 };
-Decoded decode(const std::vector<uint8_t> &p);
+Decoded decode(const std::vector<uint8_t>& p);
 // One line in French, e.g.
 // "F11A6571 -> F14F8B6C rapport d'état : pièce 20,4 °C, consigne 14,5 °C (réduit), puissance 0 %"
-std::string describe(const std::vector<uint8_t> &p);
+std::string describe(const std::vector<uint8_t>& p);
 
 // Poll ("report now") from `from` to `to`, ready for the radio driver: without
 // the length byte (the driver adds it), with the CRC.
@@ -90,8 +90,8 @@ uint16_t c_to_f10(float c);
 // byte) for `from` -> `to` with a new setpoint and mode in its 8a/94 tag. Same
 // conventions as build_poll (no length byte, with the CRC). False if `tmpl` is
 // not a valid E3 frame with such a tag.
-bool build_command(const std::vector<uint8_t> &tmpl, uint32_t from, uint32_t to, uint16_t f10, uint8_t mode,
-                   std::vector<uint8_t> &out);
+bool build_command(const std::vector<uint8_t>& tmpl, uint32_t from, uint32_t to, uint16_t f10, uint8_t mode,
+                   std::vector<uint8_t>& out);
 // A remote's report (8d) for a Deco/Delta receiver, like the bidirectional
 // remote: "8d 00 01 aa 4b <room> 8a <setpoint> <mode> 8e 0a 24 17", aa = 04 in
 // the programme modes. The 01 asks the receiver to answer with its state (df);
@@ -121,20 +121,20 @@ uint32_t controller_id_from_mac(uint8_t mac4, uint8_t mac5);
 // Devices and exchanges heard since boot.
 class Registry {
   public:
-    void add(const std::vector<uint8_t> &p, float rssi, float foff_khz, uint32_t now_ms);
+    void add(const std::vector<uint8_t>& p, float rssi, float foff_khz, uint32_t now_ms);
     // Short summary for a text sensor (kept under max_len characters).
     std::string summary(uint32_t now_ms, size_t max_len = 255) const;
     // Detailed lines for the log, one per device, then one per exchange.
     std::vector<std::string> details(uint32_t now_ms) const;
     // Last frame (with its length byte) sent from `from` to `to`, nullptr if none.
-    const std::vector<uint8_t> *last_frame(uint32_t from, uint32_t to) const;
+    const std::vector<uint8_t>* last_frame(uint32_t from, uint32_t to) const;
     // Last ms a valid frame from `id` was heard, 0 if never.
     uint32_t last_heard(uint32_t id) const;
     // The most recent exchange between two devices (not a broadcast).
-    bool latest_link(uint32_t &from, uint32_t &to) const;
+    bool latest_link(uint32_t& from, uint32_t& to) const;
     uint32_t valid_frames() const { return this->valid_; }
     uint32_t other_frames() const { return this->other_; }
-    const std::string &last_other() const { return this->last_other_; }
+    const std::string& last_other() const { return this->last_other_; }
 
   public:
     struct Dev {
@@ -169,7 +169,7 @@ class Registry {
         bool has_heating{false};
         bool heating{false};
     };
-    const std::map<uint32_t, Dev> &devices() const { return this->devs_; }
+    const std::map<uint32_t, Dev>& devices() const { return this->devs_; }
 
   protected:
     struct Link {
