@@ -256,12 +256,6 @@ void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset
 
     if (!is_e3_layout(p) || !app_crc_ok(p)) return;
     uint32_t from = get_u32(p, 1), to = get_u32(p, 6);
-    // First exchange between two devices: offer it for the tests.
-    if (!is_broadcast(to) && this->emitter_.empty() && this->target_.empty()) {
-        this->set_ids(id_text(from), id_text(to));
-        ESP_LOGI(TAG, "IDs proposés pour les tests : émetteur %s, récepteur %s", id_text(from).c_str(),
-                 id_text(to).c_str());
-    }
     // Frequency correction from every good E3 frame (offset = signal - tuned).
     this->calibrate_(freq_offset, this->pair_ != PAIR_NONE);
     uint8_t cmd = p[10];

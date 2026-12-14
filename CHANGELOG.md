@@ -1,5 +1,10 @@
 # Versions
 
+## 1.0.1
+- **Interroger** visait le module lui-même au lieu du radiateur choisi : corrigé (le radiateur de la première fiche est choisi d'office).
+- **Réception radio dans une tâche à part** : la trame est lue dès son arrivée, même quand le module répond au téléphone ou à Home Assistant. Une réponse du radiateur pouvait se perdre.
+- Écart de fréquence lu après la trame, comme la version ESPHome (il valait souvent 0 kHz).
+
 ## 1.0.0
 - **Nouveau firmware** sur le socle commun (`esp32-socle`), à la place de la version ESPHome (0.13.1). Mêmes radiateurs, même appairage : l'identifiant du module (D0…) est toujours tiré de sa puce, les récepteurs déjà appairés le restent.
 - Application : celle de la version ESPHome (accueil, pièce, historique, pièces, affichage, liaison, alertes, dépannage avec écoute), avec les pages communes du socle : réseau Wi-Fi avec recherche, mise à jour, Home Assistant, sécurité, application, état du module, journal.

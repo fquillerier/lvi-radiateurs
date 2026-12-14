@@ -18,8 +18,28 @@ class PuceCC1101 : public CC1101 {
 
 static Module g_module(PIN_CS, PIN_GDO0, RADIOLIB_NC, RADIOLIB_NC);
 static PuceCC1101 g_puce(&g_module);
-static volatile bool g_paquet = false;
-static IRAM_ATTR void surPaquet() { g_paquet = true; }
+// Réception dans une tâche à part, réveillée par l'interruption GDO0 : la puce ne garde qu'une trame, il
+// faut la lire tout de suite, même quand la boucle est occupée (serveur web, Home Assistant). Les trames
+// lues passent par une file ; la boucle les traite. Un verrou protège la puce (émission depuis la boucle).
+struct Paquet {
+    uint8_t n;
+    uint8_t octets[61];
+    int8_t est;
+    float rssi;
+    uint8_t lqi;
+};
+static SemaphoreHandle_t g_verrou = nullptr;
+static QueueHandle_t g_file = nullptr;
+static TaskHandle_t g_tache = nullptr;
+static IRAM_ATTR void surPaquet() {
+    BaseType_t reveil = pdFALSE;
+    if (g_tache) vTaskNotifyGiveFromISR(g_tache, &reveil);
+    portYIELD_FROM_ISR(reveil);
+}
+struct Verrou {
+    Verrou() { xSemaphoreTake(g_verrou, portMAX_DELAY); }
+    ~Verrou() { xSemaphoreGive(g_verrou); }
+};
 
 Radio& radio() {
     static Radio r;
@@ -45,40 +65,58 @@ bool Radio::demarrer(float freqHz, float debitBd, float ecartHz, float filtreHz)
     g_puce.ecrire(0x1B, 0x47);  // AGCCTRL2 : gain DVGA max -1, cible 33 dB
     g_puce.ecrire(0x1C, 0x40);  // AGCCTRL1 : priorité LNA, seuils par défaut
     g_puce.ecrire(0x1D, 0x90);  // AGCCTRL0 : hystérésis moyenne, attente 16, filtre 16
-    g_puce.setPacketReceivedAction(surPaquet);
+    g_verrou = xSemaphoreCreateMutex();
+    g_file = xQueueCreate(16, sizeof(Paquet));
     ok_ = true;
     erreur_[0] = 0;
-    ecouter();
+    // Priorité au-dessus de la boucle, sur le même cœur : elle passe devant le serveur web.
+    xTaskCreatePinnedToCore(tache, "radio", 4096, this, 3, &g_tache, 1);
+    g_puce.setPacketReceivedAction(surPaquet);
+    {
+        Verrou v;
+        ecouter();
+    }
     return true;
 }
 
-void Radio::ecouter() {
-    g_paquet = false;
-    g_puce.startReceive();
+void Radio::ecouter() { g_puce.startReceive(); }
+
+void Radio::tache(void*) {
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+        Verrou v;
+        // Rien dans la FIFO (interruption parasite) : on reste en écoute.
+        if ((g_puce.lire(0x3B) & 0x7F) == 0) continue;
+        Paquet pk{};
+        size_t n = g_puce.getPacketLength();
+        bool bon = false;
+        if (n > 0 && n <= sizeof(pk.octets)) {
+            bon = g_puce.readData(pk.octets, n) == RADIOLIB_ERR_NONE;  // faux : CRC faux (filtre actif)
+        } else {
+            g_puce.finishReceive();
+        }
+        // Après la lecture, comme ESPHome : écart de fréquence (FREQEST, signé, 26 MHz / 2^14 par unité).
+        pk.est = (int8_t)g_puce.lire(0x32);
+        pk.rssi = g_puce.getRSSI();
+        pk.lqi = g_puce.getLQI();
+        pk.n = (uint8_t)n;
+        g_puce.startReceive();
+        if (bon) xQueueSend(g_file, &pk, 0);  // file pleine : trame perdue (la boucle est bloquée)
+    }
 }
 
 void Radio::boucle() {
-    if (!ok_ || !g_paquet) return;
-    g_paquet = false;
-    // Écart de fréquence du paquet (FREQEST, signé, 26 MHz / 2^14 par unité), avant de vider la FIFO.
-    int8_t est = (int8_t)g_puce.lire(0x32);
-    size_t n = g_puce.getPacketLength();
-    std::vector<uint8_t> p;
-    if (n > 0 && n <= 61) {
-        p.resize(n);
-        int16_t e = g_puce.readData(p.data(), n);
-        if (e != RADIOLIB_ERR_NONE) p.clear();  // CRC faux (si le filtre est actif) ou lecture ratée
-    } else {
-        g_puce.finishReceive();
+    if (!ok_) return;
+    Paquet pk;
+    while (xQueueReceive(g_file, &pk, 0) == pdTRUE) {
+        std::vector<uint8_t> p(pk.octets, pk.octets + pk.n);
+        if (recu_) recu_(p, pk.est * (26e6f / 16384.0f), pk.rssi, pk.lqi);
     }
-    float rssi = g_puce.getRSSI();
-    uint8_t lqi = g_puce.getLQI();
-    ecouter();
-    if (!p.empty() && recu_) recu_(p, est * (26e6f / 16384.0f), rssi, lqi);
 }
 
 bool Radio::emettre(const std::vector<uint8_t>& trame) {
     if (!ok_ || trame.empty() || trame.size() > 61) return false;
+    Verrou v;
     int16_t e = g_puce.startTransmit(trame.data(), trame.size());
     if (e == RADIOLIB_ERR_NONE) {
         // Fin d'émission : la puce revient au repos (MARCSTATE 01). GDO2 n'est pas câblé, on lit l'état.
@@ -93,12 +131,14 @@ bool Radio::emettre(const std::vector<uint8_t>& trame) {
 
 void Radio::reglerFrequence(float hz) {
     if (!ok_) return;
+    Verrou v;
     g_puce.setFrequency(hz / 1e6f);
     ecouter();
 }
 
 void Radio::reglerModulation(float debitBd, float ecartHz) {
     if (!ok_) return;
+    Verrou v;
     g_puce.setBitRate(debitBd / 1000.0f);
     g_puce.setFrequencyDeviation(ecartHz / 1000.0f);
     g_puce.setRxBandwidth(203.0f);
@@ -107,6 +147,7 @@ void Radio::reglerModulation(float debitBd, float ecartHz) {
 
 void Radio::filtreCrc(bool actif) {
     if (!ok_) return;
+    Verrou v;
     g_puce.standby();
     g_puce.setCrcFiltering(actif);
     ecouter();

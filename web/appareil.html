@@ -673,8 +673,8 @@ function renderDep(){const st=S.st;
   $("crc").checked=st.crc;
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
   $("tx").checked=st.tx;$("poll").disabled=!st.tx||st.testing;
-  if(document.activeElement!==$("idR"))$("idR").value=st.target;
-  fillPick("selR","idR",st.target,false);
+  
+  fillPick("selR","idR",S.pollRx||(st.rooms.find(r=>r.rx)||{}).rx||"",false);
   $("res").textContent=st.result||"Aucun test lancé.";
   $("pa-ctrl").textContent=st.module_id||"—";$("pa-corr").textContent=st.corr==null?"pas encore mesurée":(st.corr>0?"+":"")+f1(st.corr)+" kHz";
   const pairing=st.pairing>0;$("pa-go").disabled=!st.tx||pairing||st.testing;$("pa-stop").style.display=pairing?"":"none";
@@ -698,11 +698,12 @@ function knownIds(withModule){const st=S.st,m=new Map();
 function fillPick(sel,inp,cur,withModule){const s=$(sel);if(document.activeElement===s)return;const m=knownIds(withModule);
   const opts=[['',"— choisir —"]].concat([...m].map(([id,n])=>[id,n+" · "+id])).concat([["*","Autre identifiant…"]]);
   const key=JSON.stringify(opts)+cur;if(s._k!==key){s._k=key;s.innerHTML=opts.map(o=>'<option value="'+o[0]+'">'+esc(o[1])+"</option>").join("")}
-  const custom=cur&&!m.has(cur);s.value=custom?"*":(cur||"");$(inp).style.display=custom||s.value==="*"?"":"none"}
+  const custom=cur&&!m.has(cur);s.value=custom?"*":(cur||"");if(custom&&document.activeElement!==$(inp))$(inp).value=cur;$(inp).style.display=custom||s.value==="*"?"":"none"}
 // Interroger : le module (son identifiant d'appairage) vers le radiateur choisi.
-$("selR").onchange=e=>{const v=e.target.value;if(v==="*"){$("idR").style.display="";$("idR").focus();return}$("idR").style.display="none";$("idR").value=v};
+$("selR").onchange=e=>{const v=e.target.value;if(v==="*"){$("idR").style.display="";$("idR").focus();return}$("idR").style.display="none";S.pollRx=v};
+$("idR").oninput=e=>S.pollRx=e.target.value.trim().toUpperCase();
 $("pa-go").onclick=()=>act("appairer=1","Appairage lancé");$("pa-stop").onclick=()=>act("appairer=0","Appairage annulé");
-$("pa-room").onclick=()=>editRoom(-1,{rx:S.st.paired});$("poll").onclick=()=>{const r=$("idR").value.trim();if(!r)return toast("Choisissez un radiateur");act("emetteur="+S.st.module_id+"&recepteur="+encodeURIComponent(r)+"&interroger=1","Interrogation lancée")};
+$("pa-room").onclick=()=>editRoom(-1,{rx:S.st.paired});$("poll").onclick=()=>{const r=S.pollRx||$("selR").value;if(!r)return toast("Choisissez un radiateur");act("emetteur="+S.st.module_id+"&recepteur="+encodeURIComponent(r)+"&interroger=1","Interrogation lancée")};
 $("devs").onclick=e=>{const n=e.target.closest("[data-name]");if(n){ask("Nommer l'appareil",n.dataset.name,nameOf(n.dataset.name),v=>act("nom_id="+n.dataset.name+"&nom="+encodeURIComponent(v),"Nom enregistré"));return}
   const mk=e.target.closest("[data-mk]");if(mk){const d=S.st.devices.find(x=>x.id===mk.dataset.mk);editRoom(-1,{rx:d.id});return}
   const row=e.target.closest(".dev");if(row){S.dev=S.dev===row.dataset.id?null:row.dataset.id;updDevFilter();renderDep();toast(S.dev?"Écoute filtrée sur "+S.dev:"Filtre retiré")}};

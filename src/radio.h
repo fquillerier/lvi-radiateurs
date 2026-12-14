@@ -3,7 +3,7 @@
 // GFSK 38,383 kBd, écart 19 kHz, filtre 203 kHz, synchro D391 (30/32), longueur variable, CRC matériel,
 // préambule 4 octets, puissance 10 dBm. Câblage : SPI 18/19/23, CS 5, GDO0 4 (GDO2 non utilisé).
 //
-// Réception par interruption sur GDO0 ; les trames sont remises dans la boucle (lire()).
+// Réception par interruption sur GDO0 et une tâche dédiée ; les trames sont remises dans la boucle.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -32,6 +32,7 @@ class Radio {
 
   private:
     void ecouter();
+    static void tache(void*);
     bool ok_ = false;
     Reception recu_;
     char erreur_[48] = "";
