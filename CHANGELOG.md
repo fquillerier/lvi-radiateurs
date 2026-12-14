@@ -1,5 +1,8 @@
 # Versions
 
+## 1.1.2
+- Page de la pièce : le signal de réception du radiateur (barres, dBm et qualité : excellent, bon, moyen, faible).
+
 ## 1.1.1
 - **Mémoire pour la mise à jour en ligne** : l'historique (3 000 relevés, 36 Ko) n'est plus gardé en mémoire vive mais directement dans un fichier de la flash ; seuls les relevés pas encore écrits restent en mémoire (écrits toutes les 30 min et avant un redémarrage). L'historique de la version précédente est repris.
 

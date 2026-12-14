@@ -517,6 +517,7 @@ function renderRoom(){
   const lo=r.set!=null?r.set-6:10,pct=r.temp==null?0:(r.temp-lo)/((r.set!=null?r.set:22)-lo);
   const hero='<section class="card hero'+(s.mute?" dim":"")+'"><div class="hrow">'+ringHtml(r.temp==null?"—":f1(r.temp),s.mute&&r.ms!=null?"à "+at0:r.set!=null?"sur "+f1(r.set)+"°":"consigne ?",pct,s.heat&&!s.mute?"heat":"acc")+
     '<div class="hinfo"><div class="label" style="margin:0">Radiateur</div><div class="hnext">'+(s.mute?"État inconnu":s.heat?"Chauffe":"Ne chauffe pas")+'</div><div class="small">'+(r.watts?r.watts+" W · ":"")+(r.ms==null?"jamais entendu":"nouvelles il y a "+agoTxt(r.ms))+"</div>"+
+    (r.rssi!=null?'<div class="tstat" style="display:flex;gap:6px;align-items:center">'+bars(r.rssi)+"Signal "+Math.round(r.rssi)+" dBm · "+sigTxt(r.rssi)+"</div>":"")+
     (r.cw?'<div class="tstat" style="display:flex;gap:6px;align-items:center">'+SVG_WIN(windowOpen(r)?"open":"")+(windowOpen(r)?"Fenêtre ouverte : hors gel":r.win?"Détection fenêtre active":"Détection fenêtre désactivée")+"</div>":"")+"</div></div></section>";
   let ctl="";
   if(r.rx){const cm=curMode(r),L=LIM[cm],p=S.pend[sheetRoom],pend=p&&Date.now()-p.t<240000&&!(r.set===p.c&&r.mode===p.m);
@@ -670,6 +671,8 @@ $("pe-del").onclick=async()=>{if(!confirm("Supprimer ce radiateur et l'historiqu
 $("dtabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.dtab=b.dataset.d;document.querySelectorAll("#dtabs button").forEach(x=>x.classList.toggle("sel",x===b));
   ["journal","ecoute","appareils","tests"].forEach(k=>$("d-"+k).style.display=k===S.dtab?"":"none");renderDep();if(S.dtab==="ecoute")renderWin(true);if(S.dtab==="journal")chargerJournal()};
 function nameOf(id){if(!S.st)return"";const d=S.st.devices.find(x=>x.id===id);if(d&&d.name)return d.name;return S.st.names[id]||""}
+// Qualité de réception, mêmes seuils que les barres.
+function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
 function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
