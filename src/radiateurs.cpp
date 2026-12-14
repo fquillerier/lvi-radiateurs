@@ -969,7 +969,7 @@ std::string Radiateurs::json_state() {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     uint32_t now = millis();
     std::string j = "{\"now\":" + std::to_string(now);
-    j += ",\"version\":" + json_str(this->version_);
+    j += ",\"version\":" + json_str(socle::noyau().identite().version);
     j += ",\"title\":" + json_str(socle::titre());
     j += ",\"interval\":" + std::to_string(this->settings_.interval_min);
     j += ",\"preset\":" + std::to_string(this->preset_) + ",\"presets\":[";
