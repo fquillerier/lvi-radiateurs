@@ -1,5 +1,17 @@
 # Versions
 
+## 1.2.0
+- **Socle 0.9** :
+  - **versions signées** : la mise à jour en ligne n'installe qu'un firmware signé par la CI de ce dépôt (l'empreinte seule ne protégeait pas d'un fichier substitué) ;
+  - **actions protégées** : le module refuse une action qui ne vient pas de l'application (une page piégée ouverte sur un téléphone du même Wi-Fi ne peut plus piloter, flasher ou redémarrer le module) ;
+  - **surveillance du réseau** reprise du spa : redémarrage si la box ne répond plus pendant 30 min ;
+  - **sauvegarde des paramètres** (Plus › État du module) : un fichier à télécharger et à restaurer, sans historique, journal, énergie ni mots de passe ;
+  - réponses de l'application envoyées par morceaux (moins de mémoire prise à chaque rafraîchissement).
+- **Réglages versionnés** : si un réglage change de format avec une mise à jour, il revient au défaut et le journal le dit (au lieu de revenir au défaut sans prévenir).
+- **Version légère** : ni historique ni fenêtre d'écoute (Home Assistant garde l'historique) : toute la mémoire va à la connexion chiffrée.
+- Interface : « Éco » partout, « Radiateurs : 3 radiateurs », bandeau du mot de passe avec « Plus tard », réglages avancés du radiateur repliables, boutons de l'espion plus grands.
+- Code hérité retiré (boost, rejeu, envoi comme la télécommande, test de la sonde) ; programme de la maison et calcul de l'énergie testés sur PC.
+
 ## 1.1.3
 - Accueil : « Je suis là » et « Je suis absent » en deux grands boutons avec icône, le choix en cours en couleur ; la ligne dessous dit ce qui se passe et la prochaine étape.
 

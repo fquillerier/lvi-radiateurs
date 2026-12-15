@@ -466,4 +466,16 @@ int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode) {
     return room < 12 && slot >= 0 ? rt.t[room][slot] : 0;
 }
 
+uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, int minute) {
+    if (prog == 2) return 0x02;
+    if (prog != 1 || minute < 0) return 0xff;
+    bool confort = start <= end ? (minute >= start && minute < end) : (minute >= start || minute < end);
+    return confort ? 0x00 : 0x03;
+}
+
+double energy_wh(uint32_t heat_s, uint16_t watts, uint8_t caps, uint8_t power) {
+    double part = (caps & CAP_POWER) && (caps & CAP_ENERGY_LIMIT) ? power_step(power) / 100.0 : 1.0;
+    return heat_s * (double)watts * part / 3600.0;
+}
+
 }  // namespace lvi

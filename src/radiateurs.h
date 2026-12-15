@@ -9,6 +9,7 @@
 // le verrou reste pour la sûreté.
 
 #include <Preferences.h>
+#include <Socle.h>
 
 #include <functional>
 #include <map>
@@ -29,10 +30,12 @@ struct Preset {
 };
 
 // Réglage enregistré (bloc d'octets) dans les réglages de l'appareil, comme les préférences d'ESPHome.
+// Enregistré avec un numéro de format en dernier octet : si la structure change, l'ancien réglage n'est pas lu
+// de travers, il revient au défaut et le journal le dit. Un réglage sans numéro (versions 1.1) est repris.
 class Pref {
   public:
     Pref() = default;
-    explicit Pref(const char* cle) : cle_(cle) {}
+    explicit Pref(const char* cle, uint8_t format = 1) : cle_(cle), format_(format) {}
     template <typename T>
     bool load(T* v) const {
         return this->lire_(v, sizeof(T));
@@ -46,6 +49,7 @@ class Pref {
     bool lire_(void* v, size_t n) const;
     void ecrire_(const void* v, size_t n) const;
     const char* cle_{nullptr};
+    uint8_t format_{1};
 };
 
 class Radiateurs {
@@ -59,23 +63,18 @@ class Radiateurs {
     void on_tx_switch(bool on);
     void on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi);
     void start_poll();
-    void start_replay();
-    void start_command(float setpoint_c, uint8_t mode);
     std::string room_command(size_t room, uint8_t mode, float setpoint_c = -1.0f);
     std::string house_command(uint8_t mode);
-    std::string room_boost(size_t room, int minutes);
-    std::string test_room_temp(size_t room, float temp_c);
     std::string room_poll(size_t room);
     void set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit);
     size_t room_count() const { return this->rooms_.n; }
     uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
-    void take_latest_link();
     void log_summary();
 
     std::recursive_mutex& mutex() { return this->mu_; }
-    std::string json_state();
-    std::string json_frames(uint32_t after);
-    std::string json_history(int room, uint32_t hours);
+    void json_state(socle::Web::Flux& j);
+    void json_frames(socle::Web::Flux& j, uint32_t after);
+    void json_history(socle::Web::Flux& j, int room, uint32_t hours);
     void set_ids(const std::string& emitter, const std::string& target);
     bool set_device_name(uint32_t id, const std::string& name);
     bool save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
@@ -181,9 +180,6 @@ class Radiateurs {
     RoomOptsStore opts_{};
     Pref opts_pref_{"options"};
     LinkWatch link_[12];
-    uint32_t boost_until_ms_[12]{};
-    uint8_t boost_prev_[12]{};
-    void boost_tick_();
     void queue_order_(size_t room, uint8_t mode, float setpoint_c);
     float shown_c_(size_t i, float raw_c) const;
     uint32_t asked_ms_[12]{};

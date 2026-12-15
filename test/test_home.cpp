@@ -273,6 +273,26 @@ int main() {
               "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
     }
 
+    {
+        // Programme de la maison : fenêtre du jour, passage de minuit, absence, heure inconnue.
+        CHECK(house_mode_at(1, 480, 1320, 479) == 0x03 && house_mode_at(1, 480, 1320, 480) == 0x00 &&
+                  house_mode_at(1, 480, 1320, 1319) == 0x00 && house_mode_at(1, 480, 1320, 1320) == 0x03,
+              "je suis là : confort de 8 h à 22 h");
+        CHECK(house_mode_at(1, 1320, 360, 1400) == 0x00 && house_mode_at(1, 1320, 360, 200) == 0x00 &&
+                  house_mode_at(1, 1320, 360, 600) == 0x03,
+              "fenêtre à cheval sur minuit");
+        CHECK(house_mode_at(2, 480, 1320, -1) == 0x02 && house_mode_at(1, 480, 1320, -1) == 0xff &&
+                  house_mode_at(0, 480, 1320, 600) == 0xff,
+              "absent, heure inconnue, sans programme");
+        // Énergie : 1 h à 1500 W = 1500 Wh ; limite 55 % comptée seulement avec l'option.
+        uint8_t p55 = 0;
+        for (uint8_t k = 0; k < 255 && power_step(k) != 55; k++) p55 = (uint8_t)(k + 1);
+        CHECK(energy_wh(3600, 1500, 0, 0) == 1500.0 && energy_wh(3600, 1500, CAP_POWER, p55) == 1500.0 &&
+                  energy_wh(3600, 1500, CAP_POWER | CAP_ENERGY_LIMIT, p55) > 824.9 &&
+                  energy_wh(3600, 1500, CAP_POWER | CAP_ENERGY_LIMIT, p55) < 825.1,
+              "énergie et limite de puissance");
+    }
+
     printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

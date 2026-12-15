@@ -14,14 +14,17 @@ static uint32_t parse_hex_id(const std::string& s) {
 
 void Radiateurs::routes_() {
     socle::Web& w = socle::web();
-    w.route("/api/etat", HTTP_GET, [this, &w]() { w.json(this->json_state()); });
-    w.route("/api/trames", HTTP_GET,
-            [this, &w]() { w.json(this->json_frames((uint32_t)strtoul(w.arg("depuis").c_str(), nullptr, 10))); });
+    w.route("/api/etat", HTTP_GET, [this, &w]() { w.fluxJson([this](socle::Web::Flux& j) { this->json_state(j); }); });
+    w.route("/api/trames", HTTP_GET, [this, &w]() {
+        uint32_t depuis = (uint32_t)strtoul(w.arg("depuis").c_str(), nullptr, 10);
+        w.fluxJson([this, depuis](socle::Web::Flux& j) { this->json_frames(j, depuis); });
+    });
     w.route("/api/historique", HTTP_GET, [this, &w]() {
         String p = w.arg("piece");
         int hours = w.arg("heures").toInt();
         if (hours <= 0 || hours > 24 * 31) hours = 24;
-        w.json(this->json_history(p.length() ? p.toInt() : -1, (uint32_t)hours));
+        int piece = p.length() ? p.toInt() : -1;
+        w.fluxJson([this, piece, hours](socle::Web::Flux& j) { this->json_history(j, piece, (uint32_t)hours); });
     });
     w.route("/api/action", HTTP_POST, [this, &w]() {
         auto arg = [&w](const char* n) { return std::string(w.arg(n).c_str()); };

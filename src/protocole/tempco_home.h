@@ -201,6 +201,14 @@ class HistoryDevice {
     virtual bool write(size_t offset, const void* data, size_t len) = 0;
 };
 
+// Whole house program: 1 = "Je suis là" (confort from `start` to `end`, minutes of the day, eco otherwise;
+// the window may cross midnight), 2 = "Je suis absent" (frost). Returns the mode to send (0 confort,
+// 3 eco, 2 frost), or 0xff: no program, or `minute` < 0 (time not known yet).
+uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, int minute);
+// Energy of `heat_s` seconds of heating at `watts`, in Wh; with the power limit counted when the room has
+// CAP_POWER and CAP_ENERGY_LIMIT (`power` is its setting, see power_step).
+double energy_wh(uint32_t heat_s, uint16_t watts, uint8_t caps, uint8_t power);
+
 // A 12-byte sample as saved (same layout in both history formats).
 Sample unpack_sample(const uint8_t* q);
 

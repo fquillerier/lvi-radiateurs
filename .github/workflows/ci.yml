@@ -48,6 +48,8 @@ jobs:
       - name: Compilation
         run: pio run -e complet -e leger
       - name: Fichiers de la version
+        env:
+          CLE: ${{ secrets.LVI_CLE_SIGNATURE }}
         run: |
           set -e
           VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
@@ -60,10 +62,26 @@ jobs:
             esptool.py --chip esp32 merge_bin -o out/lvi-$v-installation.bin --flash_mode dio --flash_size 4MB \
               0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BOOT_APP0" 0x10000 $B/firmware.bin
           done
+          # Signature des firmwares (clé privée dans le secret LVI_CLE_SIGNATURE) : la mise à jour en ligne du
+          # module refuse un fichier non signé. Sans le secret, rien n'est publié (voir l'étape suivante).
+          SIGC=""; SIGL=""
+          if [ -n "$CLE" ]; then
+            printf '%s\n' "$CLE" > cle.pem
+            for v in complet leger; do
+              openssl dgst -sha256 -sign cle.pem -out out/$v.sig out/lvi-$v.bin
+              openssl ec -in cle.pem -pubout 2>/dev/null > pub.pem
+              openssl dgst -sha256 -verify pub.pem -signature out/$v.sig out/lvi-$v.bin
+            done
+            SIGC=$(xxd -p out/complet.sig | tr -d '\n'); SIGL=$(xxd -p out/leger.sig | tr -d '\n')
+            rm -f cle.pem out/*.sig
+            # La clé publique du dépôt doit correspondre à la clé privée.
+            python3 outils/verifier_cle.py pub.pem src/cle_publique.h
+          fi
+          echo "SIGNE=$([ -n "$SIGC" ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
           D="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$VER"
           SC=$(sha256sum out/lvi-complet.bin | cut -d' ' -f1); SL=$(sha256sum out/lvi-leger.bin | cut -d' ' -f1)
-          printf '{"version":"%s","complet":{"url":"%s/lvi-complet.bin","sha256":"%s"},"leger":{"url":"%s/lvi-leger.bin","sha256":"%s"}}\n' \
-            "$VER" "$D" "$SC" "$D" "$SL" > out/manifest.json
+          printf '{"version":"%s","complet":{"url":"%s/lvi-complet.bin","sha256":"%s","sig":"%s"},"leger":{"url":"%s/lvi-leger.bin","sha256":"%s","sig":"%s"}}\n' \
+            "$VER" "$D" "$SC" "$SIGC" "$D" "$SL" "$SIGL" > out/manifest.json
           cat out/manifest.json; ls -l out
           grep -E "RAM:|Flash:" -r .pio/build/*/firmware.map >/dev/null 2>&1 || true
       - uses: actions/upload-artifact@v4
@@ -76,6 +94,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          if [ "$SIGNE" != "1" ]; then
+            echo "::error::Secret LVI_CLE_SIGNATURE absent : version non signée, publication refusée (le module la refuserait)."
+            exit 1
+          fi
           VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
           awk -v v="## $VER" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md | sed '/^$/d' > notes.md || true
           if [ ! -s notes.md ]; then git log -1 --format=%B > notes.md; fi

@@ -202,6 +202,13 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
 .hprog button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hprog button.sel{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
 .hprog.off{opacity:.45;pointer-events:none}
+details.adv{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+details.adv summary{cursor:pointer;font-weight:600;font-size:15px;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
+details.adv summary::after{content:"›";transform:rotate(90deg);color:var(--muted)}
+details.adv[open] summary::after{transform:rotate(-90deg)}
+details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
+.lnk{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:600;margin-left:4px}
+#d-ecoute .tools button,.wtools button{min-height:44px}
 <!--/STYLE-->
 <!--VUES-->
 <section class="view on" id="v-home">
@@ -245,7 +252,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
       <label><b>Pièce</b><input type="text" id="pe-nom" maxlength="23" placeholder="ex. Salon"></label>
       <label><b>Puissance du radiateur (W)</b><input type="number" id="pe-w" min="0" max="5000" step="50" placeholder="ex. 1500"></label>
       <label><b>Récepteur du radiateur</b><select id="pe-rx-s"></select><input type="text" class="id" id="pe-rx" maxlength="8" placeholder="ID, ex. D0E00635"></label>
-      <div class="lbl" style="margin-top:6px">Réglages du radiateur</div>
+      <details class="adv" id="pe-adv"><summary>Réglages avancés</summary>
       <label><b>Température maximale (°C)</b><input type="number" id="pe-max" min="5.5" max="30" step="0.5" placeholder="30"></label>
       <p class="note" style="margin:0">Plafond de la consigne confort, appliqué par le module.</p>
       <label><b>Détection fenêtre ouverte</b><select id="pe-win"><option value="n">Non prise en charge par ce radiateur</option><option value="0">Désactivée</option><option value="1">Activée</option></select></label>
@@ -255,6 +262,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
       <p class="note" style="margin:0">À cocher si le test montre que le récepteur compte le temps de chauffe avant la limite (la limite réduit alors l'énergie estimée).</p></div>
       <label><b>Correction de la sonde (°C, de -3 à +3)</b><input type="number" id="pe-off" min="-3" max="3" step="0.1" placeholder="0"></label>
       <p class="note" style="margin:0">Ajoutée à la température affichée et envoyée à Home Assistant, par exemple d'après un thermomètre de référence. Elle ne change pas la régulation du radiateur.</p>
+      </details>
       <div class="row"><button class="btn p" id="pe-save">Enregistrer</button><button class="btn d" id="pe-del">Supprimer le radiateur</button></div>
     </div>
   </section>
@@ -393,7 +401,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
 <!--/DEPANNAGE-->
 <!--SCRIPT-->
 const COLORS=["#0f6b5f","#c2561f","#2563c9","#7a4cc2","#d4a017","#c2362c","#1f8a4c","#5c6b68","#b8327a","#0e7490","#8a5a00","#4b5563"];
-const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Eco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Eco","eco"],16:["Manuel","comfort"]};
+const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Éco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Éco","eco"],16:["Manuel","comfort"]};
 const modeOf=m=>m==null?null:(MODE[m]||["Mode "+m,""]);
 const CMD={"19":"demande de rapport","df":"rapport d'état","45":"consigne envoyée","01":"accusé","00":"appairage"};
 const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],seq:0,paused:false,filter:"all",dev:null,raw:false,prev:{},view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
@@ -435,6 +443,9 @@ function renderAll(){
   if(S.view==="appli")renderAppli();
 }
 
+// Bandeau du mot de passe : « Plus tard » le retire sur ce téléphone ; Plus › Sécurité affiche toujours « À définir ».
+function mdpPlusTard(){try{return localStorage.getItem("lvi.mdp.plustard")==="1"}catch(e){return false}}
+document.addEventListener("click",e=>{if(e.target.closest("[data-plustard]")){e.stopPropagation();e.preventDefault();try{localStorage.setItem("lvi.mdp.plustard","1")}catch(x){}renderAll()}},true);
 // ---------- Accueil
 function alertList(){const st=S.st,out=[];
   st.rooms.forEach(r=>{const s=roomState(r);
@@ -488,7 +499,7 @@ function renderHome(){
   $("house").style.display=elemOn(0)||elemOn(1)?"":"none";
   const al=alertList();
   let ban=elemOn(2)?al.slice(0,4).map(a=>'<div class="ban'+(a.o?" o":"")+'">⚠ <div>'+a.t+"</div></div>").join(""):"";
-  if(SOCLE.module&&!SOCLE.module.auth)ban='<div class="ban info" data-go="secu">🔒 <div><b>Définissez un mot de passe</b> pour protéger l\'application : Plus › Sécurité.</div></div>'+ban;
+  if(SOCLE.module&&!SOCLE.module.auth&&!mdpPlusTard())ban='<div class="ban info" data-go="secu">🔒 <div><b>Définissez un mot de passe</b> pour protéger l\'application : Plus › Sécurité. <a class="lnk" data-plustard="1">Plus tard</a></div></div>'+ban;
   $("alerts").innerHTML=ban;
   if(!rooms.length){$("rooms").innerHTML='<div class="rtile add" data-go="pieces" style="grid-column:1/-1;min-height:150px">＋<br><b style="color:var(--text)">Aucune pièce configurée</b><br>Plus › Radiateurs</div>';return}
   $("rooms").innerHTML=homeOrder(false).map(i=>tileHtml(rooms[i],i)).join("");
@@ -527,7 +538,7 @@ function renderRoom(){
   if(r.rx){const cm=curMode(r),L=LIM[cm],p=S.pend[sheetRoom],pend=p&&Date.now()-p.t<240000&&!(r.set===p.c&&r.mode===p.m);
     const pill=!S.st.tx?"":pend?"Envoi…":s.mute?"Non confirmé":r.mode!=null?"Confirmé":"";
     ctl='<section class="card"><div class="chead"><div class="label" style="margin:0">Réglage</div><span class="mpill'+(pend||s.mute?" pendtx":"")+'">'+pill+"</span></div>"+
-      '<div class="seg f4" id="shm">'+[[0,"Confort"],[3,"Eco"],[2,"Hors gel"],[1,"Arrêt"]].map(x=>'<button data-m="'+x[0]+'"'+(cm===x[0]?' class="sel"':"")+">"+x[1]+"</button>").join("")+"</div>"+
+      '<div class="seg f4" id="shm">'+[[0,"Confort"],[3,"Éco"],[2,"Hors gel"],[1,"Arrêt"]].map(x=>'<button data-m="'+x[0]+'"'+(cm===x[0]?' class="sel"':"")+">"+x[1]+"</button>").join("")+"</div>"+
       '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin" aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl" aria-label="Monter">+</button></div>'+
       '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div></section>"}
   else ctl='<section class="card"><p class="small" style="margin:0">Appairez le radiateur de cette pièce pour le piloter (Configurer le radiateur).</p></section>';
@@ -544,7 +555,7 @@ function renderRoom(){
 // Order sent and not yet confirmed by the radiator: shown instead of its state.
 // Remote's rules: confort 5,5-30 ; eco 5,5-19 and at most confort - 0,5 ; hors gel 5-10.
 const LIM={0:{lo:5.5,hi:r=>r.max!=null?r.max:30,txt:r=>"Confort : 5,5 à "+f1(r.max!=null?r.max:30)+" °C"+(r.max!=null&&r.max<30?" (température max de la pièce).":".")},
-  3:{lo:5.5,hi:r=>Math.min(19,(r.tc!=null?r.tc:19)-0.5),txt:r=>"Eco : 5,5 à "+f1(Math.min(19,(r.tc!=null?r.tc:19)-0.5))+" °C (au plus confort − 0,5 °C)."},
+  3:{lo:5.5,hi:r=>Math.min(19,(r.tc!=null?r.tc:19)-0.5),txt:r=>"Éco : 5,5 à "+f1(Math.min(19,(r.tc!=null?r.tc:19)-0.5))+" °C (au plus confort − 0,5 °C)."},
   2:{lo:5,hi:()=>10,txt:()=>"Hors gel : 5 à 10 °C."}};
 function stored(r,m){return m===0?r.tc:m===3?r.te:r.th}
 function windowOpen(r){return r.mode===2&&(r.ordre===0||r.ordre===3)}
@@ -627,7 +638,7 @@ $("rel").onchange=e=>act("releve="+e.target.value,"Relevé toutes les "+e.target
 // ---------- Plus
 function renderPlus(){
   const st=S.st;
-  $("p-rooms").textContent=plural(st.rooms.length,"pièce");
+  $("p-rooms").textContent=plural(st.rooms.length,"radiateur");
   {const n=homeOrder(false).length;$("p-aff").textContent=n+" sur "+st.rooms.length}
   $("p-liaison").textContent=st.keepalive?st.keepalive+" min":"jamais";
   const al=alertList();$("p-al").textContent=(al.length?plural(al.length,"alerte")+" · ":"")+"seuil "+f1(st.cold)+" °C";
