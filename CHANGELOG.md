@@ -1,5 +1,9 @@
 # Versions
 
+## 1.4.1
+- Saisie du mot de passe : le champ ne se vide plus tout seul (la lecture des trames en fond rouvrait la connexion toutes les 2,5 s). Fenêtre de connexion en haut de l'écran, au-dessus du clavier de l'iPhone.
+- Wi-Fi sans veille : lvi.local se trouve beaucoup plus vite (icône d'écran d'accueil sur iPhone) et l'application répond plus vite.
+
 ## 1.4.0
 - **Accueil sans mot de passe, en lecture seule** : températures, modes, chauffe, signal et météo visibles par tous sur le réseau de la maison. Boutons et réglages grisés ; un appui (ou un autre onglet) ouvre la connexion, puis l'action reprend.
 - **Connexion par appareil** : le mot de passe est tapé une fois ; le téléphone reste connecté tant qu'il sert au moins une fois tous les 10 jours (10 appareils au plus). Plus de fenêtre de connexion du navigateur ; le mot de passe ne circule plus à chaque requête.

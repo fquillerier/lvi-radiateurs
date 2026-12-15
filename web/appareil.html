@@ -437,7 +437,7 @@ async function tick(){
   try{
     const st=await api("/api/etat");S.st=st;S.clock=Date.now();S.online=true;
     if(st.last<S.seq){S.seq=0;S.lastN=0}// module restarted: its frame numbers start again
-    let more=true,n=0;
+    let more=!verrouille(),n=0;// trames : réservées aux appareils connectés
     while(more&&n<10){const fr=await api("/api/trames?depuis="+S.seq);n++;
       if(fr.lost&&S.seq)toast("Des trames ont été perdues (tampon du module plein)");
       if(fr.frames.length){S.seq=fr.frames[fr.frames.length-1].n;addFrames(fr.frames)}more=fr.frames.length>=60}
