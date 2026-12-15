@@ -1,5 +1,10 @@
 # Versions
 
+## 1.4.0
+- **Accueil sans mot de passe, en lecture seule** : températures, modes, chauffe, signal et météo visibles par tous sur le réseau de la maison. Boutons et réglages grisés ; un appui (ou un autre onglet) ouvre la connexion, puis l'action reprend.
+- **Connexion par appareil** : le mot de passe est tapé une fois ; le téléphone reste connecté tant qu'il sert au moins une fois tous les 10 jours (10 appareils au plus). Plus de fenêtre de connexion du navigateur ; le mot de passe ne circule plus à chaque requête.
+- 5 mauvais mots de passe bloquent la connexion 1 minute. Changer le mot de passe déconnecte les autres appareils. Plus › Sécurité : « Me déconnecter » et « Déconnecter tous ».
+
 ## 1.3.0
 - **J'arrive le…** (accueil, en absence ou sans programme) : chaque pièce relance le chauffage à son heure, d'après sa température et sa vitesse de chauffe, au plus tôt l'avance maximale avant l'arrivée (48 h par défaut, Plus › Application). La vitesse est apprise à chaque relance (0,5 °C/h au départ). À l'heure d'arrivée, la maison passe en « Je suis là ».
 - **Week-end** : samedi et dimanche ont leurs heures de confort et d'éco (Plus › Application).

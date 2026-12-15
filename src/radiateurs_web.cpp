@@ -14,7 +14,10 @@ static uint32_t parse_hex_id(const std::string& s) {
 
 void Radiateurs::routes_() {
     socle::Web& w = socle::web();
-    w.route("/api/etat", HTTP_GET, [this, &w]() { w.fluxJson([this](socle::Web::Flux& j) { this->json_state(j); }); });
+    // Public : l'accueil en lecture seule (sans session) en a besoin ; tout le reste demande une session.
+    w.route(
+        "/api/etat", HTTP_GET, [this, &w]() { w.fluxJson([this](socle::Web::Flux& j) { this->json_state(j); }); },
+        false);
     w.route("/api/trames", HTTP_GET, [this, &w]() {
         uint32_t depuis = (uint32_t)strtoul(w.arg("depuis").c_str(), nullptr, 10);
         w.fluxJson([this, depuis](socle::Web::Flux& j) { this->json_frames(j, depuis); });
