@@ -466,11 +466,98 @@ int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode) {
     return room < 12 && slot >= 0 ? rt.t[room][slot] : 0;
 }
 
-uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, int minute) {
+uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,
+                      bool weekend) {
     if (prog == 2) return 0x02;
     if (prog != 1 || minute < 0) return 0xff;
-    bool confort = start <= end ? (minute >= start && minute < end) : (minute >= start || minute < end);
+    uint16_t a = weekend ? wstart : start, b = weekend ? wend : end;
+    bool confort = a <= b ? (minute >= a && minute < b) : (minute >= a || minute < b);
     return confort ? 0x00 : 0x03;
+}
+
+uint8_t room_rule_mode(uint8_t house_mode, uint8_t rule) {
+    if (house_mode == 0xff || rule == 3) return 0xff;
+    if (house_mode == 0x02 || rule == 2) return 0x02;
+    if (rule == 1) return 0x03;
+    return house_mode;
+}
+
+uint32_t preheat_start(uint32_t arrival, float temp_c, float target_c, float rate_c_h, float max_h) {
+    float h = max_h;
+    if (temp_c == temp_c && rate_c_h > 0) {  // temp_c == temp_c : pas NAN
+        h = (target_c - temp_c) / rate_c_h;
+        if (h < 0) h = 0;
+        if (h > max_h) h = max_h;
+    }
+    uint32_t s = (uint32_t)(h * 3600.0f);
+    return arrival > s ? arrival - s : 0;
+}
+
+float learn_rate(float old_rate, float measured) {
+    float r = old_rate > 0 ? (old_rate + measured) / 2 : measured;
+    return r < 0.1f ? 0.1f : r > 5.0f ? 5.0f : r;
+}
+
+bool WindowWatch::feed(uint32_t ms, int16_t t, int16_t drop, uint32_t window_ms) {
+    if (this->n_ == 8) {
+        for (int k = 0; k < 7; k++) {
+            this->ms_[k] = this->ms_[k + 1];
+            this->t_[k] = this->t_[k + 1];
+        }
+        this->n_ = 7;
+    }
+    this->ms_[this->n_] = ms;
+    this->t_[this->n_] = t;
+    this->n_++;
+    int16_t hi = t;
+    for (int k = 0; k < this->n_; k++)
+        if (ms - this->ms_[k] <= window_ms && this->t_[k] > hi) hi = this->t_[k];
+    return hi - t >= drop;
+}
+
+static int jours_avant(int year, int month) {  // jours du 1er janvier 2020 au 1er du mois (month 1..12)
+    static const int cum[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    int d = 0;
+    for (int y = 2020; y < year; y++) d += (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 366 : 365;
+    bool bis = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    return d + cum[month - 1] + (bis && month > 2 ? 1 : 0);
+}
+
+uint16_t day_id(int year, int month, int mday) { return (uint16_t)(jours_avant(year, month) + mday - 1); }
+uint16_t month_id(int year, int month) { return (uint16_t)((year - 2020) * 12 + month - 1); }
+
+void EnergyLog::add(size_t room, float wh, uint16_t day, uint16_t month) {
+    if (room >= ROOMS) return;
+    int sd = day % DAYS, sm = month % MONTHS;
+    if (this->day_id[sd] != day) {  // nouveau jour dans cette case : elle repart de zéro pour toutes les pièces
+        this->day_id[sd] = day;
+        for (int r = 0; r < ROOMS; r++) this->day_wh[r][sd] = 0;
+    }
+    if (this->month_id[sm] != month) {
+        this->month_id[sm] = month;
+        for (int r = 0; r < ROOMS; r++) this->month_wh[r][sm] = 0;
+    }
+    this->day_wh[room][sd] += wh;
+    this->month_wh[room][sm] += wh;
+}
+
+float EnergyLog::day(size_t room, uint16_t day) const {
+    int sd = day % DAYS;
+    return room < ROOMS && this->day_id[sd] == day ? this->day_wh[room][sd] : 0;
+}
+
+float EnergyLog::month(size_t room, uint16_t month) const {
+    int sm = month % MONTHS;
+    return room < ROOMS && this->month_id[sm] == month ? this->month_wh[room][sm] : 0;
+}
+
+void EnergyLog::drop_room(size_t room) {
+    for (size_t r = room; r + 1 < (size_t)ROOMS; r++) {
+        for (int k = 0; k < DAYS; k++) this->day_wh[r][k] = this->day_wh[r + 1][k];
+        for (int k = 0; k < MONTHS; k++) this->month_wh[r][k] = this->month_wh[r + 1][k];
+    }
+    for (int k = 0; k < DAYS; k++) this->day_wh[ROOMS - 1][k] = 0;
+    for (int k = 0; k < MONTHS; k++) this->month_wh[ROOMS - 1][k] = 0;
 }
 
 double energy_wh(uint32_t heat_s, uint16_t watts, uint8_t caps, uint8_t power) {

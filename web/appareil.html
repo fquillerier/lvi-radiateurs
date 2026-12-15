@@ -209,6 +209,15 @@ details.adv[open] summary::after{transform:rotate(-90deg)}
 details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .lnk{color:var(--accent);text-decoration:underline;cursor:pointer;font-weight:600;margin-left:4px}
 #d-ecoute .tools button,.wtools button{min-height:44px}
+.arr{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.arr svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.arr .t{flex:1;min-width:0}.arr .t b{display:block;font-weight:600}
+.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf input{flex:1;min-width:180px}
+.ebars{display:flex;align-items:flex-end;gap:2px;height:56px;margin-top:10px}
+.ebars i{flex:1;background:var(--accent);opacity:.55;border-radius:2px 2px 0 0;min-height:1px}
+.ebars i.auj{opacity:1}
+.egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.egrid div{background:var(--bg);border-radius:10px;padding:10px}.egrid b{display:block;font-size:20px}
 <!--/STYLE-->
 <!--VUES-->
 <section class="view on" id="v-home">
@@ -217,7 +226,8 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div class="hrow" id="hsum"><div id="hring"></div><div class="hinfo"><div class="label" style="margin:0">La maison</div><div class="hnext" id="heating">—</div><div class="small" id="kw"></div><div class="tstat" id="hstat"></div></div></div>
       <div id="hmodew"><div class="chead" style="margin-top:14px"><div class="label" style="margin:0">Toute la maison</div><span class="mpill" id="hm-st"></span></div>
       <div class="hprog" id="hprog"><button data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Je suis là</button><button data-p="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/></svg>Je suis absent</button></div>
-      <div class="sub" id="hm-txt"></div></div>
+      <div class="sub" id="hm-txt"></div>
+      <div id="arrw"></div></div>
     </section>
     <div class="rgrid" id="rooms"></div>
   </section>
@@ -255,8 +265,10 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <details class="adv" id="pe-adv"><summary>Réglages avancés</summary>
       <label><b>Température maximale (°C)</b><input type="number" id="pe-max" min="5.5" max="30" step="0.5" placeholder="30"></label>
       <p class="note" style="margin:0">Plafond de la consigne confort, appliqué par le module.</p>
-      <label><b>Détection fenêtre ouverte</b><select id="pe-win"><option value="n">Non prise en charge par ce radiateur</option><option value="0">Désactivée</option><option value="1">Activée</option></select></label>
-      <p class="note" style="margin:0">Fenêtre ouverte détectée : hors gel le temps de l'aération, puis retour au mode précédent.</p>
+      <label><b>Programme de la maison</b><select id="pe-regle"><option value="0">Suit la maison</option><option value="1">Toujours éco</option><option value="2">Toujours hors gel</option><option value="3">Hors programme (réglage à la main)</option></select></label>
+      <p class="note" style="margin:0">Appliqué à chaque changement de « Je suis là » ou de « Je suis absent » (absent : hors gel, sauf hors programme).</p>
+      <label><b>Détection fenêtre ouverte</b><select id="pe-win"><option value="n">Désactivée</option><option value="m">Par le module (chute de température)</option><option value="1">Par le radiateur</option><option value="0">Par le radiateur, désactivée</option></select></label>
+      <p class="note" style="margin:0">Fenêtre ouverte détectée : hors gel le temps de l'aération, puis retour au mode précédent. Par le module : une baisse d'1 °C en 10 min, hors gel 30 min (il faut 6 min au moins pour la voir).</p>
       <label><b>Limitation de puissance</b><select id="pe-pw"><option value="n">Non prise en charge par ce radiateur</option><option value="55">55 %</option><option value="70">70 %</option><option value="100">100 % (sans limite)</option></select></label>
       <div id="pe-cew"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span>Limite appliquée au calcul d'énergie</span><label class="sw"><input type="checkbox" id="pe-ce"><span></span></label></div>
       <p class="note" style="margin:0">À cocher si le test montre que le récepteur compte le temps de chauffe avant la limite (la limite réduit alors l'énergie estimée).</p></div>
@@ -314,8 +326,15 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <section class="card form">
       <div class="label">Je suis là</div>
       <p class="note" style="margin:0 0 8px">Confort entre ces heures, éco le reste du temps (toutes les pièces).</p>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Confort à partir de</b><input type="time" id="pr-deb" step="900"></label><label style="flex:1"><b>Éco à partir de</b><input type="time" id="pr-fin" step="900"></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><input type="time" id="pr-deb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-fin" step="900"></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><input type="time" id="pr-wdeb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-wfin" step="900"></label></div>
       <button class="btn" id="pr-ok">Enregistrer les heures</button>
+    </section>
+    <section class="card form">
+      <div class="label">J'arrive le… et énergie</div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Avance maximale (h)</b><input type="number" id="pr-av" min="1" max="96" step="1"></label><label style="flex:1"><b>Prix du kWh (€)</b><input type="number" id="pr-px" min="0" max="2" step="0.001"></label></div>
+      <p class="note" style="margin:0 0 8px">L'avance borne la relance avant ton arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
+      <button class="btn" id="pr-av-ok">Enregistrer</button>
     </section>
     <section class="card form">
       <div class="label">Températures par défaut</div>
@@ -492,7 +511,8 @@ function renderHome(){
   const kw=known.reduce((a,r)=>a+r.power/100*r.watts,0)/1000;
   $("hring").innerHTML=ringHtml(avg==null?"—":f1(avg),"moyenne",avg==null?0:(avg-10)/12,"acc");
   $("heating").textContent=!known.length?"Pas encore de nouvelles":nh?plural(nh,"radiateur")+(nh>1?" chauffent":" chauffe"):"Aucun radiateur ne chauffe";
-  $("kw").textContent=known.length?f1(kw)+" kW en ce moment":"";
+  const ej=st.rooms.reduce((a,r)=>a+(r.ej&&r.ej.j?r.ej.j[r.ej.j.length-1]:0),0),prix=(st.maison||{}).prix||0;
+  $("kw").textContent=(known.length?f1(kw)+" kW en ce moment":"")+(ej>0?(known.length?" · ":"")+f1(ej)+" kWh aujourd'hui"+(prix?" ("+(ej*prix).toFixed(2).replace(".",",")+" €)":""):"");
   const wins=rooms.filter(windowOpen).map(r=>r.name),mutes=rooms.filter(r=>roomState(r).mute).length;
   $("hstat").textContent=wins.length?wins.join(", ")+" : fenêtre ouverte":mutes?plural(mutes,"radiateur")+" sans nouvelles":"";
   $("hsum").style.display=elemOn(0)?"":"none";$("hmodew").style.display=elemOn(1)?"":"none";
@@ -508,13 +528,33 @@ function renderHome(){
 const hhmm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 // Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Application),
 // éco sinon. Je suis absent : hors gel. Toucher le bouton déjà choisi arrête le programme (réglage pièce par pièce).
-function renderHouse(){const st=S.st,M=st.maison||{prog:0,debut:480,fin:1320};
+function renderHouse(){const st=S.st,M=st.maison||{prog:0,debut:480,fin:1320};renderArrivee();
   [...$("hprog").children].forEach(b=>b.classList.toggle("sel",+b.dataset.p===M.prog));
   $("hprog").classList.toggle("off",!st.tx||!st.rooms.some(r=>r.rx));
   $("hm-st").textContent=st.pending?"Envoi…":"";$("hm-st").classList.toggle("pendtx",!!st.pending);
   $("hm-txt").textContent=!st.tx?"Émission désactivée : Plus › Dépannage › Tests.":
-    M.prog===1?"Confort de "+hhmm(M.debut)+" à "+hhmm(M.fin)+", éco le reste du temps"+(M.voulu===0?" · en ce moment : confort":M.voulu===3?" · en ce moment : éco":" · en attente de l'heure"):
+    M.prog===1?"Confort de "+hhmm(M.debut)+" à "+hhmm(M.fin)+(M.wdebut!=null&&(M.wdebut!==M.debut||M.wfin!==M.fin)?" (week-end "+hhmm(M.wdebut)+" à "+hhmm(M.wfin)+")":"")+", éco le reste du temps"+(M.voulu===0?" · en ce moment : confort":M.voulu===3?" · en ce moment : éco":" · en attente de l'heure"):
     M.prog===2?"Hors gel dans toutes les pièces.":"Aucun programme : chaque pièce garde son réglage.";}
+// « J'arrive le… » (absent ou sans programme) : chaque pièce démarre à son heure, au plus tôt l'avance maximale
+// avant l'arrivée ; à l'heure d'arrivée, la maison passe en « Je suis là ».
+const SVG_CAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const quandTxt=e=>{const d=new Date(e*1000);return JOURS[d.getDay()]+" "+d.getDate()+" à "+pad(d.getHours())+":"+pad(d.getMinutes())};
+function renderArrivee(){const st=S.st,M=st.maison||{},w=$("arrw");if(!w)return;
+  if(M.prog===1||!st.rooms.some(r=>r.rx)){w.innerHTML="";return}
+  if(S.arrEdit){if(!w.querySelector("#arr-in")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);d.setMinutes(0,0,0);
+      const v=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":00";
+      w.innerHTML='<div class="arrf"><input type="datetime-local" id="arr-in" value="'+v+'"><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button></div>'}
+    return}
+  if(!M.arrivee){w.innerHTML='<button class="btn wide" id="arr-set" style="margin-top:10px">'+SVG_CAL.replace("<svg",'<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8"')+" J'arrive le…</button>";return}
+  const ds=(M.departs||[]).map((t,i)=>({t,n:st.rooms[i]&&st.rooms[i].name})).filter(x=>x.t&&x.n).sort((a,b)=>a.t-b.t);
+  const now=Date.now()/1000,dt=ds.length?(ds[0].t<=now?"Chauffe en cours : "+ds.filter(x=>x.t<=now).map(x=>esc(x.n)).join(", "):"Chauffe dès "+ds.map(x=>quandTxt(x.t)+" ("+esc(x.n)+")").slice(0,3).join(", ")):"";
+  w.innerHTML='<div class="arr">'+SVG_CAL+'<div class="t"><b>J\'arrive '+quandTxt(M.arrivee)+"</b><span class=\"small\">"+dt+'</span></div><a class="lnk" id="arr-mod">Modifier</a></div>'}
+document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mod,#arr-ok,#arr-no");if(!t)return;
+  if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;$("arrw").innerHTML="";renderArrivee();return}
+  if(t.id==="arr-no"){S.arrEdit=false;if((S.st.maison||{}).arrivee&&confirm("Annuler l'arrivée prévue ?"))act("arrivee=0","Arrivée annulée");renderArrivee();return}
+  const v=$("arr-in").value,e2=v?Math.round(new Date(v).getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
+  S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
 $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
   if(M.prog===p){if(confirm("Arrêter le programme « "+b.textContent+" » ? Chaque pièce garde son réglage actuel."))act("programme=0","Programme arrêté");return}
   act("programme="+p,p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
@@ -542,7 +582,12 @@ function renderRoom(){
       '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin" aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl" aria-label="Monter">+</button></div>'+
       '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div></section>"}
   else ctl='<section class="card"><p class="small" style="margin:0">Appairez le radiateur de cette pièce pour le piloter (Configurer le radiateur).</p></section>';
-  $("room-body").innerHTML=warn+hero+ctl+
+  let en="";
+  if(r.ej&&r.ej.j){const j=r.ej.j,mx=Math.max(...j,0.1),px=(S.st.maison||{}).prix||0,eur=k=>px?(k*px).toFixed(2).replace(".",",")+" €":"";
+    en='<section class="card"><div class="label">Énergie</div><div class="egrid"><div><span class="small">Aujourd\'hui</span><b>'+f1(j[j.length-1])+' kWh</b><span class="small">'+eur(j[j.length-1])+'</span></div><div><span class="small">Ce mois-ci</span><b>'+f1(r.ej.m)+' kWh</b><span class="small">'+eur(r.ej.m)+"</span></div></div>"+
+      '<div class="ebars">'+j.map((v,k)=>'<i class="'+(k===j.length-1?"auj":"")+'" style="height:'+Math.round(v/mx*100)+'%" title="'+f1(v)+' kWh"></i>').join("")+'</div><div class="small" style="margin-top:4px">30 derniers jours · estimation d\'après le temps de chauffe et la puissance du radiateur</div></section>'}
+  const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
+  $("room-body").innerHTML=warn+fm+hero+ctl+en+
     '<section class="card"><div class="label">Dernières 24 h</div>'+(hs&&hs.s.length>1?chart([{r,i:sheetRoom,h:hs}],{h:90,axes:false,heat:true,hours:24}):'<p class="small" style="margin:0">Pas encore de relevé pour cette pièce.</p>')+"</section>"+
     '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a></div>';
   if($("rpoll"))$("rpoll").onclick=()=>act("interroger_piece="+sheetRoom,"Demande envoyée au radiateur");
@@ -669,14 +714,14 @@ function devOptions(sel,want,current){const st=S.st;const list=st.devices.filter
   const ids=new Set(list.map(d=>d.id));if(current&&!ids.has(current))list.push({id:current,name:"",cmds:[]});
   sel.innerHTML='<option value="">— choisir parmi les appareils entendus —</option>'+list.map(d=>'<option value="'+d.id+'"'+(d.id===current?" selected":"")+">"+d.id+(d.name?" · "+esc(d.name):"")+"</option>").join("")}
 function editRoom(i,pre){S.editIdx=i;const r=i>=0?S.st.rooms[i]:Object.assign({name:"",watts:"",rx:""},pre||{});
-  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.cw?(r.win?"1":"0"):"n";$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
+  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-regle").value=String(r.regle||0);$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
   devOptions($("pe-rx-s"),"rx",r.rx);$("pe-del").style.display=i>=0?"":"none";show("piece")}
 $("pe-rx-s").onchange=e=>{if(e.target.value)$("pe-rx").value=e.target.value};
 $("pe-pw").onchange=e=>$("pe-cew").style.display=e.target.value==="n"?"none":"";
 $("pe-save").onclick=async()=>{const n=$("pe-nom").value.trim();if(!n){toast("Nom de pièce manquant");return}
   const win=$("pe-win").value,pw=$("pe-pw").value,mx=Math.min(30,Math.max(5.5,Math.round((+$("pe-max").value||30)*2)/2));
   const idx=S.editIdx>=0?S.editIdx:S.st.rooms.length;
-  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win!=="n"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
+  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win==="1"||win==="0"?1:0)+"&p_regle="+$("pe-regle").value+"&p_fm="+(win==="m"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
   if(!ok)return;
   // Puis les réglages envoyés au radiateur (maximum, fenêtre, limite) : la fiche enregistrée est la dernière si elle est nouvelle.
   if(await act("piece_opts="+idx+"&max="+mx+"&pw="+(pw==="n"?100:pw)+"&win="+(win==="1"?1:0),"Radiateur enregistré"))show("pieces")};
@@ -776,7 +821,7 @@ $("bs").onclick=async()=>{const f=new File([exportText()],fileName(),{type:"text
 window.addEventListener("beforeunload",e=>{if(S.frames.length&&S.view==="dep"){e.preventDefault();e.returnValue=""}});
 
 // ---------- démo (?demo) : un module fictif (réponses de l'appareil ; le socle fait le reste)
-const D={t0:Date.now(),seq:0,frames:[],tx:true,preset:0,crc:true,result:"",e:"",r:"",title:"Chauffage maison",interval:10,maison:{prog:1,debut:480,fin:1320,voulu:0,dc:19,de:17,dh:5},ecoute:false,
+const D={t0:Date.now(),seq:0,frames:[],tx:true,preset:0,crc:true,result:"",e:"",r:"",title:"Chauffage maison",interval:10,maison:{prog:2,debut:480,fin:1320,wdebut:510,wfin:1380,voulu:2,dc:19,de:17,dh:5,avance:48,prix:0.2,arrivee:Math.round(Date.now()/1000)+86400*2,departs:[Math.round(Date.now()/1000)+86400,Math.round(Date.now()/1000)+86400*1.4,0]},ecoute:false,
   names:{},rooms:[{name:"Salon",watts:1500,rx:"D0E06571"},{name:"Chambre 2",watts:750,rx:"F12207B4"},{name:"Bureau",watts:1000,rx:"F1300009"}]};
 function dms(){return Date.now()-D.t0+3600000*30}
 function dpush(r,f,h,d,e){D.seq++;D.frames.push({n:D.seq,ms:dms(),r,f,h,d,e})}
@@ -787,7 +832,7 @@ function demo(path){
     if(q.has("reprendre")){D.e="D03A8B6C";D.r="D0E06571"}if(q.has("appairer")){D.pairing=q.get("appairer")==="1"?1:0;if(D.pairing){D.result="Appairage en cours (2 min) en tant que D03A3A7C : mettez le radiateur en mode appairage.";setTimeout(()=>{D.pairing=0;D.paired="F1300001";D.result="Appairage réussi : premier rapport de F1300001 reçu. F1300001 -> D03A3A7C rapport d'état [df] : pièce 18,9 °C, consigne 7,0 °C (auto, période confort)"},6000)}}if(q.has("interroger"))D.result="Interrogation réussie (412 ms, -57 dBm) : D0E06571 -> D03A8B6C rapport d'état [df] : pièce 20,8 °C, consigne 21,0 °C (confort)";
     if(q.has("nom_id")){const v=q.get("nom");if(v)D.names[q.get("nom_id")]=v;else delete D.names[q.get("nom_id")]}
     if(q.has("accueil"))D.layout={order:(q.get("ordre")||"").split(",").filter(x=>x!=="").map(Number),hidden:+q.get("masque"),elems:+q.get("elems")};if(q.has("titre"))D.title=q.get("titre");if(q.has("piece")){const r={name:q.get("p_nom"),watts:+q.get("p_w"),rx:q.get("p_rx").toUpperCase()};const i=+q.get("piece");if(i<0)D.rooms.push(r);else D.rooms[i]=r}
-    if(q.has("programme"))D.maison.prog=+q.get("programme");if(q.has("debut")){D.maison.debut=+q.get("debut");D.maison.fin=+q.get("fin")}
+    if(q.has("programme"))D.maison.prog=+q.get("programme");if(q.has("arrivee"))D.maison.arrivee=+q.get("arrivee");if(q.has("avance"))D.maison.avance=+q.get("avance");if(q.has("prix"))D.maison.prix=+q.get("prix");if(q.has("wdebut")){D.maison.wdebut=+q.get("wdebut");D.maison.wfin=+q.get("wfin")}if(q.has("debut")){D.maison.debut=+q.get("debut");D.maison.fin=+q.get("fin")}
     if(q.has("def_c"))Object.assign(D.maison,{dc:+q.get("def_c"),de:+q.get("def_e"),dh:+q.get("def_h")});if(q.has("ecoute"))D.ecoute=q.get("ecoute")==="1";
     if(q.has("mdp"))D.auth=true;if(q.has("seuil"))D.cold=+q.get("seuil");if(q.has("mq_host"))D.mq=q.get("mq_on")==="1"?q.get("mq_host"):"";if(q.has("suppr_piece"))D.rooms.splice(+q.get("suppr_piece"),1);if(q.has("titre"))D.title=q.get("titre");if(q.has("releve"))D.interval=+q.get("releve");
     return Promise.resolve({ok:true})}
@@ -800,7 +845,7 @@ function demo(path){
       const ts=s.map(p=>p[1]),hrs=s.reduce((a,p)=>a+p[3]/100,0)/6;return{i,stats:{min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,hours:+hrs.toFixed(1),share:s.length?Math.round(s.filter(p=>p[3]>0).length/s.length*100):0,kwh:+(hrs*r.watts/1000).toFixed(1)},s}})})}
   const ms=dms(),dev=(id,to,c,r,cmds,room,set,mode,power,ago)=>({id,to,name:D.names[id]||(D.rooms.find(x=>x.rx===id)?"Radiateur "+D.rooms.find(x=>x.rx===id).name:""),count:c,rssi:r,foff:12.1,cmds,room,set,mode,power,ms:ms-ago*1000});
   const devices=[dev("D0E06571","D03A8B6C",14,-56,["df","01"],20.8,21,8,100,40),dev("D03A8B6C","D0E06571",3,-62,["45"],20.4,21,8,0,300),dev("F12207B4","D03A9C21",9,-79,["df","01"],15.2,7,2,0,95),dev("D03A9C21","F12207B4",2,-74,["45"],19.1,17,3,0,1200)];
-  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
+  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},regle:0,fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
   return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:400,last:D.seq,hist_used:420,hist_capacity:3000,
     devices,rooms:D.rooms.map(room),names:D.names,module:{name:"lvi",uptime:108000,heap:118000,wifi:{ssid:"Maison",rssi:-58,ip:"192.168.1.43"},mac:"A0:B7:65:12:34:56",ha:false,maj:{etat:2,actuelle:"0.6.2",derniere:"0.7.0",resume:"Pilotage depuis l'Accueil",lien:"",progression:0,auto:true,depot:"fquillerier/esphome-clevertouch-radio",choix:true,erreur:""}}})}
 // ---------- cartes de l'appareil dans Plus › Application, journal dans Dépannage
@@ -813,9 +858,13 @@ function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480
   $("relnote").textContent=rooms.length?"Le module garde environ "+(days>=2?Math.round(days)+" jours":Math.round(days*24)+" heures")+" d'historique ("+plural(rooms.length,"pièce")+" et l'extérieur).":"";
   const fm=document.activeElement;
   if(fm!==$("pr-deb"))$("pr-deb").value=hhmm(M.debut);if(fm!==$("pr-fin"))$("pr-fin").value=hhmm(M.fin);
+  if(fm!==$("pr-wdeb"))$("pr-wdeb").value=hhmm(M.wdebut!=null?M.wdebut:510);if(fm!==$("pr-wfin"))$("pr-wfin").value=hhmm(M.wfin!=null?M.wfin:1380);
+  if(fm!==$("pr-av"))$("pr-av").value=M.avance||48;if(fm!==$("pr-px"))$("pr-px").value=M.prix!=null?M.prix:0.2;
   if(fm!==$("df-c"))$("df-c").value=M.dc;if(fm!==$("df-e"))$("df-e").value=M.de;if(fm!==$("df-h"))$("df-h").value=M.dh}
 const minOf=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||"");return m?+m[1]*60+ +m[2]:null};
-$("pr-ok").onclick=()=>{const d=minOf($("pr-deb").value),f=minOf($("pr-fin").value);if(d==null||f==null||d===f)return toast("Heures invalides");act("debut="+d+"&fin="+f,"Heures enregistrées")};
+$("pr-ok").onclick=()=>{const d=minOf($("pr-deb").value),f=minOf($("pr-fin").value),wd=minOf($("pr-wdeb").value),wf=minOf($("pr-wfin").value);
+  if(d==null||f==null||d===f||wd==null||wf==null||wd===wf)return toast("Heures invalides");act("debut="+d+"&fin="+f+"&wdebut="+wd+"&wfin="+wf,"Heures enregistrées")};
+$("pr-av-ok").onclick=()=>act("avance="+(+$("pr-av").value||48)+"&prix="+(+$("pr-px").value||0),"Enregistré");
 const dfQ=()=>"def_c="+$("df-c").value+"&def_e="+$("df-e").value+"&def_h="+$("df-h").value;
 $("df-ok").onclick=()=>act(dfQ(),"Températures par défaut enregistrées");
 $("df-tous").onclick=()=>{if(confirm("Donner ces températures à tous les radiateurs ? Ceux en confort, éco ou hors gel les reçoivent tout de suite."))act(dfQ()+"&tous=1","Envoyé à tous les radiateurs")};

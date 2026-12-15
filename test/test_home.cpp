@@ -275,14 +275,20 @@ int main() {
 
     {
         // Programme de la maison : fenêtre du jour, passage de minuit, absence, heure inconnue.
-        CHECK(house_mode_at(1, 480, 1320, 479) == 0x03 && house_mode_at(1, 480, 1320, 480) == 0x00 &&
-                  house_mode_at(1, 480, 1320, 1319) == 0x00 && house_mode_at(1, 480, 1320, 1320) == 0x03,
+        CHECK(house_mode_at(1, 480, 1320, 510, 1380, 479, false) == 0x03 &&
+                  house_mode_at(1, 480, 1320, 510, 1380, 480, false) == 0x00 &&
+                  house_mode_at(1, 480, 1320, 510, 1380, 1319, false) == 0x00 &&
+                  house_mode_at(1, 480, 1320, 510, 1380, 1320, false) == 0x03 &&
+                  house_mode_at(1, 480, 1320, 510, 1380, 500, true) == 0x03 &&
+                  house_mode_at(1, 480, 1320, 510, 1380, 1350, true) == 0x00,
               "je suis là : confort de 8 h à 22 h");
-        CHECK(house_mode_at(1, 1320, 360, 1400) == 0x00 && house_mode_at(1, 1320, 360, 200) == 0x00 &&
-                  house_mode_at(1, 1320, 360, 600) == 0x03,
+        CHECK(house_mode_at(1, 1320, 360, 1320, 360, 1400, false) == 0x00 &&
+                  house_mode_at(1, 1320, 360, 1320, 360, 200, false) == 0x00 &&
+                  house_mode_at(1, 1320, 360, 1320, 360, 600, false) == 0x03,
               "fenêtre à cheval sur minuit");
-        CHECK(house_mode_at(2, 480, 1320, -1) == 0x02 && house_mode_at(1, 480, 1320, -1) == 0xff &&
-                  house_mode_at(0, 480, 1320, 600) == 0xff,
+        CHECK(house_mode_at(2, 480, 1320, 0, 0, -1, false) == 0x02 &&
+                  house_mode_at(1, 480, 1320, 0, 0, -1, false) == 0xff &&
+                  house_mode_at(0, 480, 1320, 0, 0, 600, false) == 0xff,
               "absent, heure inconnue, sans programme");
         // Énergie : 1 h à 1500 W = 1500 Wh ; limite 55 % comptée seulement avec l'option.
         uint8_t p55 = 0;
@@ -291,6 +297,39 @@ int main() {
                   energy_wh(3600, 1500, CAP_POWER | CAP_ENERGY_LIMIT, p55) > 824.9 &&
                   energy_wh(3600, 1500, CAP_POWER | CAP_ENERGY_LIMIT, p55) < 825.1,
               "énergie et limite de puissance");
+    }
+
+    {
+        CHECK(room_rule_mode(0x00, 0) == 0x00 && room_rule_mode(0x00, 1) == 0x03 && room_rule_mode(0x03, 2) == 0x02 &&
+                  room_rule_mode(0x00, 3) == 0xff && room_rule_mode(0x02, 1) == 0x02 && room_rule_mode(0xff, 0) == 0xff,
+              "règle de la pièce");
+        // De 5 à 19 °C à 0,5 °C/h : 28 h, bornées à 48 h ; déjà chaude : à l'heure d'arrivée ; inconnue : 48 h.
+        uint32_t arr = 1000000;
+        CHECK(preheat_start(arr, 5.0f, 19.0f, 0.5f, 48) == arr - 28 * 3600 &&
+                  preheat_start(arr, 5.0f, 19.0f, 0.2f, 48) == arr - 48 * 3600 &&
+                  preheat_start(arr, 20.0f, 19.0f, 0.5f, 48) == arr &&
+                  preheat_start(arr, NAN, 19.0f, 0.5f, 48) == arr - 48 * 3600,
+              "départ de la relance");
+        CHECK(learn_rate(0.5f, 1.5f) == 1.0f && learn_rate(0.5f, 20.0f) == 5.0f && learn_rate(0, 0.01f) == 0.1f,
+              "vitesse apprise");
+        WindowWatch w;
+        bool t1 = w.feed(0, 200), t2 = w.feed(180000, 196), t3 = w.feed(360000, 189);
+        WindowWatch w2;
+        bool u1 = w2.feed(0, 200), u2 = w2.feed(700000, 185);
+        CHECK(!t1 && !t2 && t3 && !u1 && !u2, "fenêtre : 1,1 °C en 6 min oui, en 11 min non");
+        uint16_t d1 = day_id(2026, 12, 15), d2 = day_id(2027, 1, 1);
+        CHECK(day_id(2020, 1, 1) == 0 && day_id(2020, 3, 1) == 60 && d2 - d1 == 17 && month_id(2026, 12) == 83,
+              "identifiants de jours");
+        static EnergyLog e;
+        e.add(0, 100, d1, month_id(2026, 12));
+        e.add(0, 50, d1, month_id(2026, 12));
+        e.add(1, 20, d1 + 1, month_id(2026, 12));
+        e.add(0, 10, d1 + 35, month_id(2027, 1));  // même case que d1, 35 jours plus tard
+        CHECK(e.day(1, d1 + 1) == 20 && e.day(0, d1) == 0 && e.day(0, d1 + 35) == 10 &&
+                  e.month(0, month_id(2026, 12)) == 150,
+              "énergie par jour et par mois");
+        e.drop_room(0);
+        CHECK(e.day(0, d1 + 1) == 20 && e.month(0, month_id(2026, 12)) == 20, "énergie : pièce supprimée");
     }
 
     printf("%d checks, %d failed\n", g_checks, g_failed);

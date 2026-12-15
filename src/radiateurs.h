@@ -11,6 +11,8 @@
 #include <Preferences.h>
 #include <Socle.h>
 
+#include <cmath>
+#include <cstring>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -67,6 +69,7 @@ class Radiateurs {
     std::string house_command(uint8_t mode);
     std::string room_poll(size_t room);
     void set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit);
+    void set_room_regle(size_t room, uint8_t regle, bool fenetre_module);
     size_t room_count() const { return this->rooms_.n; }
     uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
     void log_summary();
@@ -85,7 +88,9 @@ class Radiateurs {
     // Toute la maison : « Je suis là » (confort de `debut` à `fin`, éco sinon) ou « Je suis absent » (hors gel).
     enum Programme : uint8_t { PROG_AUCUN = 0, PROG_PRESENT = 1, PROG_ABSENT = 2 };
     std::string set_programme(uint8_t prog);
-    std::string set_horaires(uint16_t debut_min, uint16_t fin_min);
+    std::string set_horaires(uint16_t debut_min, uint16_t fin_min, int wdebut_min = -1, int wfin_min = -1);
+    std::string set_arrivee(uint32_t epoch);
+    std::string set_avance_prix(int avance_h, float prix);
     // Températures données aux nouveaux radiateurs (et à tous si `tous`) : confort, éco, hors gel en °C.
     std::string set_temps_defaut(float c, float e, float h, bool tous);
     void set_crc(bool on);
@@ -214,7 +219,41 @@ class Radiateurs {
     };
     Maison maison_{};
     Pref maison_pref_{"maison"};
-    uint8_t prog_applique_{0xff};  // mode déjà envoyé par le programme (0 confort, 3 éco, 2 hors gel)
+    // Mode déjà envoyé par le programme à chaque pièce (0 confort, 3 éco, 2 hors gel ; 0xff : à renvoyer).
+    uint8_t prog_applique_[12];
+    void prog_a_renvoyer_() { memset(this->prog_applique_, 0xff, sizeof(this->prog_applique_)); }
+    // Semaine / week-end, « J'arrive le… », prix du kWh.
+    struct Maison2 {
+        uint16_t wdebut{8 * 60 + 30};
+        uint16_t wfin{23 * 60};
+        uint8_t avance_h{48};
+        uint16_t prix_mill{200};  // millièmes d'euro par kWh (0,200 €)
+        uint32_t arrivee{0};      // epoch, 0 : pas d'arrivée prévue
+    };
+    Maison2 maison2_{};
+    Pref maison2_pref_{"maison2"};
+    // Par pièce : règle face au programme, fenêtre détectée par le module, vitesse de chauffe apprise.
+    struct Pieces2 {
+        uint8_t regle[12]{};
+        uint8_t fen_module[12]{};
+        float vitesse[12]{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+    };
+    Pieces2 pieces2_{};
+    Pref pieces2_pref_{"pieces2"};
+    bool rel_[12]{};         // relance « J'arrive le… » en cours
+    uint32_t rel_t0_[12]{};  // début de la relance (epoch) et température d'alors, pour apprendre la vitesse
+    float rel_c0_[12]{};
+    WindowWatch fw_[12];
+    uint32_t fw_vu_ms_[12]{};
+    uint32_t fw_jusqua_[12]{};  // hors gel « fenêtre ouverte » jusqu'à (millis), 0 : non
+    uint8_t fw_avant_[12]{};
+    EnergyLog energie_log_;
+    bool energie_log_sale_{false};
+    void fenetres_tick_();
+    float temp_piece_(size_t i) const;  // température fraîche de la pièce, NAN sinon
+    bool jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours = 0) const;
+    uint32_t depart_relance_(size_t i) const;
+    std::string energie_jours_(size_t i) const;
     void programme_tick_();
     uint8_t programme_voulu_();
     bool hist_dirty_{false};

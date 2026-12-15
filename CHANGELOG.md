@@ -1,5 +1,12 @@
 # Versions
 
+## 1.3.0
+- **J'arrive le…** (accueil, en absence ou sans programme) : chaque pièce relance le chauffage à son heure, d'après sa température et sa vitesse de chauffe, au plus tôt l'avance maximale avant l'arrivée (48 h par défaut, Plus › Application). La vitesse est apprise à chaque relance (0,5 °C/h au départ). À l'heure d'arrivée, la maison passe en « Je suis là ».
+- **Week-end** : samedi et dimanche ont leurs heures de confort et d'éco (Plus › Application).
+- **Exception par radiateur** (fiche) : suit la maison, toujours éco, toujours hors gel, ou hors programme.
+- **Énergie** : kWh du jour et du mois par pièce, barres des 30 derniers jours, coût selon le prix du kWh (Plus › Application) ; total du jour sur l'accueil.
+- **Fenêtre ouverte vue par le module** (fiche) : baisse d'1 °C en 10 min en confort ou en éco, hors gel 30 min puis retour au mode d'avant.
+
 ## 1.2.0
 - **Socle 0.9** :
   - **versions signées** : la mise à jour en ligne n'installe qu'un firmware signé par la CI de ce dépôt (l'empreinte seule ne protégeait pas d'un fichier substitué) ;

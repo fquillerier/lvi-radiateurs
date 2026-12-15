@@ -79,6 +79,7 @@ void Radiateurs::annuler_(const char* nom) {
 }
 
 static const char* const FICHIER_HISTORIQUE = "/historique.bin";
+static std::string json_num3(double v);
 
 void Radiateurs::demarrer(bool legere) {
     this->legere_ = legere;
@@ -98,6 +99,14 @@ void Radiateurs::demarrer(bool legere) {
     }
     if (!this->energy_pref_.load(&this->energy_)) this->energy_ = EnergyStore{};
     if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ABSENT) this->maison_ = Maison{};
+    if (!this->maison2_pref_.load(&this->maison2_)) this->maison2_ = Maison2{};
+    if (!this->pieces2_pref_.load(&this->pieces2_)) this->pieces2_ = Pieces2{};
+    this->prog_a_renvoyer_();
+    if (LittleFS.begin(true)) {
+        File e = LittleFS.open("/energie.bin", "r");
+        if (e && e.size() == sizeof(EnergyLog)) e.read((uint8_t*)&this->energie_log_, sizeof(EnergyLog));
+        if (e) e.close();
+    }
     // Émission autorisée par défaut (le module pilote les radiateurs) ; le choix fait dans l'application reste.
     uint8_t tx = 1;
     this->tx_pref_.load(&tx);
@@ -143,6 +152,7 @@ void Radiateurs::demarrer(bool legere) {
         this->pairing_tick_();
         this->energy_tick_();
         this->programme_tick_();
+        this->fenetres_tick_();
         this->ha_tick_();
         if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
     });
@@ -226,14 +236,63 @@ void Radiateurs::energy_tick_() {
         if (ds == 0) continue;
         this->energy_seen_s_[i] = total;
         const RoomOpts& o = this->opts_.r[i];
-        this->energy_.wh[i] += energy_wh(ds, r.watts, o.caps, o.power);
+        double wh = energy_wh(ds, r.watts, o.caps, o.power);
+        this->energy_.wh[i] += wh;
         this->energy_dirty_ = true;
+        uint16_t jour, mois;
+        if (this->jour_mois_(jour, mois)) {
+            this->energie_log_.add(i, (float)wh, jour, mois);
+            this->energie_log_sale_ = true;
+        }
     }
     if (this->energy_dirty_ && millis() - this->energy_saved_ms_ >= HIST_SAVE_MS) {
         this->energy_saved_ms_ = millis();
         this->energy_dirty_ = false;
         this->energy_pref_.save(&this->energy_);
+        if (this->energie_log_sale_) {
+            File e = LittleFS.open("/energie.bin", "w");
+            if (e) {
+                e.write((const uint8_t*)&this->energie_log_, sizeof(EnergyLog));
+                e.close();
+                this->energie_log_sale_ = false;
+            }
+        }
     }
+}
+
+// Jour et mois (identifiants de EnergyLog) à l'heure française, `decalage_jours` avant aujourd'hui.
+bool Radiateurs::jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours) const {
+    uint32_t e = socle::noyau().epoch();
+    struct tm t;
+    if (!e || !socle::noyau().heureLocale(e - (uint32_t)decalage_jours * 86400UL, t)) return false;
+    jour = day_id(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
+    mois = month_id(t.tm_year + 1900, t.tm_mon + 1);
+    return true;
+}
+
+// Énergie des 30 derniers jours (kWh, du plus ancien à aujourd'hui) et du mois en cours : {"j":[..],"m":x}.
+std::string Radiateurs::energie_jours_(size_t i) const {
+    uint16_t jour, mois;
+    if (!this->jour_mois_(jour, mois)) return "null";
+    std::string out = "{\"j\":[";
+    for (int k = 29; k >= 0; k--) {
+        uint16_t d, m;
+        this->jour_mois_(d, m, k);
+        char b[16];
+        snprintf(b, sizeof(b), "%s%.2f", k == 29 ? "" : ",", this->energie_log_.day(i, d) / 1000.0f);
+        out += b;
+    }
+    char b[24];
+    snprintf(b, sizeof(b), "],\"m\":%.2f}", this->energie_log_.month(i, mois) / 1000.0f);
+    return out + b;
+}
+
+float Radiateurs::temp_piece_(size_t i) const {
+    if (i >= this->rooms_.n) return NAN;
+    auto d = this->registry_.devices().find(this->rooms_.rooms[i].rx_id);
+    if (d == this->registry_.devices().end() || !d->second.has_room || millis() - d->second.last_ms > SILENT_MS)
+        return NAN;
+    return d->second.room_c;
 }
 
 double Radiateurs::energie_kwh(size_t room) const { return room < 12 ? this->energy_.wh[room] / 1000.0 : 0; }
@@ -765,7 +824,7 @@ bool Radiateurs::save_room(int index, const std::string& name, uint16_t watts, u
     if (nouveau && k < 12) {
         for (int s = 0; s < 3; s++) this->temps_.t[k][s] = this->maison_.def_c10[s];
         this->temps_pref_.save(&this->temps_);
-        this->prog_applique_ = 0xff;  // le programme de la maison s'applique aussi à lui
+        this->prog_a_renvoyer_();  // le programme de la maison s'applique aussi à lui
     }
     this->save_rooms_();
     this->ha_relire_ = true;
@@ -776,6 +835,8 @@ bool Radiateurs::delete_room(size_t index) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (!remove_room(this->rooms_, index)) return false;
     this->history_.drop_room((uint8_t)index);
+    this->energie_log_.drop_room(index);
+    this->energie_log_sale_ = true;
     this->hist_dirty_ = true;
     // The per-room settings follow their room.
     for (size_t i = index; i + 1 < 12; i++) {
@@ -787,6 +848,9 @@ bool Radiateurs::delete_room(size_t index) {
         this->link_[i] = this->link_[i + 1];
         this->energy_.wh[i] = this->energy_.wh[i + 1];
         this->energy_seen_s_[i] = this->energy_seen_s_[i + 1];
+        this->pieces2_.regle[i] = this->pieces2_.regle[i + 1];
+        this->pieces2_.fen_module[i] = this->pieces2_.fen_module[i + 1];
+        this->pieces2_.vitesse[i] = this->pieces2_.vitesse[i + 1];
     }
     if (index < 12) {
         RoomTemps def;
@@ -825,8 +889,19 @@ bool Radiateurs::delete_room(size_t index) {
 
 uint8_t Radiateurs::programme_voulu_() {
     struct tm t;
-    int m = socle::noyau().heureLocale(socle::noyau().epoch(), t) ? t.tm_hour * 60 + t.tm_min : -1;
-    return house_mode_at(this->maison_.prog, this->maison_.debut, this->maison_.fin, m);
+    bool connue = socle::noyau().heureLocale(socle::noyau().epoch(), t);
+    int m = connue ? t.tm_hour * 60 + t.tm_min : -1;
+    bool weekend = connue && (t.tm_wday == 0 || t.tm_wday == 6);
+    return house_mode_at(this->maison_.prog, this->maison_.debut, this->maison_.fin, this->maison2_.wdebut,
+                         this->maison2_.wfin, m, weekend);
+}
+
+// « J'arrive le… » : heure de départ de la relance de la pièce (epoch), 0 sans arrivée prévue.
+uint32_t Radiateurs::depart_relance_(size_t i) const {
+    if (!this->maison2_.arrivee || i >= 12 || this->pieces2_.regle[i] == 3) return 0;
+    float cible = mode_temp(this->temps_, i, 0x00) / 10.0f;
+    return preheat_start(this->maison2_.arrivee, this->temp_piece_(i), cible, this->pieces2_.vitesse[i],
+                         this->maison2_.avance_h);
 }
 
 void Radiateurs::programme_tick_() {
@@ -834,16 +909,88 @@ void Radiateurs::programme_tick_() {
     if (millis() - dernier < 5000) return;
     dernier = millis();
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    uint8_t voulu = this->programme_voulu_();
-    if (voulu == 0xff || voulu == this->prog_applique_ || !this->tx_) return;
-    std::string err = this->house_command(voulu);
-    this->prog_applique_ = voulu;
-    const char* nom = voulu == 0x00 ? "confort" : voulu == 0x03 ? "éco" : "hors gel";
-    if (err.empty())
-        JOURNAL_R(TAG, "Maison : %s (%s)", nom, this->maison_.prog == PROG_ABSENT ? "je suis absent" : "je suis là");
-    else
-        JOURNAL_R(TAG, "Maison : %s impossible (%s)", nom, err.c_str());
-    this->counts_dirty_ = true;
+    if (!this->tx_) return;
+    uint32_t maintenant = socle::noyau().epoch();
+    // Arrivée : la maison passe en « Je suis là ».
+    if (this->maison2_.arrivee && maintenant && maintenant >= this->maison2_.arrivee) {
+        this->maison2_.arrivee = 0;
+        this->maison2_pref_.save(&this->maison2_);
+        this->maison_.prog = PROG_PRESENT;
+        this->maison_pref_.save(&this->maison_);
+        memset(this->rel_, 0, sizeof(this->rel_));
+        this->prog_a_renvoyer_();
+        JOURNAL_R(TAG, "Arrivée : la maison passe en « Je suis là »");
+        this->ha_relire_ = true;
+    }
+    uint8_t maison = this->programme_voulu_();
+    for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
+        if (this->rooms_.rooms[i].rx_id == 0 || this->fw_jusqua_[i]) continue;  // fenêtre ouverte : on attend
+        uint8_t voulu = room_rule_mode(maison, this->pieces2_.regle[i]);
+        uint32_t depart = maintenant ? this->depart_relance_(i) : 0;
+        if (depart && maintenant >= depart) {
+            if (!this->rel_[i]) {
+                this->rel_[i] = true;
+                this->rel_t0_[i] = maintenant;
+                this->rel_c0_[i] = this->temp_piece_(i);
+                JOURNAL_R(TAG, "J'arrive : relance de %s (%.1f °C/h)", this->rooms_.rooms[i].name,
+                          this->pieces2_.vitesse[i]);
+            }
+            voulu = 0x00;
+        }
+        // Vitesse de chauffe : mesurée sur la relance, une fois la pièce presque à sa consigne.
+        float t = this->temp_piece_(i), cible = mode_temp(this->temps_, i, 0x00) / 10.0f;
+        if (this->rel_[i] && this->rel_c0_[i] == this->rel_c0_[i] && t == t && t >= cible - 0.3f) {
+            float h = (maintenant - this->rel_t0_[i]) / 3600.0f;
+            if (h > 0.5f && t - this->rel_c0_[i] >= 1.0f) {
+                this->pieces2_.vitesse[i] = learn_rate(this->pieces2_.vitesse[i], (t - this->rel_c0_[i]) / h);
+                this->pieces2_pref_.save(&this->pieces2_);
+                JOURNAL_R(TAG, "%s : chauffe mesurée, %.1f °C/h retenus", this->rooms_.rooms[i].name,
+                          this->pieces2_.vitesse[i]);
+            }
+            this->rel_c0_[i] = NAN;  // une mesure par relance
+        }
+        if (voulu == 0xff || voulu == this->prog_applique_[i]) continue;
+        std::string err = this->room_command(i, voulu);
+        this->prog_applique_[i] = voulu;
+        if (!err.empty()) JOURNAL_R(TAG, "Maison, %s : %s", this->rooms_.rooms[i].name, err.c_str());
+        this->counts_dirty_ = true;
+    }
+}
+
+// Fenêtre ouverte vue par le module : chute d'1 °C en 10 min pendant que la pièce est en confort ou en éco.
+// Hors gel 30 min, puis retour au mode d'avant (si personne n'a changé le mode entre-temps).
+void Radiateurs::fenetres_tick_() {
+    static uint32_t dernier = 0;
+    if (millis() - dernier < 5000) return;
+    dernier = millis();
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    uint32_t now = millis();
+    const auto& devs = this->registry_.devices();
+    for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
+        if (this->fw_jusqua_[i] && (int32_t)(now - this->fw_jusqua_[i]) >= 0) {
+            this->fw_jusqua_[i] = 0;
+            if (this->last_order_[i] == 0x02) {
+                this->room_command(i, this->fw_avant_[i]);
+                JOURNAL_R(TAG, "%s : fin de l'aération, retour au mode d'avant", this->rooms_.rooms[i].name);
+            }
+            this->fw_[i].clear();
+            this->counts_dirty_ = true;
+        }
+        if (!this->pieces2_.fen_module[i] || !this->tx_) continue;
+        auto d = devs.find(this->rooms_.rooms[i].rx_id);
+        if (d == devs.end() || !d->second.has_room || d->second.last_ms == this->fw_vu_ms_[i]) continue;
+        this->fw_vu_ms_[i] = d->second.last_ms;
+        bool chute = this->fw_[i].feed(d->second.last_ms, (int16_t)lroundf(d->second.room_c * 10));
+        uint8_t o = this->last_order_[i];
+        if (chute && !this->fw_jusqua_[i] && (o == 0x00 || o == 0x03)) {
+            this->fw_avant_[i] = o;
+            this->room_command(i, 0x02);
+            this->fw_jusqua_[i] = now + 30UL * 60 * 1000;
+            this->fw_[i].clear();
+            JOURNAL_R(TAG, "%s : fenêtre ouverte (chute de température), hors gel 30 min", this->rooms_.rooms[i].name);
+            this->counts_dirty_ = true;
+        }
+    }
 }
 
 std::string Radiateurs::set_programme(uint8_t prog) {
@@ -852,19 +999,65 @@ std::string Radiateurs::set_programme(uint8_t prog) {
     if (!this->tx_) return "émission désactivée";
     this->maison_.prog = prog;
     this->maison_pref_.save(&this->maison_);
-    this->prog_applique_ = 0xff;  // appliqué tout de suite
+    this->prog_a_renvoyer_();  // appliqué tout de suite
     this->ha_relire_ = true;
     return "";
 }
 
-std::string Radiateurs::set_horaires(uint16_t debut, uint16_t fin) {
+std::string Radiateurs::set_horaires(uint16_t debut, uint16_t fin, int wdebut, int wfin) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    if (debut >= 24 * 60 || fin >= 24 * 60 || debut == fin) return "horaires invalides";
+    if (debut >= 24 * 60 || fin >= 24 * 60 || debut == fin) return "horaires de la semaine invalides";
+    if (wdebut >= 0 && (wdebut >= 24 * 60 || wfin < 0 || wfin >= 24 * 60 || wdebut == wfin))
+        return "horaires du week-end invalides";
     this->maison_.debut = debut;
     this->maison_.fin = fin;
     this->maison_pref_.save(&this->maison_);
-    this->prog_applique_ = 0xff;
+    if (wdebut >= 0) {
+        this->maison2_.wdebut = (uint16_t)wdebut;
+        this->maison2_.wfin = (uint16_t)wfin;
+        this->maison2_pref_.save(&this->maison2_);
+    }
+    this->prog_a_renvoyer_();
     return "";
+}
+
+std::string Radiateurs::set_arrivee(uint32_t epoch) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    uint32_t now = socle::noyau().epoch();
+    if (epoch && !now) return "heure du module pas encore connue";
+    if (epoch && (epoch <= now || epoch > now + 60UL * 86400)) return "arrivée à choisir dans les 60 jours";
+    this->maison2_.arrivee = epoch;
+    this->maison2_pref_.save(&this->maison2_);
+    memset(this->rel_, 0, sizeof(this->rel_));
+    this->prog_a_renvoyer_();
+    if (epoch)
+        JOURNAL_R(TAG, "J'arrive : arrivée prévue dans %u h", (unsigned)((epoch - now) / 3600));
+    else
+        JOURNAL_R(TAG, "J'arrive : arrivée annulée");
+    return "";
+}
+
+std::string Radiateurs::set_avance_prix(int avance_h, float prix) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (avance_h >= 0) {
+        if (avance_h < 1 || avance_h > 96) return "avance entre 1 et 96 h";
+        this->maison2_.avance_h = (uint8_t)avance_h;
+    }
+    if (prix >= 0) {
+        if (prix > 2) return "prix du kWh entre 0 et 2 €";
+        this->maison2_.prix_mill = (uint16_t)lroundf(prix * 1000);
+    }
+    this->maison2_pref_.save(&this->maison2_);
+    return "";
+}
+
+void Radiateurs::set_room_regle(size_t room, uint8_t regle, bool fenetre_module) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (room >= 12 || regle > 3) return;
+    this->pieces2_.regle[room] = regle;
+    this->pieces2_.fen_module[room] = fenetre_module ? 1 : 0;
+    this->pieces2_pref_.save(&this->pieces2_);
+    this->prog_applique_[room] = 0xff;
 }
 
 std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
@@ -1007,7 +1200,13 @@ void Radiateurs::json_state(socle::Web::Flux& j) {
          ",\"voulu\":" + std::to_string(this->programme_voulu_()) +
          ",\"dc\":" + json_num1(this->maison_.def_c10[0] / 10.0f) +
          ",\"de\":" + json_num1(this->maison_.def_c10[1] / 10.0f) +
-         ",\"dh\":" + json_num1(this->maison_.def_c10[2] / 10.0f) + "}";
+         ",\"dh\":" + json_num1(this->maison_.def_c10[2] / 10.0f) +
+         ",\"wdebut\":" + std::to_string(this->maison2_.wdebut) + ",\"wfin\":" + std::to_string(this->maison2_.wfin) +
+         ",\"avance\":" + std::to_string(this->maison2_.avance_h) +
+         ",\"prix\":" + json_num3(this->maison2_.prix_mill / 1000.0) +
+         ",\"arrivee\":" + std::to_string(this->maison2_.arrivee) + ",\"departs\":[";
+    for (size_t i = 0; i < this->rooms_.n; i++) j += (i ? "," : "") + std::to_string(this->depart_relance_(i));
+    j += "]}";
     j += ",\"buffered\":" + std::to_string(this->ring_.size()) +
          ",\"capacity\":" + std::to_string(this->ring_.capacity());
     j += ",\"last\":" + std::to_string(this->ring_.last_seq());
@@ -1069,6 +1268,11 @@ void Radiateurs::json_state(socle::Web::Flux& j) {
                  ",\"cp\":" + ((this->opts_.r[i].caps & CAP_POWER) ? "true" : "false") +
                  ",\"ce\":" + ((this->opts_.r[i].caps & CAP_ENERGY_LIMIT) ? "true" : "false") +
                  ",\"kwh\":" + json_num1((float)this->energie_kwh(i)) +
+                 ",\"regle\":" + std::to_string(i < 12 ? this->pieces2_.regle[i] : 0) +
+                 ",\"fm\":" + ((i < 12 && this->pieces2_.fen_module[i]) ? "true" : "false") + ",\"fma\":" +
+                 ((i < 12 && this->fw_jusqua_[i]) ? std::to_string((int32_t)(this->fw_jusqua_[i] - millis()) / 1000)
+                                                  : std::string("null")) +
+                 ",\"vit\":" + json_num1(i < 12 ? this->pieces2_.vitesse[i] : 0.5f) + ",\"ej\":" + energie_jours_(i) +
                  ",\"off\":" + json_num1(this->opts_.r[i].offset_c10 / 10.0f) +
                  ",\"max\":" + json_num1(this->opts_.r[i].max_c10 / 10.0f) +
                  ",\"pw\":" + std::to_string(power_step(this->opts_.r[i].power)) +

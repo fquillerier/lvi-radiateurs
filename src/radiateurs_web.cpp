@@ -36,7 +36,13 @@ void Radiateurs::routes_() {
         if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
         if (w.a("programme")) err = this->set_programme((uint8_t)atoi(arg("programme").c_str()));
         if (w.a("debut"))
-            err = this->set_horaires((uint16_t)atoi(arg("debut").c_str()), (uint16_t)atoi(arg("fin").c_str()));
+            err = this->set_horaires((uint16_t)atoi(arg("debut").c_str()), (uint16_t)atoi(arg("fin").c_str()),
+                                     w.a("wdebut") ? atoi(arg("wdebut").c_str()) : -1,
+                                     w.a("wfin") ? atoi(arg("wfin").c_str()) : -1);
+        if (w.a("arrivee")) err = this->set_arrivee((uint32_t)strtoul(arg("arrivee").c_str(), nullptr, 10));
+        if (w.a("avance") || w.a("prix"))
+            err = this->set_avance_prix(w.a("avance") ? atoi(arg("avance").c_str()) : -1,
+                                        w.a("prix") ? (float)atof(arg("prix").c_str()) : -1.0f);
         if (w.a("def_c"))
             err = this->set_temps_defaut((float)atof(arg("def_c").c_str()), (float)atof(arg("def_e").c_str()),
                                          (float)atof(arg("def_h").c_str()), arg("tous") == "1");
@@ -79,6 +85,9 @@ void Radiateurs::routes_() {
             else
                 this->set_room_caps(index < 0 ? this->room_count() - 1 : (size_t)index, arg("p_cw") == "1",
                                     arg("p_cp") == "1", (float)atof(arg("p_off").c_str()), arg("p_ce") == "1");
+            if (err.empty() && w.a("p_regle"))
+                this->set_room_regle(index < 0 ? this->room_count() - 1 : (size_t)index,
+                                     (uint8_t)atoi(arg("p_regle").c_str()), arg("p_fm") == "1");
         }
         if (w.a("suppr_piece")) this->delete_room((size_t)atoi(arg("suppr_piece").c_str()));
         if (w.a("releve")) this->set_sample_interval((uint16_t)atoi(arg("releve").c_str()));

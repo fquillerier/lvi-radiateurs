@@ -204,7 +204,47 @@ class HistoryDevice {
 // Whole house program: 1 = "Je suis là" (confort from `start` to `end`, minutes of the day, eco otherwise;
 // the window may cross midnight), 2 = "Je suis absent" (frost). Returns the mode to send (0 confort,
 // 3 eco, 2 frost), or 0xff: no program, or `minute` < 0 (time not known yet).
-uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, int minute);
+// Saturday and Sunday (`weekend`) use their own window (`wstart`, `wend`).
+uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,
+                      bool weekend);
+// A room's own rule against the house program: 0 follows the house, 1 always eco, 2 always frost, 3 out of
+// the program (set by hand). "Je suis absent" puts every room of the program in frost.
+uint8_t room_rule_mode(uint8_t house_mode, uint8_t rule);
+// "J'arrive le…": when to start heating a room so it reaches `target_c` at `arrival` (epoch s), heating at
+// `rate_c_h` (°C per hour), never earlier than `max_h` hours before; temperature unknown (NAN): `max_h`.
+uint32_t preheat_start(uint32_t arrival, float temp_c, float target_c, float rate_c_h, float max_h);
+// Learned heating speed: the old one moved halfway to the new measure, kept between 0.1 and 5 °C/h.
+float learn_rate(float old_rate, float measured);
+
+// Open window seen by the module: the room temperature drops by `drop_c10` (0.1 °C) or more within
+// `window_ms` while the radiator heats. Reports come every 3 min.
+class WindowWatch {
+  public:
+    bool feed(uint32_t ms, int16_t temp_c10, int16_t drop_c10 = 10, uint32_t window_ms = 600000);
+    void clear() { this->n_ = 0; }
+
+  protected:
+    uint32_t ms_[8]{};
+    int16_t t_[8]{};
+    uint8_t n_{0};
+};
+
+// Energy per room by local day (35 days) and month (13 months), in Wh. Days and months are ids that grow
+// by one (see day_id/month_id); a slot holds its id, so an old slot is never counted twice.
+struct EnergyLog {
+    static const int DAYS = 35, MONTHS = 13, ROOMS = 12;
+    uint16_t day_id[DAYS]{};
+    uint16_t month_id[MONTHS]{};
+    float day_wh[ROOMS][DAYS]{};
+    float month_wh[ROOMS][MONTHS]{};
+    void add(size_t room, float wh, uint16_t day, uint16_t month);
+    float day(size_t room, uint16_t day) const;
+    float month(size_t room, uint16_t month) const;
+    void drop_room(size_t room);
+};
+// Ids from a local date: days since 1 Jan 2020, months since Jan 2020.
+uint16_t day_id(int year, int month, int mday);
+uint16_t month_id(int year, int month);
 // Energy of `heat_s` seconds of heating at `watts`, in Wh; with the power limit counted when the room has
 // CAP_POWER and CAP_ENERGY_LIMIT (`power` is its setting, see power_step).
 double energy_wh(uint32_t heat_s, uint16_t watts, uint8_t caps, uint8_t power);
