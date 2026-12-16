@@ -339,19 +339,19 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <p class="note" style="margin:0 0 8px">Confort entre ces heures, éco le reste du temps (toutes les pièces).</p>
       <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><input type="time" id="pr-deb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-fin" step="900"></label></div>
       <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><input type="time" id="pr-wdeb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-wfin" step="900"></label></div>
-      <button class="btn" id="pr-ok">Enregistrer les heures</button>
+      <button class="btn p" id="pr-ok">Enregistrer les heures</button>
     </section>
     <section class="card form">
       <div class="label">J'arrive le… et énergie</div>
       <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Avance maximale (h)</b><input type="number" id="pr-av" min="1" max="96" step="1"></label><label style="flex:1"><b>Prix du kWh (€)</b><input type="number" id="pr-px" min="0" max="2" step="0.001"></label></div>
       <p class="note" style="margin:0 0 8px">L'avance borne la relance avant ton arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
-      <button class="btn" id="pr-av-ok">Enregistrer</button>
+      <button class="btn p" id="pr-av-ok">Enregistrer</button>
     </section>
     <section class="card form">
       <div class="label">Températures par défaut</div>
       <p class="note" style="margin:0 0 8px">Données à chaque nouveau radiateur. Je suis absent met tout en hors gel.</p>
       <div class="row" style="flex-wrap:nowrap;gap:8px"><label style="flex:1"><b>Confort</b><input type="number" id="df-c" min="5.5" max="30" step="0.5"></label><label style="flex:1"><b>Éco</b><input type="number" id="df-e" min="5.5" max="19" step="0.5"></label><label style="flex:1"><b>Hors gel</b><input type="number" id="df-h" min="5" max="10" step="0.5"></label></div>
-      <div class="row"><button class="btn" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
+      <div class="row"><button class="btn p" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
     </section>
 </div>
 <!--/VUES-->

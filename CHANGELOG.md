@@ -1,6 +1,7 @@
 # Versions
 
 ## 1.5.1
+- Plus › Application : boutons « Enregistrer » en vert, comme partout ailleurs (ils étaient restés en bouton secondaire).
 - **Changer de réseau Wi-Fi** : la recherche n'est plus déclarée ratée au bout de 6 s alors qu'elle continue (les réseaux n'apparaissaient pas, ou la liste s'effaçait) ; attente jusqu'à 15 s, liste précédente gardée pendant la recherche et en cas d'échec, « Recherche échouée, réessayez » le cas échéant. Réseaux cachés ignorés (recherche plus courte).
 
 ## 1.5.0
