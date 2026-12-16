@@ -16,7 +16,11 @@ void Radiateurs::routes_() {
     socle::Web& w = socle::web();
     // Public : l'accueil en lecture seule (sans session) en a besoin ; tout le reste demande une session.
     w.route(
-        "/api/etat", HTTP_GET, [this, &w]() { w.fluxJson([this](socle::Web::Flux& j) { this->json_state(j); }); },
+        "/api/etat", HTTP_GET,
+        [this, &w]() {
+            bool complet = w.arg("complet") == "1";
+            w.fluxJson([this, complet](socle::Web::Flux& j) { this->json_state(j, complet); });
+        },
         false);
     w.route("/api/trames", HTTP_GET, [this, &w]() {
         uint32_t depuis = (uint32_t)strtoul(w.arg("depuis").c_str(), nullptr, 10);

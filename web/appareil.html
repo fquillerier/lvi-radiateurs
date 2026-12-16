@@ -285,13 +285,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     </div>
   </section>
 
-<section class="view" id="v-liaison">
-    <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Liaison avec les radiateurs</h2></div>
-    <div class="card"><div class="lbl">Rappel aux radiateurs</div>
-      <div class="row" style="justify-content:space-between"><span>Nouvelles envoyées toutes les</span><select id="keepalive"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">jamais</option></select></div>
-      <p class="note" style="margin:8px 0 0">Le module rappelle son état à chaque radiateur (2 fois, à 0,5 s d'intervalle), sans rien changer à son réglage. Sans nouvelles pendant environ une heure, le récepteur clignote vite (liaison perdue) tout en gardant son dernier réglage. « Jamais » sert seulement à mesurer ce délai.</p>
-</div>
-  </section>
 
 <section class="view" id="v-affichage">
     <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Affichage de l'accueil</h2></div>
@@ -310,25 +303,10 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     </section>
   </section>
 
-<section class="view" id="v-alertes">
-    <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Alertes</h2></div>
-    <div class="card">
-      <div class="lbl">Température basse <span id="al-v">—</span></div>
-      <input type="range" min="0" max="15" step="0.5" id="al-c">
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>0 °C</span><span>5</span><span>10</span><span>15 °C</span></div>
-      <p class="note">Alerte quand une pièce descend sous ce seuil (risque de gel). « Radiateur muet » : aucune nouvelle d'un radiateur depuis 10 min. Les alertes s'affichent sur l'Accueil et, si MQTT est activé, dans Home Assistant, avec « module hors ligne ».</p>
-    </div>
-    <div class="card"><div class="lbl">Alertes en cours</div><div id="al-list"></div></div>
-  </section>
 
-<!-- Cartes de l'appareil placées dans Plus › Application (déplacées par le script) -->
-<div id="appli-dev" hidden>
-    <div class="card">
-      <div class="label">Relevés des températures</div><div class="row" style="justify-content:space-between;margin:0 0 4px"><span>Toutes les pièces, toutes les</span><b id="relv">—</b></div>
-      <input type="range" min="1" max="30" step="1" id="rel">
-      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>1 min</span><span>10</span><span>20</span><span>30 min</span></div>
-      <p class="note" id="relnote"></p>
-    </div>
+
+<section class="view" id="v-maison">
+    <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Maison</h2></div>
     <section class="card form">
       <div class="label">Je suis là</div>
       <p class="note" style="margin:0 0 8px">Confort entre ces heures, éco le reste du temps (toutes les pièces).</p>
@@ -337,28 +315,51 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <button class="btn p" id="pr-ok">Enregistrer les heures</button>
     </section>
     <section class="card form">
-      <div class="label">J'arrive le… et énergie</div>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Avance maximale (h)</b><input type="number" id="pr-av" min="1" max="96" step="1"></label><label style="flex:1"><b>Prix du kWh (€)</b><input type="number" id="pr-px" min="0" max="2" step="0.001"></label></div>
-      <p class="note" style="margin:0 0 8px">L'avance borne la relance avant ton arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
-      <button class="btn p" id="pr-av-ok">Enregistrer</button>
-    </section>
-    <section class="card form">
       <div class="label">Températures par défaut</div>
       <p class="note" style="margin:0 0 8px">Données à chaque nouveau radiateur. Je suis absent met tout en hors gel.</p>
       <div class="row" style="flex-wrap:nowrap;gap:8px"><label style="flex:1"><b>Confort</b><input type="number" id="df-c" min="5.5" max="30" step="0.5"></label><label style="flex:1"><b>Éco</b><input type="number" id="df-e" min="5.5" max="19" step="0.5"></label><label style="flex:1"><b>Hors gel</b><input type="number" id="df-h" min="5" max="10" step="0.5"></label></div>
       <div class="row"><button class="btn p" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
     </section>
+    <section class="card form">
+      <div class="label">J'arrive le… et énergie</div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Avance maximale (h)</b><input type="number" id="pr-av" min="1" max="96" step="1"></label><label style="flex:1"><b>Prix du kWh (€)</b><input type="number" id="pr-px" min="0" max="2" step="0.001"></label></div>
+      <p class="note" style="margin:0 0 8px">L'avance borne la relance avant ton arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
+      <button class="btn p" id="pr-av-ok">Enregistrer</button>
+    </section>
+  </section>
+
+<section class="view" id="v-surv">
+    <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Surveillance</h2></div>
+    <div class="card">
+      <div class="lbl">Température basse <span id="al-v">—</span></div>
+      <input type="range" min="0" max="15" step="0.5" id="al-c">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>0 °C</span><span>5</span><span>10</span><span>15 °C</span></div>
+      <p class="note">Alerte quand une pièce descend sous ce seuil (risque de gel). « Radiateur muet » : aucune nouvelle d'un radiateur depuis 10 min. Les alertes s'affichent sur l'Accueil et, si MQTT est activé, dans Home Assistant, avec « module hors ligne ».</p>
+    </div>
+    <div class="card"><div class="lbl">Alertes en cours</div><div id="al-list"></div></div>
+    <div class="card"><div class="lbl">Rappel aux radiateurs</div>
+      <div class="row" style="justify-content:space-between"><span>Nouvelles envoyées toutes les</span><select id="keepalive"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">jamais</option></select></div>
+      <p class="note" style="margin:8px 0 0">Le module rappelle son état à chaque radiateur (2 fois, à 0,5 s d'intervalle), sans rien changer à son réglage. Sans nouvelles pendant environ une heure, le récepteur clignote vite (liaison perdue) tout en gardant son dernier réglage. « Jamais » sert seulement à mesurer ce délai.</p>
 </div>
+    <div class="card">
+      <div class="label">Relevés des températures</div><div class="row" style="justify-content:space-between;margin:0 0 4px"><span>Toutes les pièces, toutes les</span><b id="relv">—</b></div>
+      <input type="range" min="1" max="30" step="1" id="rel">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>1 min</span><span>10</span><span>20</span><span>30 min</span></div>
+      <p class="note" id="relnote"></p>
+    </div>
+  </section>
 <!--/VUES-->
 <!--MENU-->
-    <div class="grp">Chauffage</div>
+    <div class="grp">Ma maison</div>
     <div class="list">
+      <a data-go="maison"><span class="lt">Maison</span><span class="lv" id="p-maison"></span><span class="chev" aria-hidden="true">›</span></a>
       <a data-go="pieces"><span class="lt">Radiateurs</span><span class="lv" id="p-rooms"></span><span class="chev" aria-hidden="true">›</span></a>
-      <a data-go="affichage"><span class="lt">Affichage de l'accueil</span><span class="lv" id="p-aff"></span><span class="chev" aria-hidden="true">›</span></a>
-      <a data-go="liaison"><span class="lt">Liaison avec les radiateurs</span><span class="lv" id="p-liaison"></span><span class="chev" aria-hidden="true">›</span></a>
-      <a data-go="alertes"><span class="lt">Alertes</span><span class="lv" id="p-al"></span><span class="chev" aria-hidden="true">›</span></a>
+      <a data-go="surv"><span class="lt">Surveillance</span><span class="lv" id="p-surv"></span><span class="chev" aria-hidden="true">›</span></a>
     </div>
 <!--/MENU-->
+<!--MENU-APPLI-->
+      <a data-go="affichage"><span class="lt">Affichage de l'accueil</span><span class="lv" id="p-aff"></span><span class="chev" aria-hidden="true">›</span></a>
+<!--/MENU-APPLI-->
 <!--DEPANNAGE-->
 
     <div class="seg sseg" id="dtabs" style="grid-template-columns:1fr 1fr"><button data-d="journal">Journal</button><button data-d="ecoute" class="sel">Espion</button></div>
@@ -411,7 +412,11 @@ async function tick(){
   // One at a time: two ticks at once would fetch the same frames twice.
   if(S.ticking)return;S.ticking=true;
   try{
-    const st=await api("/api/etat");S.st=st;S.clock=Date.now();S.online=true;
+    // État allégé ; la liste des appareils et leurs noms toutes les 30 s, ou à chaque tour sur Radiateur et Dépannage.
+    const plein=!S.devAt||Date.now()-S.devAt>30000||S.view==="piece"||S.view==="dep";
+    const st=await api("/api/etat"+(plein?"?complet=1":""));
+    if(st.complet!==false){S.devices=st.devices;S.names=st.names;S.devAt=Date.now()}else{st.devices=S.devices||[];st.names=S.names||{}}
+    S.st=st;S.clock=Date.now();S.online=true;
     if(st.last<S.seq){S.seq=0;S.lastN=0}// module restarted: its frame numbers start again
     let more=!verrouille(),n=0;// trames : réservées aux appareils connectés
     while(more&&n<10){const fr=await api("/api/trames?depuis="+S.seq);n++;
@@ -437,7 +442,7 @@ function renderAll(){
   if(S.view==="dep")renderDep();
   if(S.view==="piece")renderPair();
   if(S.view==="pieces")renderPieces();
-  if(S.view==="appli")renderAppli();
+  if(S.view==="maison"||S.view==="surv")renderAppli();
 }
 
 // Bandeau du mot de passe : « Plus tard » le retire sur ce téléphone ; Plus › Sécurité affiche toujours « À définir ».
@@ -504,7 +509,7 @@ function renderHome(){
   renderHouse();
 }
 const hhmm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
-// Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Application),
+// Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
 // éco sinon. Je suis absent : hors gel. Toucher le bouton déjà choisi arrête le programme (réglage pièce par pièce).
 function renderHouse(){const st=S.st,M=st.maison||{prog:0,debut:480,fin:1320};renderArrivee();
   [...$("hprog").children].forEach(b=>b.classList.toggle("sel",+b.dataset.p===M.prog));
@@ -664,8 +669,8 @@ function renderPlus(){
   const st=S.st;
   $("p-rooms").textContent=plural(st.rooms.length,"radiateur");
   {const n=homeOrder(false).length;$("p-aff").textContent=n+" sur "+st.rooms.length}
-  $("p-liaison").textContent=st.keepalive?st.keepalive+" min":"jamais";
-  const al=alertList();$("p-al").textContent=(al.length?plural(al.length,"alerte")+" · ":"")+"seuil "+f1(st.cold)+" °C";
+  const al=alertList();$("p-surv").textContent=(al.length?plural(al.length,"alerte")+" · ":"")+"gel "+f1(st.cold)+" °C";
+  {const M=st.maison||{};$("p-maison").textContent=M.debut!=null?hhmm(M.debut)+"–"+hhmm(M.fin):""}
   if(document.activeElement!==$("al-c")){$("al-c").value=st.cold;$("al-v").textContent=f1(st.cold)+" °C"}
   $("al-list").innerHTML=al.length?al.map(a=>'<div class="ban'+(a.o?" o":"")+'">⚠ <div>'+a.t+"</div></div>").join(""):'<p class="note" style="margin:0">Aucune alerte.</p>';
 }
@@ -813,9 +818,8 @@ function demo(path){
   const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},regle:0,fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
   return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:400,last:D.seq,hist_used:420,hist_capacity:3000,
     devices,rooms:D.rooms.map(room),names:D.names,module:{name:"lvi",uptime:108000,heap:118000,wifi:{ssid:"Maison",rssi:-58,ip:"192.168.1.43"},mac:"A0:B7:65:12:34:56",ha:false,maj:{etat:2,actuelle:"0.6.2",derniere:"0.7.0",resume:"Pilotage depuis l'Accueil",lien:"",progression:0,auto:true,depot:"fquillerier/esphome-clevertouch-radio",choix:true,erreur:""}}})}
-// ---------- cartes de l'appareil dans Plus › Application, journal dans Dépannage
-(()=>{const a=$("v-appli"),d=$("appli-dev");[...d.children].forEach(c=>a.appendChild(c));
-  const j=$("d-journal");[...$("v-journal").querySelectorAll(":scope>section.card")].forEach(c=>j.appendChild(c));
+// ---------- journal dans Dépannage
+(()=>{  const j=$("d-journal");[...$("v-journal").querySelectorAll(":scope>section.card")].forEach(c=>j.appendChild(c));
   const pj=document.querySelector('#v-plus [data-go="journal"]');if(pj)pj.style.display="none"})();
 function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480,fin:1320,dc:19,de:17,dh:5};
   $("relv").textContent=st.interval+" min";if(document.activeElement!==$("rel"))$("rel").value=st.interval;
@@ -836,10 +840,10 @@ $("df-tous").onclick=()=>{if(confirm("Donner ces températures à tous les radia
 setInterval(()=>{if(SOCLE.vue==="dep"&&S.dtab==="journal")chargerJournal()},10000);
 // ---------- navigation : celle du socle, avec les vues de l'appareil
 SOCLE.ajouterVue("room","home");SOCLE.ajouterVue("hist","hist",()=>loadHist(true));
-["pieces","piece","liaison","alertes"].forEach(v=>SOCLE.ajouterVue(v,"plus"));SOCLE.ajouterVue("affichage","plus",afInit);SOCLE.surVue=SOCLE.surVue||{};
+["pieces","piece","surv","maison"].forEach(v=>SOCLE.ajouterVue(v,"plus"));SOCLE.ajouterVue("affichage","plus",afInit);SOCLE.surVue=SOCLE.surVue||{};
 SOCLE.surDepannage=()=>{renderDep();renderWin(true)};
 const socleShow=show;
-show=function(v){socleShow(v);S.view=SOCLE.vue;$("main").classList.toggle("wide",SOCLE.vue==="dep");renderAll();if(v==="appli")renderAppli()};
+show=function(v){socleShow(v);S.view=SOCLE.vue;$("main").classList.toggle("wide",SOCLE.vue==="dep");renderAll();if(v==="maison"||v==="surv")renderAppli()};
 // ---------- start
 const q=new URLSearchParams(location.search);
 tick().then(()=>{if(q.get("v"))show(q.get("v"));if(q.get("d")){$("dtabs").querySelector('[data-d="'+q.get("d")+'"]').click()}if(q.get("room"))openRoom(+q.get("room"))});

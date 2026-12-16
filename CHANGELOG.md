@@ -1,5 +1,12 @@
 # Versions
 
+## 1.7.0
+- **Menu Plus réorganisé** en trois groupes : *Ma maison* (Maison, Radiateurs, Surveillance), *Application* (Affichage de l'accueil, Apparence et météo), *Module* (État, Mise à jour, Wi-Fi, Home Assistant, Sécurité, Dépannage).
+- **Maison** (nouveau) : heures de « Je suis là » semaine et week-end, températures par défaut, avance de « J'arrive le… » et prix du kWh (avant dans Application).
+- **Surveillance** : regroupe Alertes, Liaison avec les radiateurs et le rythme des relevés de température.
+- **État allégé** : la liste des appareils entendus et leurs noms ne sont envoyés que toutes les 30 s (et sur les pages qui en ont besoin) au lieu de toutes les 2,5 s.
+- Code du module découpé (programme, Home Assistant, état pour l'application) : rien ne change à l'usage.
+
 ## 1.6.0
 - **Nettoyage** : suppression des restes de la mise au point radio (rejeu, consigne « en tant que télécommande », changement de réglage radio, interrupteur d'émission, récapitulatif, onglet masqué « Appareils entendus » et nommage des appareils, styles du boost).
 - **Une seule interrogation** : le lien de l'encart « Sans nouvelles » et « Interroger le radiateur » font la même demande mesurée (délai, signal), dont la réponse s'affiche dans la page de la pièce.

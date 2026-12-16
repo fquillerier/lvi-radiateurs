@@ -73,7 +73,9 @@ class Radiateurs {
     uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
 
     std::recursive_mutex& mutex() { return this->mu_; }
-    void json_state(socle::Web::Flux& j);
+    // `complet` : avec la liste des appareils entendus et leurs noms (rarement utiles : demandés toutes les 30 s
+    // ou sur les pages qui en ont besoin) ; sinon l'état courant seul, plus léger.
+    void json_state(socle::Web::Flux& j, bool complet = true);
     void json_frames(socle::Web::Flux& j, uint32_t after);
     void json_history(socle::Web::Flux& j, int room, uint32_t hours);
     bool save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
