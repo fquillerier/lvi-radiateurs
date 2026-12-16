@@ -260,10 +260,19 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 
 <section class="view" id="v-piece">
     <div class="phead"><a class="back" data-go="pieces" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2 id="pe-t"></h2></div>
-    <div class="card form">
+    <div class="card form" id="pe-pair" style="display:none">
+      <div class="lbl" id="pe-pair-t">Étape 1 sur 2 · Appairer le récepteur</div>
+      <p class="note" style="margin:0">Touchez « Lancer l'appairage », puis maintenez 5 s le bouton du récepteur du radiateur : son voyant clignote orange. Le module appelle pendant 2 min.</p>
+      <div class="row"><button class="btn p" id="pa-go">Lancer l'appairage</button><button class="btn" id="pa-stop" style="display:none">Annuler</button></div>
+      <div class="res" id="pa-res" style="display:none"></div>
+      <a class="lnk" id="pa-skip">J'ai déjà l'identifiant du récepteur</a>
+    </div>
+    <div class="card form" id="pe-form">
+      <div class="lbl" id="pe-form-t" style="display:none">Étape 2 sur 2 · Le radiateur</div>
       <label><b>Pièce</b><input type="text" id="pe-nom" maxlength="23" placeholder="ex. Salon"></label>
       <label><b>Puissance du radiateur (W)</b><input type="number" id="pe-w" min="0" max="5000" step="50" placeholder="ex. 1500"></label>
       <label><b>Récepteur du radiateur</b><select id="pe-rx-s"></select><input type="text" class="id" id="pe-rx" maxlength="8" placeholder="ID, ex. D0E00635"></label>
+      <a class="lnk" id="pe-repl" style="display:none">Remplacer le récepteur (nouvel appairage)</a>
       <details class="adv" id="pe-adv"><summary>Réglages avancés</summary>
       <label><b>Température maximale (°C)</b><input type="number" id="pe-max" min="5.5" max="30" step="0.5" placeholder="30"></label>
       <p class="note" style="margin:0">Plafond de la consigne confort, appliqué par le module.</p>
@@ -357,12 +366,12 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 <!--/MENU-->
 <!--DEPANNAGE-->
 
-    <div class="seg f3 sseg" id="dtabs"><button data-d="journal">Journal</button><button data-d="ecoute" class="sel">Espion</button><button data-d="tests">Tests</button></div>
+    <div class="seg sseg" id="dtabs" style="grid-template-columns:1fr 1fr"><button data-d="journal">Journal</button><button data-d="ecoute" class="sel">Espion</button></div>
 
     <div id="d-journal" style="display:none"></div>
 
     <div id="d-ecoute">
-      <div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
+      <div class="card" style="padding:10px 14px"><dl class="kv" style="margin:0 0 8px"><dt>Identifiant radio du module</dt><dd id="pa-ctrl">—</dd><dt>Correction de fréquence</dt><dd id="pa-corr">—</dd></dl><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Fenêtre d'écoute du module <span class="small">(150 trames, 12 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
         <p class="note eco-seul" style="margin:6px 0 0">Indisponible en mode économe (Plus › Module).</p>
         <p class="note" style="margin:4px 0 0">Désactivée, le module garde sa mémoire pour le reste (mise à jour, météo, Home Assistant) ; la page voit encore les trames tant qu'elle est ouverte.</p></div>
@@ -391,28 +400,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <p class="note" style="margin:0 6px">Touchez « Nommer » pour donner un nom à un appareil, ou « Créer la fiche » pour ajouter ce radiateur. Touchez la ligne pour ne voir que ses trames dans l'écoute.</p>
     </div>
 
-    <div id="d-tests" style="display:none">
-      <div class="card form">
-        <div class="lbl">Appairer un radiateur</div>
-        <p class="note" style="margin:0">Le module devient la commande du radiateur.</p>
-        <ol class="note" style="margin:0;padding-left:20px">
-          <li>Touchez « Lancer l'appairage » : le module appelle pendant 2 min.</li>
-          <li>Sur le récepteur du radiateur, maintenez le bouton 5 s : son voyant clignote orange.</li>
-        </ol>
-        <dl class="kv"><dt>Identifiant radio du module</dt><dd id="pa-ctrl">—</dd><dt>Correction de fréquence</dt><dd id="pa-corr">—</dd></dl>
-        <div class="row"><button class="btn p" id="pa-go">Lancer l'appairage</button><button class="btn" id="pa-stop" style="display:none">Annuler</button></div>
-        <div class="res" id="pa-res" style="display:none"></div>
-        <div class="row" id="pa-ok" style="display:none"><button class="btn" id="pa-room">Créer la fiche de ce radiateur</button></div>
-      </div>
-      <div class="card form">
-        <div class="lbl">Interroger un radiateur</div>
-        <p class="note" style="margin:0">Le module lui demande son état et mesure la réponse (délai, signal) : utile pour tester la portée.</p>
-        <label>Radiateur<select id="selR"></select></label>
-        <input type="text" class="id" id="idR" maxlength="8" placeholder="identifiant, ex. D0E00635" style="display:none">
-        <div class="row"><button class="btn p" id="poll" disabled>Interroger</button></div>
-        <div class="res" id="res">Aucun test lancé.</div>
-      </div>
-    </div>
 <dialog id="dlg"><h3 id="dlg-t"></h3><p class="note" id="dlg-p" style="margin:0 0 8px"></p><input type="text" id="dlg-i" maxlength="23">
   <div class="row"><button class="btn" id="dlg-c">Annuler</button><button class="btn p" id="dlg-o">OK</button></div></dialog>
 <!--/DEPANNAGE-->
@@ -456,6 +443,7 @@ function renderAll(){
   renderHome();renderPlus();renderKeep();if(S.view==="room")renderRoom();
   document.querySelectorAll(".list .lv").forEach(e=>{if(e.innerHTML.indexOf("›")>=0)e.innerHTML=e.innerHTML.replace(/\s*›/g,"")});
   if(S.view==="dep")renderDep();
+  if(S.view==="piece")renderPair();
   if(S.view==="pieces")renderPieces();
   if(S.view==="appli")renderAppli();
 }
@@ -558,7 +546,7 @@ $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p
   act("programme="+p,p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
 $("rooms").onclick=e=>{const d=e.target.closest("[data-room]");if(d)openRoom(+d.dataset.room)};
 let sheetRoom=null;
-function openRoom(i){sheetRoom=i;S.advOpen=false;show("room");
+function openRoom(i){sheetRoom=i;S.advOpen=false;S.pollRoom=null;show("room");
   if(!S.hist||Date.now()-S.histAt>60000)loadHist(false)}
 function renderRoom(){
   if(sheetRoom==null||!S.st)return;const r=S.st.rooms[sheetRoom];if(!r){show("home");return}
@@ -587,13 +575,15 @@ function renderRoom(){
   const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
   $("room-body").innerHTML=warn+fm+hero+ctl+en+
     '<section class="card"><div class="label">Dernières 24 h</div>'+(hs&&hs.s.length>1?chart([{r,i:sheetRoom,h:hs}],{h:90,axes:false,heat:true,hours:24}):'<p class="small" style="margin:0">Pas encore de relevé pour cette pièce.</p>')+"</section>"+
-    '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a></div>';
+    '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a>'+(r.rx?'<a id="shq"><span class="lt">Interroger le radiateur</span><span class="chev">›</span></a>':'')+'</div>'+
+    (S.pollRoom===sheetRoom?'<section class="card"><div class="label">Interrogation</div><p class="small" style="margin:0">'+esc(S.st.testing?"Interrogation en cours…":(S.st.result||"").replace(/^Interrogation réussie/,"Réponse reçue"))+'</p></section>':'');
   if($("rpoll"))$("rpoll").onclick=()=>act("interroger_piece="+sheetRoom,"Demande envoyée au radiateur");
   if(r.rx){$("shm").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=+b.dataset.m;sendRoom(sheetRoom,stored(r,m),m,false)};
     const stp=d=>{const w=want(r),L=LIM[w.m];if(!L)return;const c=Math.min(L.hi(r),Math.max(L.lo,Math.round((w.c+d)*2)/2));S.pend[sheetRoom]={c,m:w.m,t:Date.now()};
       $("shset").textContent=f1(c);clearTimeout(S.stepT);S.stepT=setTimeout(()=>sendRoom(sheetRoom,c,w.m,true),1200)};
     $("shmin").onclick=()=>stp(-0.5);$("shpl").onclick=()=>stp(0.5)}
   $("shh").onclick=()=>{S.hroom=sheetRoom;show("hist")};$("she").onclick=()=>editRoom(sheetRoom);
+  if($("shq"))$("shq").onclick=()=>{S.pollRoom=sheetRoom;act("emetteur="+S.st.module_id+"&recepteur="+encodeURIComponent(r.rx)+"&interroger=1","Interrogation envoyée")};
 }
 // Order sent and not yet confirmed by the radiator: shown instead of its state.
 // Remote's rules: confort 5,5-30 ; eco 5,5-19 and at most confort - 0,5 ; hors gel 5-10.
@@ -713,7 +703,23 @@ function devOptions(sel,want,current){const st=S.st;const list=st.devices.filter
   sel.innerHTML='<option value="">— choisir parmi les appareils entendus —</option>'+list.map(d=>'<option value="'+d.id+'"'+(d.id===current?" selected":"")+">"+d.id+(d.name?" · "+esc(d.name):"")+"</option>").join("")}
 function editRoom(i,pre){S.editIdx=i;const r=i>=0?S.st.rooms[i]:Object.assign({name:"",watts:"",rx:""},pre||{});
   $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-regle").value=String(r.regle||0);$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
-  devOptions($("pe-rx-s"),"rx",r.rx);$("pe-del").style.display=i>=0?"":"none";show("piece")}
+  devOptions($("pe-rx-s"),"rx",r.rx);$("pe-del").style.display=i>=0?"":"none";
+  // Nouveau radiateur sans récepteur connu : on commence par l'appairage (étape 1), puis la fiche (étape 2).
+  const etape1=i<0&&!r.rx;S.peStep=etape1?1:2;
+  $("pe-pair").style.display=etape1?"":"none";$("pe-form").style.display=etape1?"none":"";
+  $("pe-pair-t").textContent="Étape 1 sur 2 · Appairer le récepteur";$("pe-form-t").style.display=i<0?"":"none";
+  $("pe-repl").style.display=i>=0?"":"none";S.pairPrev=null;renderPair();show("piece")}
+$("pa-skip").onclick=()=>{$("pe-pair").style.display="none";$("pe-form").style.display="";S.peStep=2;$("pe-rx").focus()};
+$("pe-repl").onclick=()=>{$("pe-pair-t").textContent="Remplacer le récepteur";$("pe-pair").style.display="";$("pa-skip").style.display="none";$("pe-pair").scrollIntoView({behavior:"smooth"})};
+// Appairage : l'état vient de /api/etat à chaque tour ; un récepteur nouveau remplit la fiche.
+function renderPair(){const st=S.st;if(!st||$("pe-pair").style.display==="none")return;
+  $("pa-skip").style.display=$("pe-pair-t").textContent.startsWith("Étape")?"":"none";
+  const pairing=st.pairing>0;$("pa-go").disabled=pairing||st.testing;$("pa-stop").style.display=pairing?"":"none";
+  $("pa-go").textContent=st.pairing===1?"Appel en cours… "+st.pair_left+" s":st.pairing===2?"Radiateur en cours d'appairage…":"Lancer l'appairage";
+  const pr=S.pairPrev!==null&&/^Appairage/.test(st.result||"");$("pa-res").style.display=pr?"":"none";$("pa-res").textContent=st.result||"";
+  if(S.pairPrev!==null&&st.paired&&st.paired!==S.pairPrev&&!st.rooms.some(r=>r.rx===st.paired)){
+    $("pe-rx").value=st.paired;devOptions($("pe-rx-s"),"rx",st.paired);S.pairPrev=st.paired;
+    $("pe-pair").style.display="none";$("pe-form").style.display="";S.peStep=2;toast("Récepteur "+st.paired+" appairé")}}
 $("pe-rx-s").onchange=e=>{if(e.target.value)$("pe-rx").value=e.target.value};
 $("pe-pw").onchange=e=>$("pe-cew").style.display=e.target.value==="n"?"none":"";
 $("pe-save").onclick=async()=>{const n=$("pe-nom").value.trim();if(!n){toast("Nom de pièce manquant");return}
@@ -727,7 +733,7 @@ $("pe-del").onclick=async()=>{if(!confirm("Supprimer ce radiateur et l'historiqu
 
 // ---------- Dépannage
 $("dtabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.dtab=b.dataset.d;document.querySelectorAll("#dtabs button").forEach(x=>x.classList.toggle("sel",x===b));
-  ["journal","ecoute","appareils","tests"].forEach(k=>$("d-"+k).style.display=k===S.dtab?"":"none");renderDep();if(S.dtab==="ecoute")renderWin(true);if(S.dtab==="journal")chargerJournal()};
+  ["journal","ecoute","appareils"].forEach(k=>$("d-"+k).style.display=k===S.dtab?"":"none");renderDep();if(S.dtab==="ecoute")renderWin(true);if(S.dtab==="journal")chargerJournal()};
 function nameOf(id){if(!S.st)return"";const d=S.st.devices.find(x=>x.id===id);if(d&&d.name)return d.name;return S.st.names[id]||""}
 // Qualité de réception, mêmes seuils que les barres.
 function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
@@ -736,15 +742,7 @@ function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=
 function renderDep(){const st=S.st;
   $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;$("ecoute").disabled=!!(SOCLE.module&&SOCLE.module.econome);
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
-  $("poll").disabled=!st.tx||st.testing;
-  
-  fillPick("selR","idR",S.pollRx||(st.rooms.find(r=>r.rx)||{}).rx||"",false);
-  $("res").textContent=st.result||"Aucun test lancé.";
   $("pa-ctrl").textContent=st.module_id||"—";$("pa-corr").textContent=st.corr==null?"pas encore mesurée":(st.corr>0?"+":"")+f1(st.corr)+" kHz";
-  const pairing=st.pairing>0;$("pa-go").disabled=!st.tx||pairing||st.testing;$("pa-stop").style.display=pairing?"":"none";
-  $("pa-go").textContent=st.pairing===1?"Appel en cours… "+st.pair_left+" s":st.pairing===2?"Radiateur en cours d'appairage…":"Lancer l'appairage";
-  const pr=/^Appairage/.test(st.result||"");$("pa-res").style.display=pr?"":"none";$("pa-res").textContent=st.result||"";
-  const known=st.paired&&!st.rooms.some(r=>r.rx===st.paired);$("pa-ok").style.display=known?"":"none";
   $("ndev").textContent="("+st.devices.length+")";
   const devs=st.devices.slice().sort((a,b)=>b.ms-a.ms);
   const me=st.module_id?'<div class="dev"><div class="icn">📡</div><div class="mn"><div class="nm">'+esc(nameOf(st.module_id)||"Ce module")+"<i>"+st.module_id+'</i></div><div class="sub">le module, vu par les radiateurs appairés</div><div class="row" style="margin-top:6px"><button class="sbtn" data-name="'+st.module_id+'">Nommer</button></div></div></div>':"";
@@ -763,11 +761,7 @@ function fillPick(sel,inp,cur,withModule){const s=$(sel);if(document.activeEleme
   const opts=[['',"— choisir —"]].concat([...m].map(([id,n])=>[id,n+" · "+id])).concat([["*","Autre identifiant…"]]);
   const key=JSON.stringify(opts)+cur;if(s._k!==key){s._k=key;s.innerHTML=opts.map(o=>'<option value="'+o[0]+'">'+esc(o[1])+"</option>").join("")}
   const custom=cur&&!m.has(cur);s.value=custom?"*":(cur||"");if(custom&&document.activeElement!==$(inp))$(inp).value=cur;$(inp).style.display=custom||s.value==="*"?"":"none"}
-// Interroger : le module (son identifiant d'appairage) vers le radiateur choisi.
-$("selR").onchange=e=>{const v=e.target.value;if(v==="*"){$("idR").style.display="";$("idR").focus();return}$("idR").style.display="none";S.pollRx=v};
-$("idR").oninput=e=>S.pollRx=e.target.value.trim().toUpperCase();
-$("pa-go").onclick=()=>act("appairer=1","Appairage lancé");$("pa-stop").onclick=()=>act("appairer=0","Appairage annulé");
-$("pa-room").onclick=()=>editRoom(-1,{rx:S.st.paired});$("poll").onclick=()=>{const r=S.pollRx||$("selR").value;if(!r)return toast("Choisissez un radiateur");act("emetteur="+S.st.module_id+"&recepteur="+encodeURIComponent(r)+"&interroger=1","Interrogation lancée")};
+$("pa-go").onclick=()=>{S.pairPrev=S.st.paired||"";act("appairer=1","Appairage lancé : maintenez le bouton du récepteur 5 s")};$("pa-stop").onclick=()=>act("appairer=0","Appairage annulé");
 $("devs").onclick=e=>{const n=e.target.closest("[data-name]");if(n){ask("Nommer l'appareil",n.dataset.name,nameOf(n.dataset.name),v=>act("nom_id="+n.dataset.name+"&nom="+encodeURIComponent(v),"Nom enregistré"));return}
   const mk=e.target.closest("[data-mk]");if(mk){const d=S.st.devices.find(x=>x.id===mk.dataset.mk);editRoom(-1,{rx:d.id});return}
   const row=e.target.closest(".dev");if(row){S.dev=S.dev===row.dataset.id?null:row.dataset.id;updDevFilter();renderDep();toast(S.dev?"Écoute filtrée sur "+S.dev:"Filtre retiré")}};

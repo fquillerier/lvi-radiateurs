@@ -1,5 +1,11 @@
 # Versions
 
+## 1.5.0
+- **Interroger le radiateur** : dans la page de la pièce, sous « Voir l'historique » et « Configurer le radiateur » ; la réponse (délai, signal, état) s'affiche sur place.
+- **Appairage dans l'ajout d'un radiateur** : étape 1 « Appairer le récepteur », puis étape 2 la fiche, avec l'identifiant rempli tout seul. « J'ai déjà l'identifiant » passe directement à la fiche ; « Remplacer le récepteur » dans la configuration d'un radiateur.
+- **Onglet Tests supprimé** : identifiant radio du module et correction de fréquence en tête de l'Espion.
+- **Mémoire** : réserve de 48 Ko d'un seul tenant pour les connexions chiffrées (météo, recherche et téléchargement de version), rendue juste avant chacune et reprise juste après ; réponse lue dans un tampon fixe ; textes réécrits en marche à emplacement fixe. Plus › Module indique si la réserve est prête. La mémoire libre affichée baisse d'autant (environ 48 Ko), c'est normal.
+
 ## 1.4.4
 - **Mode économe** (Plus › Module), pour un module piloté par Home Assistant : plus de nouveaux relevés d'historique ni d'écoute radio, météo relevée seulement à l'ouverture de l'accueil (au plus une fois par quart d'heure). Le pilotage, le programme et l'application restent complets.
 - **Fin de la version légère** : une seule version à installer ; le mode économe la remplace.
