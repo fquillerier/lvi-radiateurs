@@ -33,7 +33,6 @@ void Radiateurs::routes_() {
         auto arg = [&w](const char* n) { return std::string(w.arg(n).c_str()); };
         std::lock_guard<std::recursive_mutex> lock(this->mu_);
         std::string err;
-        if (w.a("preset")) this->select_preset((size_t)atoi(arg("preset").c_str()));
         if (w.a("crc")) this->set_crc(arg("crc") == "1");
         if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
         if (w.a("programme")) err = this->set_programme((uint8_t)atoi(arg("programme").c_str()));
@@ -48,8 +47,6 @@ void Radiateurs::routes_() {
         if (w.a("def_c"))
             err = this->set_temps_defaut((float)atof(arg("def_c").c_str()), (float)atof(arg("def_e").c_str()),
                                          (float)atof(arg("def_h").c_str()), arg("tous") == "1");
-        if (w.a("emetteur") || w.a("recepteur")) this->set_ids(arg("emetteur"), arg("recepteur"));
-        if (w.a("interroger")) this->start_poll();
         if (w.a("piece_cmd")) {
             std::string c = arg("c");
             err = this->room_command((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
@@ -61,14 +58,6 @@ void Radiateurs::routes_() {
                 this->start_pairing();
             else
                 this->cancel_pairing("annulé depuis l'application");
-        }
-        if (w.a("recap")) this->log_summary();
-        if (w.a("nom_id")) {
-            uint32_t id = parse_hex_id(arg("nom_id"));
-            if (id == 0)
-                err = "identifiant invalide";
-            else
-                this->set_device_name(id, arg("nom"));
         }
         if (w.a("piece")) {
             int index = atoi(arg("piece").c_str());

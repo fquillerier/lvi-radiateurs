@@ -62,7 +62,6 @@ class Radiateurs {
     static const std::vector<Preset>& presets();
     void apply_preset(size_t index);
     void set_crc_filter(bool on);
-    void on_tx_switch(bool on);
     void on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi);
     void start_poll();
     std::string room_command(size_t room, uint8_t mode, float setpoint_c = -1.0f);
@@ -72,14 +71,11 @@ class Radiateurs {
     void set_room_regle(size_t room, uint8_t regle, bool fenetre_module);
     size_t room_count() const { return this->rooms_.n; }
     uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
-    void log_summary();
 
     std::recursive_mutex& mutex() { return this->mu_; }
     void json_state(socle::Web::Flux& j);
     void json_frames(socle::Web::Flux& j, uint32_t after);
     void json_history(socle::Web::Flux& j, int room, uint32_t hours);
-    void set_ids(const std::string& emitter, const std::string& target);
-    bool set_device_name(uint32_t id, const std::string& name);
     bool save_room(int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
     bool delete_room(size_t index);
     void set_sample_interval(uint16_t minutes);
@@ -94,8 +90,6 @@ class Radiateurs {
     // Températures données aux nouveaux radiateurs (et à tous si `tous`) : confort, éco, hors gel en °C.
     std::string set_temps_defaut(float c, float e, float h, bool tous);
     void set_crc(bool on);
-    void set_tx(bool on);
-    void select_preset(size_t index);
     void start_pairing();
     void cancel_pairing(const char* why);
     uint32_t controller_id() const { return this->ctrl_id_; }
@@ -108,7 +102,7 @@ class Radiateurs {
     double energie_kwh(size_t room) const;
 
   protected:
-    enum TestKind : uint8_t { TEST_NONE = 0, TEST_POLL = 1, TEST_REPLAY = 2, TEST_COMMAND = 3 };
+    enum TestKind : uint8_t { TEST_NONE = 0, TEST_POLL = 1 };
 
     bool prepare_test_(const char* what, uint32_t& from, uint32_t& to);
     void send_(const std::vector<uint8_t>& frame);
@@ -125,7 +119,6 @@ class Radiateurs {
     void calibrate_(float foff_hz, bool quick);
     void retune_();
     void save_rooms_();
-    void save_names_();
     void save_settings_();
     std::string device_name_(uint32_t id) const;
     // Minuteries nommées (une nouvelle remplace l'ancienne du même nom).
@@ -146,7 +139,6 @@ class Radiateurs {
     };
     enum PairState : uint8_t { PAIR_NONE = 0, PAIR_BEACON = 1, PAIR_JOINED = 2 };
 
-    bool tx_{true};
     bool crc_{true};
     Registry registry_;
     size_t preset_{0};
@@ -207,7 +199,6 @@ class Radiateurs {
     Pref rooms_pref_{"pieces"};
     Pref names_pref_{"noms"};
     Pref settings_pref_{"reglages"};
-    Pref tx_pref_{"emission"};
     Pref ecoute_pref_{"ecoute"};
     bool ecoute_{false};
     struct Maison {

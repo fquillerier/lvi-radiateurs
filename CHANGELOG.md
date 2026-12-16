@@ -1,5 +1,12 @@
 # Versions
 
+## 1.6.0
+- **Nettoyage** : suppression des restes de la mise au point radio (rejeu, consigne « en tant que télécommande », changement de réglage radio, interrupteur d'émission, récapitulatif, onglet masqué « Appareils entendus » et nommage des appareils, styles du boost).
+- **Une seule interrogation** : le lien de l'encart « Sans nouvelles » et « Interroger le radiateur » font la même demande mesurée (délai, signal), dont la réponse s'affiche dans la page de la pièce.
+- **Configurer le radiateur** depuis la page d'une pièce : Retour et Enregistrer reviennent à la pièce (depuis la liste des radiateurs : à la liste).
+- **Page cachée** (autre onglet, téléphone verrouillé) : plus d'interrogation du module toutes les 2,5 s ; reprise dès le retour sur la page.
+- « Espion » partout (au lieu de « fenêtre d'écoute »).
+
 ## 1.5.1
 - Plus › Application : boutons « Enregistrer » en vert, comme partout ailleurs (ils étaient restés en bouton secondaire).
 - **Changer de réseau Wi-Fi** : la recherche n'est plus déclarée ratée au bout de 6 s alors qu'elle continue (les réseaux n'apparaissaient pas, ou la liste s'effaçait) ; attente jusqu'à 15 s, liste précédente gardée pendant la recherche et en cas d'échec, « Recherche échouée, réessayez » le cas échéant. Réseaux cachés ignorés (recherche plus courte).
