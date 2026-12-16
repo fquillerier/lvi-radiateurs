@@ -107,10 +107,13 @@ void Radiateurs::demarrer(bool legere) {
         if (e && e.size() == sizeof(EnergyLog)) e.read((uint8_t*)&this->energie_log_, sizeof(EnergyLog));
         if (e) e.close();
     }
-    // Émission autorisée par défaut (le module pilote les radiateurs) ; le choix fait dans l'application reste.
-    uint8_t tx = 1;
-    this->tx_pref_.load(&tx);
-    this->tx_ = tx != 0;
+    // Émission toujours autorisée (1.4.4) : l'ancien interrupteur des tests coupait tout pilotage sans que rien ne
+    // le signale. Un réglage « coupé » laissé par une version précédente est effacé.
+    this->tx_ = true;
+    {
+        uint8_t v = 1;
+        this->tx_pref_.save(&v);
+    }
     uint8_t ec = 0;  // fenêtre d'écoute désactivée par défaut (mémoire)
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;

@@ -35,7 +35,6 @@ void Radiateurs::routes_() {
         std::string err;
         if (w.a("preset")) this->select_preset((size_t)atoi(arg("preset").c_str()));
         if (w.a("crc")) this->set_crc(arg("crc") == "1");
-        if (w.a("tx")) this->set_tx(arg("tx") == "1");
         if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
         if (w.a("programme")) err = this->set_programme((uint8_t)atoi(arg("programme").c_str()));
         if (w.a("debut"))

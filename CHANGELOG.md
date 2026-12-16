@@ -1,5 +1,8 @@
 # Versions
 
+## 1.4.4
+- Suppression de « Autoriser l'émission » (Tests) : reste de la mise au point, il coupait tout pilotage des radiateurs sans le signaler. Émission toujours autorisée ; un réglage « coupé » est rétabli à la mise à jour.
+
 ## 1.4.3
 - **Mémoire** : une seule connexion chiffrée à la fois (météo, recherche et téléchargement de version). Deux en même temps faisaient tomber la mémoire libre à 7 Ko : plantage le 16/12 à 06:37 et, très probablement, le module muet de la nuit précédente.
 - Pas d'essai de connexion chiffrée quand la mémoire est trop morcelée (l'essai échouait et la morcelait davantage) ; une seule ligne au journal tant que l'erreur ne change pas.
