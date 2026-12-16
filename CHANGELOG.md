@@ -1,5 +1,12 @@
 # Versions
 
+## 1.4.3
+- **Mémoire** : une seule connexion chiffrée à la fois (météo, recherche et téléchargement de version). Deux en même temps faisaient tomber la mémoire libre à 7 Ko : plantage le 16/12 à 06:37 et, très probablement, le module muet de la nuit précédente.
+- Pas d'essai de connexion chiffrée quand la mémoire est trop morcelée (l'essai échouait et la morcelait davantage) ; une seule ligne au journal tant que l'erreur ne change pas.
+- **Entretien de nuit** : vers 4 h, redémarrage seulement si la mémoire est trop morcelée pour la météo et les mises à jour.
+- **Après un plantage**, le journal indique ce que faisait le module juste avant et sa mémoire.
+- « Copier » le journal fonctionne (le presse-papiers de l'iPhone n'est pas accessible en HTTP : copie par sélection).
+
 ## 1.4.2
 - **Surveillance renforcée** : toutes les 15 min, le module vérifie aussi que son serveur web répond (requête vers lui-même) ; un contrôle impossible faute de mémoire compte comme un échec ; mémoire presque épuisée 3 min ou Wi-Fi absent 30 min : redémarrage. Chaque fois, la raison est notée dans le journal.
 - **Signe de vie** toutes les 10 min en mémoire flash. Après un démarrage imprévu (débranchement, plantage), le journal indique l'heure du dernier signe de vie, la durée de fonctionnement, la mémoire et le Wi-Fi. Bilan toutes les 6 h.
