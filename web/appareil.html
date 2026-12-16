@@ -218,6 +218,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .ebars i.auj{opacity:1}
 .egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .egrid div{background:var(--bg);border-radius:10px;padding:10px}.egrid b{display:block;font-size:20px}
+.eco-seul{display:none}body.econome .eco-seul{display:block}
 <!--/STYLE-->
 <!--VUES-->
 <section class="view on" id="v-home">
@@ -238,6 +239,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
   </section>
 
 <section class="view" id="v-hist">
+    <div class="note eco-seul" style="margin:0 0 10px">Mode économe : plus de nouveaux relevés (Plus › Module). Les courbes ci-dessous s'arrêtent à son activation.</div>
     <div class="chips" id="hchips"></div>
     <div class="card chart">
       <div class="lbl"><div id="htitle">Toutes les pièces</div>
@@ -362,6 +364,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <div id="d-ecoute">
       <div class="card" style="padding:10px 14px"><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Fenêtre d'écoute du module <span class="small">(150 trames, 12 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
+        <p class="note eco-seul" style="margin:6px 0 0">Indisponible en mode économe (Plus › Module).</p>
         <p class="note" style="margin:4px 0 0">Désactivée, le module garde sa mémoire pour le reste (mise à jour, météo, Home Assistant) ; la page voit encore les trames tant qu'elle est ouverte.</p></div>
       <div class="card stats">
         <div><b id="sv">0</b><span>reconnues</span></div><div><b id="so">0</b><span>autre format</span></div>
@@ -731,7 +734,7 @@ function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
 function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
-  $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;
+  $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;$("ecoute").disabled=!!(SOCLE.module&&SOCLE.module.econome);
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
   $("poll").disabled=!st.tx||st.testing;
   

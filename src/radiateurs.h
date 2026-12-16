@@ -56,7 +56,7 @@ class Pref {
 
 class Radiateurs {
   public:
-    void demarrer(bool legere);
+    void demarrer();
     void boucle();
 
     static const std::vector<Preset>& presets();
@@ -148,7 +148,6 @@ class Radiateurs {
 
     bool tx_{true};
     bool crc_{true};
-    bool legere_{false};
     Registry registry_;
     size_t preset_{0};
     bool counts_dirty_{false};

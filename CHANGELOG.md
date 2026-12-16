@@ -1,6 +1,8 @@
 # Versions
 
 ## 1.4.4
+- **Mode économe** (Plus › Module), pour un module piloté par Home Assistant : plus de nouveaux relevés d'historique ni d'écoute radio, météo relevée seulement à l'ouverture de l'accueil (au plus une fois par quart d'heure). Le pilotage, le programme et l'application restent complets.
+- **Fin de la version légère** : une seule version à installer ; le mode économe la remplace.
 - Suppression de « Autoriser l'émission » (Tests) : reste de la mise au point, il coupait tout pilotage des radiateurs sans le signaler. Émission toujours autorisée ; un réglage « coupé » est rétabli à la mise à jour.
 
 ## 1.4.3

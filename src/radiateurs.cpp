@@ -81,8 +81,7 @@ void Radiateurs::annuler_(const char* nom) {
 static const char* const FICHIER_HISTORIQUE = "/historique.bin";
 static std::string json_num3(double v);
 
-void Radiateurs::demarrer(bool legere) {
-    this->legere_ = legere;
+void Radiateurs::demarrer() {
     if (!this->temps_pref_.load(&this->temps_)) temps_default(this->temps_);
     memset(this->last_order_, 0xff, sizeof(this->last_order_));
     if (!this->layout_pref_.load(&this->layout_)) this->layout_ = HomeLayout{};
@@ -117,8 +116,12 @@ void Radiateurs::demarrer(bool legere) {
     uint8_t ec = 0;  // fenêtre d'écoute désactivée par défaut (mémoire)
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
-    if (legere) this->ecoute_ = false;
+    if (socle::noyau().econome()) this->ecoute_ = false;
     this->ring_.set_capacity(this->ecoute_ ? 150 : 0);
+    // Mode économe (Plus › Module) : ni écoute radio ni nouveaux relevés d'historique (Home Assistant les garde).
+    socle::noyau().quandEconome([this](bool on) {
+        if (on) this->set_listening(false);
+    });
     // Sauvegarde des paramètres : l'énergie cumulée est une donnée, pas un paramètre.
     socle::sauvegarde().exclure("energie");
     // Identifiant de télécommande tiré de l'adresse de la puce, comme dans la version ESPHome (D04FB7D8 pour
@@ -126,9 +129,8 @@ void Radiateurs::demarrer(bool legere) {
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
     this->ctrl_id_ = controller_id_from_mac(mac[4], mac[5]);
-    // Version légère : ni historique ni fenêtre d'écoute (Home Assistant garde l'historique) : la mémoire va
-    // à la connexion chiffrée.
-    if (!legere) this->load_history_();
+    // L'historique déjà enregistré reste consultable, même en mode économe (il est en mémoire flash).
+    this->load_history_();
 
     const Preset& p = presets()[0];
     if (radio().demarrer(p.freq_hz + this->settings_.corr_hz, p.symbol_rate, p.deviation_hz, 203e3f))
@@ -1090,7 +1092,7 @@ std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
 
 void Radiateurs::set_listening(bool on) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    if (this->legere_) on = false;
+    if (socle::noyau().econome()) on = false;
     if (on == this->ecoute_) return;
     this->ecoute_ = on;
     uint8_t v = on ? 1 : 0;
@@ -1111,7 +1113,7 @@ void Radiateurs::save_settings_() { this->settings_pref_.save(&this->settings_);
 
 // One sample per room every interval: what its radiator (or its remote) said last.
 void Radiateurs::sample_tick_() {
-    if (this->legere_) return;
+    if (socle::noyau().econome()) return;
     uint32_t now = millis();
     uint32_t every = (uint32_t)this->settings_.interval_min * 60000;
     if (this->last_sample_ms_ != 0 && now - this->last_sample_ms_ < every) return;

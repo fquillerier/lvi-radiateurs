@@ -10,11 +10,12 @@ mise à jour, Home Assistant, météo, journal), épinglé par son commit dans `
 |---|---|
 | `src/protocole` | trames, pièces, historique : code pur, testé sur PC (`test/`) |
 | `src/radio.*` | CC1101 par RadioLib (SPI 18/19/23, CS 5, GDO0 4) |
-| `src/radiateurs*` | pièces, ordres, maintien de la liaison, appairage, boost, énergie, Home Assistant, API |
-| `web/appareil.html`, `web/leger.html` | pages de l'appareil, assemblées avec celles du socle par la CI |
+| `src/radiateurs*` | pièces, ordres, maintien de la liaison, appairage, programme, énergie, Home Assistant, API |
+| `web/appareil.html` | page de l'appareil, assemblées avec celles du socle par la CI |
 
-Versions : `complet` (application entière) et `leger` (secours). La CI publie à chaque version sur `main`
-les deux firmwares, leurs images d'installation par USB et le manifeste lu par la mise à jour en ligne.
+Une seule version (`complet`) ; pour un module piloté par Home Assistant, le **mode économe** (Plus › Module)
+coupe l'historique, l'écoute radio et le relevé météo régulier. La CI publie à chaque version sur `main` le
+firmware signé, son image d'installation par USB et le manifeste lu par la mise à jour en ligne.
 
 Origine du protocole : composant ESPHome `fquillerier/esphome-clevertouch-radio` (0.13.1), lui-même dérivé de
 `esphome-clevertouch-radio`.

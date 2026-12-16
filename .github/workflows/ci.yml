@@ -39,14 +39,12 @@ jobs:
           A=build/socle/outils/assembler.py
           python3 $A --socle build/socle/web --appareil web/appareil.html --titre "Chauffage maison" \
             --entete src/webui.h --html build/index.html
-          python3 $A --socle build/socle/web --appareil web/leger.html --titre "Chauffage maison" \
-            --entete src/webui_leger.h --html build/leger.html
-          for f in build/index.html build/leger.html; do
+          for f in build/index.html; do
             node -e "const s=require('fs').readFileSync('$f','utf8');require('fs').writeFileSync('build/s.js',[...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n'))"
             node --check build/s.js
           done
       - name: Compilation
-        run: pio run -e complet -e leger
+        run: pio run -e complet
       - name: Fichiers de la version
         env:
           CLE: ${{ secrets.LVI_CLE_SIGNATURE }}
@@ -55,7 +53,7 @@ jobs:
           VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
           BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -n 1)
           mkdir -p out
-          for v in complet leger; do
+          for v in complet; do
             B=.pio/build/$v
             cp $B/firmware.bin out/lvi-$v.bin
             # Image complète pour une première installation par USB (adresse 0x0, efface les anciens réglages)
@@ -64,24 +62,24 @@ jobs:
           done
           # Signature des firmwares (clé privée dans le secret LVI_CLE_SIGNATURE) : la mise à jour en ligne du
           # module refuse un fichier non signé. Sans le secret, rien n'est publié (voir l'étape suivante).
-          SIGC=""; SIGL=""
+          SIGC=""
           if [ -n "$CLE" ]; then
             printf '%s\n' "$CLE" > cle.pem
-            for v in complet leger; do
+            for v in complet; do
               openssl dgst -sha256 -sign cle.pem -out out/$v.sig out/lvi-$v.bin
               openssl ec -in cle.pem -pubout 2>/dev/null > pub.pem
               openssl dgst -sha256 -verify pub.pem -signature out/$v.sig out/lvi-$v.bin
             done
-            SIGC=$(xxd -p out/complet.sig | tr -d '\n'); SIGL=$(xxd -p out/leger.sig | tr -d '\n')
+            SIGC=$(xxd -p out/complet.sig | tr -d '\n')
             rm -f cle.pem out/*.sig
             # La clé publique du dépôt doit correspondre à la clé privée.
             python3 outils/verifier_cle.py pub.pem src/cle_publique.h
           fi
           echo "SIGNE=$([ -n "$SIGC" ] && echo 1 || echo 0)" >> "$GITHUB_ENV"
           D="https://github.com/${GITHUB_REPOSITORY}/releases/download/v$VER"
-          SC=$(sha256sum out/lvi-complet.bin | cut -d' ' -f1); SL=$(sha256sum out/lvi-leger.bin | cut -d' ' -f1)
-          printf '{"version":"%s","complet":{"url":"%s/lvi-complet.bin","sha256":"%s","sig":"%s"},"leger":{"url":"%s/lvi-leger.bin","sha256":"%s","sig":"%s"}}\n' \
-            "$VER" "$D" "$SC" "$SIGC" "$D" "$SL" "$SIGL" > out/manifest.json
+          SC=$(sha256sum out/lvi-complet.bin | cut -d' ' -f1)
+          printf '{"version":"%s","complet":{"url":"%s/lvi-complet.bin","sha256":"%s","sig":"%s"}}\n' \
+            "$VER" "$D" "$SC" "$SIGC" > out/manifest.json
           cat out/manifest.json; ls -l out
           grep -E "RAM:|Flash:" -r .pio/build/*/firmware.map >/dev/null 2>&1 || true
       - uses: actions/upload-artifact@v4
