@@ -134,7 +134,6 @@ void Radiateurs::demarrer() {
     radio().quandRecu([this](const std::vector<uint8_t>& pk, float foff, float rssi, uint8_t lqi) {
         this->on_packet(pk, foff, rssi, lqi);
     });
-    this->set_ids("", "");
     this->set_result_("en écoute, aucun test lancé");
     this->routes_();
     socle::mqtt().quandConnecte([this]() { this->ha_relire_ = true; });
@@ -1296,7 +1295,6 @@ void Radiateurs::cancel_pairing(const char* why) {
 void Radiateurs::finish_pairing_(bool confirmed) {
     this->pair_ = PAIR_NONE;
     this->paired_rx_ = this->pair_rx_;
-    this->set_ids(id_text(this->pair_as_), id_text(this->pair_rx_));
     std::string who = id_text(this->pair_rx_);
     std::string name = get_name(this->names_, this->pair_rx_);
     if (!name.empty()) who = name + " (" + who + ")";
