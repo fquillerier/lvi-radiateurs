@@ -1,5 +1,10 @@
 # Versions
 
+## 1.4.2
+- **Surveillance renforcée** : toutes les 15 min, le module vérifie aussi que son serveur web répond (requête vers lui-même) ; un contrôle impossible faute de mémoire compte comme un échec ; mémoire presque épuisée 3 min ou Wi-Fi absent 30 min : redémarrage. Chaque fois, la raison est notée dans le journal.
+- **Signe de vie** toutes les 10 min en mémoire flash. Après un démarrage imprévu (débranchement, plantage), le journal indique l'heure du dernier signe de vie, la durée de fonctionnement, la mémoire et le Wi-Fi. Bilan toutes les 6 h.
+- Retour de la veille Wi-Fi par défaut (sa désactivation en 1.4.1 n'accélérait pas lvi.local).
+
 ## 1.4.1
 - Saisie du mot de passe : le champ ne se vide plus tout seul (la lecture des trames en fond rouvrait la connexion toutes les 2,5 s). Fenêtre de connexion en haut de l'écran, au-dessus du clavier de l'iPhone.
 - Wi-Fi sans veille : lvi.local se trouve beaucoup plus vite (icône d'écran d'accueil sur iPhone) et l'application répond plus vite.
