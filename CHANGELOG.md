@@ -1,5 +1,8 @@
 # Versions
 
+## 1.5.1
+- **Changer de réseau Wi-Fi** : la recherche n'est plus déclarée ratée au bout de 6 s alors qu'elle continue (les réseaux n'apparaissaient pas, ou la liste s'effaçait) ; attente jusqu'à 15 s, liste précédente gardée pendant la recherche et en cas d'échec, « Recherche échouée, réessayez » le cas échéant. Réseaux cachés ignorés (recherche plus courte).
+
 ## 1.5.0
 - **Interroger le radiateur** : dans la page de la pièce, sous « Voir l'historique » et « Configurer le radiateur » ; la réponse (délai, signal, état) s'affiche sur place.
 - **Appairage dans l'ajout d'un radiateur** : étape 1 « Appairer le récepteur », puis étape 2 la fiche, avec l'identifiant rempli tout seul. « J'ai déjà l'identifiant » passe directement à la fiche ; « Remplacer le récepteur » dans la configuration d'un radiateur.
