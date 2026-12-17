@@ -165,10 +165,10 @@ void Radiateurs::ha_tick_() {
                     }
                 this->counts_dirty_ = true;
             });
-            m.abonner(m.sujet("maj/installer"), [](const std::string&, const std::string&) {
-                std::string d = socle::jsonLireTexte(socle::maj().jsonEtat(), nullptr, "derniere");
-                if (!d.empty()) socle::maj().installer("", "", d.c_str(), false, "Home Assistant");
-            });
+            // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
+            // version publiée et installation si elle est plus récente.
+            m.abonner(m.sujet("maj/installer"),
+                      [](const std::string&, const std::string&) { socle::maj().installerDerniere("Home Assistant"); });
         }
     }
     // Découverte : une étape par passage (toutes les 250 ms), pour que la file MQTT se vide entre deux.
