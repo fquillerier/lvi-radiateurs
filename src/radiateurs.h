@@ -205,11 +205,11 @@ class Radiateurs {
 
     std::recursive_mutex mu_;
     FrameRing ring_{0};  // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
-    // En flash (72 Ko) : 7 jours avec 5 pièces et l'extérieur à un relevé toutes les 10 min ; seuls les relevés pas
-    // encore écrits restent en mémoire.
-    // 3000 relevés (36 Ko) : la partition LittleFS fait 128 Ko et une écriture demande autant de place libre que le
-    // fichier (6000 relevés, 72 Ko, n'y tenaient pas : 1.9.2 à 2.0.0).
-    FlashHistory history_{3000};
+    // 500 relevés (6 Ko) : environ 14 h avec 5 radiateurs et l'extérieur toutes les 10 min, assez pour comprendre un
+    // problème récent ; l'historique long est l'affaire de Home Assistant. Petit fichier : chaque enregistrement
+    // recopie peu de flash (LittleFS recopie le fichier à chaque écriture ; 6000 relevés, 72 Ko, ne tenaient plus
+    // dans la partition de 128 Ko : 1.9.2 à 2.0.0). Seuls les relevés pas encore écrits restent en mémoire.
+    FlashHistory history_{500};
     RoomsStore rooms_;
     NamesStore names_;
     Settings settings_;

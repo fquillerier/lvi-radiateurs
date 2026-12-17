@@ -138,7 +138,7 @@ uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
 // Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
-static const char* const FICHIER_HISTORIQUE_FLASH = "/historique4.bin";  // 3000 relevés (2.0.1)
+static const char* const FICHIER_HISTORIQUE_FLASH = "/historique4.bin";  // 500 relevés (2.0.1)
 static const char* const FICHIER_HISTORIQUE_6000 = "/historique3.bin";   // 6000 relevés (1.9.2 à 2.0.0)
 static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
 class FichierHistorique : public HistoryDevice {
