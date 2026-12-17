@@ -26,7 +26,7 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
     j += ",\"testing\":" + std::string(this->test_ != TEST_NONE ? "true" : "false");
     j += ",\"ctrl\":" + json_str(id_text(this->ctrl_id_));
     j += ",\"module_id\":" + json_str(id_text(this->remote_id()));
-    j += ",\"pending\":" + std::to_string(this->cmd_q_.size());
+    j += ",\"pending\":" + std::to_string(this->cmd_n_);
     j += ",\"keepalive\":" + std::to_string(this->keepalive_min_);
     j += ",\"layout\":{\"order\":[";
     for (size_t k = 0; k < this->layout_.n; k++) j += (k ? "," : "") + std::to_string(this->layout_.order[k]);
@@ -86,14 +86,17 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
         j += ",\"power\":" + (d.has_power ? std::to_string(d.power) : std::string("null"));
         j += ",\"ms\":" + std::to_string(d.last_ms) + "}";
     }
+    // Pièces : écrites directement dans le tampon de la réponse (printf), sans texte intermédiaire en mémoire.
+    // %s ne reçoit que des textes courts (identifiants, nombres) ; les noms passent par json_str.
+    auto n1 = [](char* b, bool ok, float v) -> const char* {  // nombre à une décimale ou null
+        if (!ok || std::isnan(v)) return "null";
+        snprintf(b, 16, "%.1f", v);
+        return b;
+    };
+    char a[16], b2[16], c[16], d[16];
     j += "],\"rooms\":[";
     for (size_t i = 0; i < this->rooms_.n; i++) {
         const RoomCfg& r = this->rooms_.rooms[i];
-        j += i ? ",{" : "{";
-        j += "\"name\":" + json_str(std::string(r.name, strnlen(r.name, NAME_LEN)));
-        j += ",\"watts\":" + std::to_string(r.watts);
-        j += ",\"rx\":" + json_str(r.rx_id ? id_text(r.rx_id) : std::string(""));
-        j += ",\"tx\":" + json_str(r.tx_id ? id_text(r.tx_id) : std::string(""));
         auto rx = devs.find(r.rx_id);
         auto tx = devs.find(r.tx_id);
         bool has_rx = rx != devs.end();
@@ -102,37 +105,53 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
             set_src = &rx->second;
         else if (tx != devs.end() && tx->second.has_setpoint)
             set_src = &tx->second;
-        j += ",\"temp\":" +
-             num_or_null(has_rx && rx->second.has_room, has_rx ? this->shown_c_(i, rx->second.room_c) : 0);
-        j += ",\"set\":" + num_or_null(set_src != nullptr, set_src ? set_src->setpoint_c : 0);
-        j += ",\"mode\":" + (set_src ? std::to_string(set_src->mode) : std::string("null"));
-        j += ",\"power\":" + (has_rx && rx->second.has_power ? std::to_string(rx->second.power) : std::string("null"));
-        j += ",\"on\":" + (has_rx && rx->second.has_heating ? std::string(rx->second.heating ? "true" : "false")
-                                                            : std::string("null"));
+        j += i ? ",{\"name\":" : "{\"name\":";
+        j += json_str(std::string(r.name, strnlen(r.name, NAME_LEN)));
+        j.f(",\"watts\":%u,\"rx\":\"%s\",\"tx\":\"%s\"", (unsigned)r.watts, r.rx_id ? id_text(r.rx_id).c_str() : "",
+            r.tx_id ? id_text(r.tx_id).c_str() : "");
+        j.f(",\"temp\":%s,\"set\":%s",
+            n1(a, has_rx && rx->second.has_room, has_rx ? this->shown_c_(i, rx->second.room_c) : 0),
+            n1(b2, set_src != nullptr, set_src ? set_src->setpoint_c : 0));
+        if (set_src)
+            j.f(",\"mode\":%u", (unsigned)set_src->mode);
+        else
+            j += ",\"mode\":null";
+        if (has_rx && rx->second.has_power)
+            j.f(",\"power\":%d", (int)rx->second.power);
+        else
+            j += ",\"power\":null";
+        j += !(has_rx && rx->second.has_heating) ? ",\"on\":null"
+             : rx->second.heating                ? ",\"on\":true"
+                                                 : ",\"on\":false";
         if (i < 12) {
-            j += ",\"tc\":" + json_num1(this->temps_.t[i][SLOT_CONFORT] / 10.0f) +
-                 ",\"te\":" + json_num1(this->temps_.t[i][SLOT_ECO] / 10.0f) +
-                 ",\"th\":" + json_num1(this->temps_.t[i][SLOT_HORS_GEL] / 10.0f) + ",\"ordre\":" +
-                 (this->last_order_[i] == 0xff ? std::string("null") : std::to_string(this->last_order_[i])) +
-                 ",\"cw\":" + ((this->opts_.r[i].caps & CAP_WINDOW) ? "true" : "false") +
-                 ",\"cp\":" + ((this->opts_.r[i].caps & CAP_POWER) ? "true" : "false") +
-                 ",\"ce\":" + ((this->opts_.r[i].caps & CAP_ENERGY_LIMIT) ? "true" : "false") +
-                 ",\"kwh\":" + json_num1((float)this->energie_kwh(i)) +
-                 ",\"regle\":" + std::to_string(i < 12 ? this->pieces2_.regle[i] : 0) +
-                 ",\"fm\":" + ((i < 12 && this->pieces2_.fen_module[i]) ? "true" : "false") + ",\"fma\":" +
-                 ((i < 12 && this->fw_jusqua_[i]) ? std::to_string((int32_t)(this->fw_jusqua_[i] - millis()) / 1000)
-                                                  : std::string("null")) +
-                 ",\"vit\":" + json_num1(i < 12 ? this->pieces2_.vitesse[i] : 0.5f) + ",\"ej\":" + energie_jours_(i) +
-                 ",\"off\":" + json_num1(this->opts_.r[i].offset_c10 / 10.0f) +
-                 ",\"max\":" + json_num1(this->opts_.r[i].max_c10 / 10.0f) +
-                 ",\"pw\":" + std::to_string(power_step(this->opts_.r[i].power)) +
-                 ",\"win\":" + (this->opts_.r[i].window ? "true" : "false");
+            const auto& o = this->opts_.r[i];
+            j.f(",\"tc\":%s,\"te\":%s,\"th\":%s", n1(a, true, this->temps_.t[i][SLOT_CONFORT] / 10.0f),
+                n1(b2, true, this->temps_.t[i][SLOT_ECO] / 10.0f),
+                n1(c, true, this->temps_.t[i][SLOT_HORS_GEL] / 10.0f));
+            if (this->last_order_[i] == 0xff)
+                j += ",\"ordre\":null";
+            else
+                j.f(",\"ordre\":%u", (unsigned)this->last_order_[i]);
+            j.f(",\"cw\":%s,\"cp\":%s,\"ce\":%s,\"kwh\":%s,\"regle\":%u,\"fm\":%s",
+                (o.caps & CAP_WINDOW) ? "true" : "false", (o.caps & CAP_POWER) ? "true" : "false",
+                (o.caps & CAP_ENERGY_LIMIT) ? "true" : "false", n1(a, true, (float)this->energie_kwh(i)),
+                (unsigned)this->pieces2_.regle[i], this->pieces2_.fen_module[i] ? "true" : "false");
+            if (this->fw_jusqua_[i])
+                j.f(",\"fma\":%d", (int)((int32_t)(this->fw_jusqua_[i] - millis()) / 1000));
+            else
+                j += ",\"fma\":null";
+            j.f(",\"vit\":%s,\"ej\":", n1(a, true, this->pieces2_.vitesse[i]));
+            this->energie_jours_(i, j);
+            j.f(",\"off\":%s,\"max\":%s,\"pw\":%d,\"win\":%s", n1(a, true, o.offset_c10 / 10.0f),
+                n1(b2, true, o.max_c10 / 10.0f), (int)power_step(o.power), o.window ? "true" : "false");
         }
-        j += ",\"ms\":" + (has_rx ? std::to_string(rx->second.last_ms) : std::string("null"));
-        j += ",\"rssi\":" + (has_rx ? json_num1(rx->second.rssi) : std::string("null"));
+        if (has_rx)
+            j.f(",\"ms\":%u,\"rssi\":%s", (unsigned)rx->second.last_ms, n1(d, true, rx->second.rssi));
+        else
+            j += ",\"ms\":null,\"rssi\":null";
         RoomAlert al = this->alert_of_(i, now);
-        j += std::string(",\"silent\":") + (al.silent ? "true" : "false") +
-             ",\"cold\":" + (al.cold ? "true" : "false") + ",\"lost\":" + (al.lost ? "true" : "false") + "}";
+        j.f(",\"silent\":%s,\"cold\":%s,\"lost\":%s}", al.silent ? "true" : "false", al.cold ? "true" : "false",
+            al.lost ? "true" : "false");
     }
     j += "],\"names\":{";
     for (size_t i = 0; complet && i < this->names_.n; i++)

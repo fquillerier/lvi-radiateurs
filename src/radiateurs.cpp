@@ -277,20 +277,19 @@ bool Radiateurs::jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours) 
 }
 
 // Énergie des 30 derniers jours (kWh, du plus ancien à aujourd'hui) et du mois en cours : {"j":[..],"m":x}.
-std::string Radiateurs::energie_jours_(size_t i) const {
+void Radiateurs::energie_jours_(size_t i, socle::Web::Flux& j) const {
     uint16_t jour, mois;
-    if (!this->jour_mois_(jour, mois)) return "null";
-    std::string out = "{\"j\":[";
+    if (!this->jour_mois_(jour, mois)) {
+        j += "null";
+        return;
+    }
+    j += "{\"j\":[";
     for (int k = 29; k >= 0; k--) {
         uint16_t d, m;
         this->jour_mois_(d, m, k);
-        char b[16];
-        snprintf(b, sizeof(b), "%s%.2f", k == 29 ? "" : ",", this->energie_log_.day(i, d) / 1000.0f);
-        out += b;
+        j.f("%s%.2f", k == 29 ? "" : ",", this->energie_log_.day(i, d) / 1000.0f);
     }
-    char b[24];
-    snprintf(b, sizeof(b), "],\"m\":%.2f}", this->energie_log_.month(i, mois) / 1000.0f);
-    return out + b;
+    j.f("],\"m\":%.2f}", this->energie_log_.month(i, mois) / 1000.0f);
 }
 
 float Radiateurs::temp_piece_(size_t i) const {
@@ -474,15 +473,13 @@ void Radiateurs::queue_order_(size_t room, uint8_t mode, float setpoint_c) {
     this->last_order_[room] = mode;
     this->last_tx_ms_[room] = millis();
     // A newer order for the same receiver replaces one not sent yet.
-    for (auto it = this->cmd_q_.begin(); it != this->cmd_q_.end();) {
-        if (it->sent == 0 && get_u32(it->frame, 5) == r.rx_id && it->frame.size() > 9)
-            it = this->cmd_q_.erase(it);
+    for (size_t k = 0; k < this->cmd_n_;) {
+        if (this->cmd_q_[k].sent == 0 && this->cmd_q_[k].to() == r.rx_id && this->cmd_q_[k].len > 9)
+            this->cmd_erase_(k);
         else
-            ++it;
+            k++;
     }
-    QueuedCmd q;
-    q.frame = this->report_(room, r.rx_id, room_c, setpoint_c, mode, true);
-    this->cmd_q_.push_back(q);
+    this->cmd_push_(this->report_(room, r.rx_id, room_c, setpoint_c, mode, true), 2, 0);
     // Then its state, to confirm at once (it otherwise reports every 3 min).
     this->queue_poll_(r.rx_id, 2000);
     JOURNAL_R(TAG, "pilotage %s : %.1f °C, mode %u", std::string(r.name, strnlen(r.name, NAME_LEN)).c_str(), setpoint_c,
@@ -623,7 +620,7 @@ void Radiateurs::keepalive_tick_() {
     uint32_t now = millis();
     if (this->keepalive_min_ == 0 || now < 60000 || now - this->keepalive_ms_ < 10000) return;
     this->keepalive_ms_ = now;
-    if (!this->cmd_q_.empty()) return;
+    if (this->cmd_n_ != 0) return;
     const auto& devs = this->registry_.devices();
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         const RoomCfg& r = this->rooms_.rooms[i];
@@ -644,10 +641,7 @@ void Radiateurs::keepalive_tick_() {
             continue;
         }
         float room_c = known && rx->second.has_room ? rx->second.room_c : 20.0f;
-        QueuedCmd q;
-        q.frame = this->report_(i, r.rx_id, room_c, set_c, mode, false);
-        q.times = 2;  // twice, 0.5 s apart, like the remote
-        this->cmd_q_.push_back(q);
+        this->cmd_push_(this->report_(i, r.rx_id, room_c, set_c, mode, false), 2, 0);  // twice, 0.5 s apart
         this->last_tx_ms_[i] = now;
         ESP_LOGD(TAG, "nouvelles à %s", std::string(r.name, strnlen(r.name, NAME_LEN)).c_str());
         return;  // one room per pass: the others follow 10 s apart
@@ -655,11 +649,28 @@ void Radiateurs::keepalive_tick_() {
 }
 
 void Radiateurs::queue_poll_(uint32_t rx, uint32_t delay_ms) {
-    QueuedCmd q;
-    q.frame = build_poll(this->remote_id(), rx);
-    q.times = 1;
-    q.not_before = millis() + delay_ms;
-    this->cmd_q_.push_back(q);
+    this->cmd_push_(build_poll(this->remote_id(), rx), 1, millis() + delay_ms);
+}
+
+bool Radiateurs::cmd_push_(const std::vector<uint8_t>& frame, uint8_t times, uint32_t not_before) {
+    if (frame.empty() || frame.size() > sizeof(QueuedCmd::frame)) return false;
+    if (this->cmd_n_ == CMD_MAX) {
+        JOURNAL_R(TAG, "file d'ordres pleine (%u) : ordre ignoré", (unsigned)CMD_MAX);
+        return false;
+    }
+    QueuedCmd& q = this->cmd_q_[this->cmd_n_++];
+    memcpy(q.frame, frame.data(), frame.size());
+    q.len = (uint8_t)frame.size();
+    q.sent = 0;
+    q.times = times;
+    q.not_before = not_before;
+    return true;
+}
+
+void Radiateurs::cmd_erase_(size_t k) {
+    if (k >= this->cmd_n_) return;
+    for (size_t i = k + 1; i < this->cmd_n_; i++) this->cmd_q_[i - 1] = this->cmd_q_[i];
+    this->cmd_n_--;
 }
 
 void Radiateurs::cmd_tick_() {
@@ -672,13 +683,13 @@ void Radiateurs::cmd_tick_() {
         for (size_t i = 0; i < this->rooms_.n; i++)
             if (this->rooms_.rooms[i].rx_id != 0) this->queue_poll_(this->rooms_.rooms[i].rx_id, 0);
     }
-    if (this->cmd_q_.empty() || this->test_ != TEST_NONE || this->pair_ != PAIR_NONE) return;
-    QueuedCmd& q = this->cmd_q_.front();
+    if (this->cmd_n_ == 0 || this->test_ != TEST_NONE || this->pair_ != PAIR_NONE) return;
+    QueuedCmd& q = this->cmd_q_[0];
     uint32_t gap = q.sent == 0 ? 1500 : 500;
     if ((this->cmd_last_ms_ != 0 && now - this->cmd_last_ms_ < gap) || (int32_t)(now - q.not_before) < 0) return;
-    this->send_(q.frame);
+    this->send_(std::vector<uint8_t>(q.frame, q.frame + q.len));  // copie le temps de l'envoi seulement
     this->cmd_last_ms_ = now;
-    if (++q.sent >= q.times) this->cmd_q_.erase(this->cmd_q_.begin());
+    if (++q.sent >= q.times) this->cmd_erase_(0);
 }
 
 void Radiateurs::test_tick_() {

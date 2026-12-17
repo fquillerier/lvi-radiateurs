@@ -1,5 +1,10 @@
 # Versions
 
+## 2.0.0 — mémoire stable en marche
+- **Réponses à l'application dans un tampon fixe** (6 Ko, réservé une fois) au lieu de textes construits en mémoire à chaque requête ; l'état d'une pièce y est écrit directement (plus de ~40 petites réservations par pièce toutes les 2,5 s). Le verrou des données est relâché avant l'envoi : un téléphone lent ne bloque plus la boucle du module.
+- **File d'ordres radio de taille fixe** (16 ordres) : plus de mémoire prise et rendue à chaque ordre.
+- Restent volontairement dynamiques : les copies passagères le temps d'un envoi ou d'une réception radio (libérées aussitôt) et les minuteries de l'appairage (rares).
+
 ## 1.9.3
 - **Mise à jour en ligne toujours sur mémoire neuve** : le module redémarre, puis installe la version 20 s après (1 à 2 min en tout). Le 17/12, chaque téléchargement lancé juste après un démarrage a réussi ; tous les autres ont échoué (mémoire morcelée, Wi-Fi perdu en plein téléchargement, plantage, « pas de place »).
 - Correctif : après une première installation par redémarrage, les suivantes ne redémarraient plus (d'où « mémoire trop morcelée » sans redémarrage, le 17/12 à 20:10).

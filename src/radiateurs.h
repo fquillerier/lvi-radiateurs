@@ -155,15 +155,26 @@ class Radiateurs {
     uint8_t test_sends_{0};
     std::vector<uint8_t> test_frame_;
     std::vector<uint8_t> last_report_;
+    // File d'ordres radio de taille fixe (16 ordres de 64 octets au plus, réservés une fois) : pas de mémoire prise
+    // et rendue à chaque ordre.
     struct QueuedCmd {
-        std::vector<uint8_t> frame;
+        uint8_t frame[64];
+        uint8_t len{0};
         uint8_t sent{0};
         uint8_t times{2};
         uint32_t not_before{0};
+        uint32_t to() const {
+            return len >= 9 ? (uint32_t)frame[5] << 24 | (uint32_t)frame[6] << 16 | (uint32_t)frame[7] << 8 | frame[8]
+                            : 0;
+        }
     };
+    static const size_t CMD_MAX = 16;
     void queue_poll_(uint32_t rx, uint32_t delay_ms);
+    bool cmd_push_(const std::vector<uint8_t>& frame, uint8_t times, uint32_t not_before);
+    void cmd_erase_(size_t k);
     bool boot_polled_{false};
-    std::vector<QueuedCmd> cmd_q_;
+    QueuedCmd cmd_q_[CMD_MAX];
+    size_t cmd_n_{0};
     uint32_t cmd_last_ms_{0};
     RoomTemps temps_{};
     Pref temps_pref_{"temps"};
@@ -247,7 +258,7 @@ class Radiateurs {
     float temp_piece_(size_t i) const;  // température fraîche de la pièce, NAN sinon
     bool jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours = 0) const;
     uint32_t depart_relance_(size_t i) const;
-    std::string energie_jours_(size_t i) const;
+    void energie_jours_(size_t i, socle::Web::Flux& j) const;
     void programme_tick_();
     uint8_t programme_voulu_();
     bool hist_dirty_{false};
