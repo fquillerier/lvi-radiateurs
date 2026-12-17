@@ -1,5 +1,10 @@
 # Versions
 
+## 1.9.2
+- **Mémoire libre** (environ +20 Ko) : une seule tâche de fond pour la météo et le contrôle du serveur web (6 Ko au lieu de 8 + 3), tâche Home Assistant créée seulement quand il est configuré (8 Ko et son tampon de 2 Ko), journal de 120 lignes au lieu de 200.
+- **Historique doublé** : 6000 relevés en flash (72 Ko), soit 7 jours avec 5 radiateurs et l'extérieur au rythme de 10 min ; les relevés existants sont repris au premier démarrage.
+- **Espion actif par défaut** (50 messages, ~4 Ko) ; le choix fait dans l'application reste.
+
 ## 1.9.1
 - **Mise à jour** : un téléchargement qui échouait laissait la connexion « occupée » jusqu'au redémarrage (« une autre connexion chiffrée est en cours » à chaque essai, vu le 17/12 au matin) : le verrou est maintenant toujours rendu.
 - Pendant le téléchargement d'une version, le module ne répond qu'aux requêtes légères (avancement, module, connexion) ; les autres reçoivent « mise à jour en cours ». Une lecture de l'état en même temps que la connexion chiffrée avait fait tomber la mémoire à 2 Ko (plantage du 17/12 à 12:36).

@@ -83,7 +83,7 @@ void Radiateurs::demarrer() {
         if (e && e.size() == sizeof(EnergyLog)) e.read((uint8_t*)&this->energie_log_, sizeof(EnergyLog));
         if (e) e.close();
     }
-    uint8_t ec = 0;  // fenêtre d'écoute désactivée par défaut (mémoire)
+    uint8_t ec = 1;  // espion actif par défaut (50 messages, ~4 Ko) ; le choix fait dans l'application reste
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
     if (socle::noyau().econome()) this->ecoute_ = false;
@@ -138,7 +138,8 @@ uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
 // Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
-static const char* const FICHIER_HISTORIQUE_FLASH = "/historique2.bin";
+static const char* const FICHIER_HISTORIQUE_FLASH = "/historique3.bin";  // 6000 relevés (1.9.2)
+static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
 class FichierHistorique : public HistoryDevice {
   public:
     File f;
@@ -156,6 +157,30 @@ void Radiateurs::load_history_() {
         socle::noyau().journal('E', "Historique : mémoire flash indisponible");
         return;
     }
+    // Fichier de 3000 relevés (avant 1.9.2) : relevés gardés en mémoire le temps de créer le nouveau (une fois, au
+    // démarrage, quand la mémoire est libre), puis l'ancien est supprimé pour faire la place.
+    uint8_t* anciens = nullptr;
+    size_t nAnciens = 0;
+    if (LittleFS.exists(FICHIER_HISTORIQUE_3000)) {
+        File o = LittleFS.open(FICHIER_HISTORIQUE_3000, "r");
+        uint8_t h[16];
+        if (o && o.read(h, 16) == 16 && h[0] == 'H' && h[1] == 'F' && h[2] == '1') {
+            uint32_t v[3];
+            for (int k = 0; k < 3; k++)
+                v[k] = (uint32_t)h[4 + k * 4] | (uint32_t)h[5 + k * 4] << 8 | (uint32_t)h[6 + k * 4] << 16 |
+                       (uint32_t)h[7 + k * 4] << 24;
+            uint32_t cap = v[0], tete = v[1], n = v[2];
+            if (cap > 0 && cap <= 4000 && tete < cap && n <= cap && n > 0 && (anciens = (uint8_t*)malloc(n * 12))) {
+                uint32_t debut = (tete + cap - n) % cap;  // le plus ancien
+                for (uint32_t i = 0; i < n; i++) {
+                    o.seek(16 + ((debut + i) % cap) * 12);
+                    if (o.read(anciens + nAnciens * 12, 12) == 12) nAnciens++;
+                }
+            }
+        }
+        if (o) o.close();
+        LittleFS.remove(FICHIER_HISTORIQUE_3000);
+    }
     size_t taille = FlashHistory::file_size(this->history_.capacity());
     File t = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r");
     bool bon = t && t.size() == taille;
@@ -172,6 +197,13 @@ void Radiateurs::load_history_() {
     if (!g_fichier_hist.f || !this->history_.open(&g_fichier_hist, neuf)) {
         socle::noyau().journal('E', "Historique : fichier impossible à ouvrir");
         return;
+    }
+    if (anciens) {
+        for (size_t i = 0; i < nAnciens; i++) this->history_.add(unpack_sample(anciens + i * 12));
+        this->history_.flush();
+        free(anciens);
+        socle::noyau().journal('S', "Historique agrandi à %u relevés : %u relevés repris",
+                               (unsigned)this->history_.capacity(), (unsigned)nAnciens);
     }
     // Ancien format (versions 1.0.x, tout en mémoire) : repris une fois, par morceaux.
     File old = LittleFS.open(FICHIER_HISTORIQUE, "r");

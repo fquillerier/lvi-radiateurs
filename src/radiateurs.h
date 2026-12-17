@@ -193,8 +193,10 @@ class Radiateurs {
     void sync_temps_(const std::vector<uint8_t>& p);
 
     std::recursive_mutex mu_;
-    FrameRing ring_{0};           // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
-    FlashHistory history_{3000};  // en flash : seuls les relevés pas encore écrits restent en mémoire
+    FrameRing ring_{0};  // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
+    // En flash (72 Ko) : 7 jours avec 5 pièces et l'extérieur à un relevé toutes les 10 min ; seuls les relevés pas
+    // encore écrits restent en mémoire.
+    FlashHistory history_{6000};
     RoomsStore rooms_;
     NamesStore names_;
     Settings settings_;
@@ -202,7 +204,7 @@ class Radiateurs {
     Pref names_pref_{"noms"};
     Pref settings_pref_{"reglages"};
     Pref ecoute_pref_{"ecoute"};
-    bool ecoute_{false};
+    bool ecoute_{true};
     struct Maison {
         uint8_t prog{PROG_AUCUN};
         uint16_t debut{8 * 60};
