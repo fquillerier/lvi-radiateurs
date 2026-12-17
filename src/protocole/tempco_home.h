@@ -139,7 +139,7 @@ bool remove_room(RoomsStore& s, size_t index);
 
 static const int16_t NO_TEMP = INT16_MIN;
 
-// Series of the outdoor temperature (weather) in the history, beside the rooms.
+// Outdoor temperature series of the history files before 2.1.0 (no longer recorded; skipped when they are read).
 static const uint8_t ROOM_OUTDOOR = 0xfe;
 
 struct Sample {

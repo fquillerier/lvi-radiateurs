@@ -205,11 +205,6 @@ void Radiateurs::json_history(socle::Web::Flux& j, int room, uint32_t hours) {
         }
         j += "]}";
     }
-    j += "],\"ext\":[";
-    auto ext = this->history_.query(ROOM_OUTDOOR, from);
-    size_t pas = ext.size() / 300 + 1;
-    for (size_t k = 0; k < ext.size(); k += pas)
-        j += (k ? ",[" : "[") + std::to_string(ext[k].minute) + "," + json_num1(ext[k].temp / 10.0f) + "]";
     j += "]}";
 }
 

@@ -134,7 +134,8 @@ uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
 // Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
-static const char* const FICHIER_HISTORIQUE_FLASH = "/historique4.bin";  // 500 relevés (2.0.1)
+static const char* const FICHIER_HISTORIQUE_FLASH = "/historique5.bin";  // 750 relevés, radiateurs seuls (2.1.0)
+static const char* const FICHIER_HISTORIQUE_500 = "/historique4.bin";    // 500 relevés (2.0.1 et 2.0.2)
 static const char* const FICHIER_HISTORIQUE_6000 = "/historique3.bin";   // 6000 relevés (1.9.2 à 2.0.0)
 static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
 class FichierHistorique : public HistoryDevice {
@@ -160,7 +161,8 @@ void Radiateurs::load_history_() {
     //    recopie un fichier de l'endroit modifié jusqu'à la fin à chaque écriture : il faut autant de place libre
     //    que le fichier. D'où « Historique non enregistré » toutes les 30 min depuis la 1.9.3.
     //  - historique2.bin (3000 relevés, 1.1 à 1.9.1).
-    static const char* const ANCIENS[] = {FICHIER_HISTORIQUE_6000, FICHIER_HISTORIQUE_3000};
+    //  - historique4.bin (500 relevés, 2.0.1 et 2.0.2), avec la température extérieure : elle n'est pas reprise.
+    static const char* const ANCIENS[] = {FICHIER_HISTORIQUE_500, FICHIER_HISTORIQUE_6000, FICHIER_HISTORIQUE_3000};
     const uint32_t capNeuve = this->history_.capacity();
     uint8_t* anciens = nullptr;
     size_t nAnciens = 0;
@@ -207,7 +209,8 @@ void Radiateurs::load_history_() {
     if (anciens) {
         // Par paquets de 500 : la liste des relevés en attente reste petite (pas 3000 d'un coup en mémoire).
         for (size_t i = 0; i < nAnciens; i++) {
-            this->history_.add(unpack_sample(anciens + i * 12));
+            Sample s = unpack_sample(anciens + i * 12);
+            if (s.room != ROOM_OUTDOOR) this->history_.add(s);  // l'extérieur n'est plus enregistré (2.1.0)
             if ((i + 1) % 500 == 0) this->history_.flush();
         }
         this->history_.flush();
@@ -858,15 +861,6 @@ void Radiateurs::sample_tick_() {
             this->history_.add(s);
             this->hist_dirty_ = true;
         }
-    }
-    // Température extérieure (météo du socle), au même rythme que les pièces.
-    if (this->rooms_.n && socle::meteo().disponible()) {
-        Sample s;
-        s.minute = emin;
-        s.room = ROOM_OUTDOOR;
-        s.temp = (int16_t)lroundf(socle::meteo().temperature() * 10);
-        this->history_.add(s);
-        this->hist_dirty_ = true;
     }
 }
 
