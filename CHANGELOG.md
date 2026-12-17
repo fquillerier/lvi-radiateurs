@@ -1,5 +1,10 @@
 # Versions
 
+## 1.9.3
+- **Mise à jour en ligne toujours sur mémoire neuve** : le module redémarre, puis installe la version 20 s après (1 à 2 min en tout). Le 17/12, chaque téléchargement lancé juste après un démarrage a réussi ; tous les autres ont échoué (mémoire morcelée, Wi-Fi perdu en plein téléchargement, plantage, « pas de place »).
+- Correctif : après une première installation par redémarrage, les suivantes ne redémarraient plus (d'où « mémoire trop morcelée » sans redémarrage, le 17/12 à 20:10).
+- **Journal** : réservation de mémoire refusée (taille, activité) et nouveau plus bas de mémoire sous 30 Ko, pour trouver ce qui fait tomber le minimum (5 Ko le 17/12).
+
 ## 1.9.2
 - **Mémoire libre** (environ +20 Ko) : une seule tâche de fond pour la météo et le contrôle du serveur web (6 Ko au lieu de 8 + 3), tâche Home Assistant créée seulement quand il est configuré (8 Ko et son tampon de 2 Ko), journal de 120 lignes au lieu de 200.
 - **Historique doublé** : 6000 relevés en flash (72 Ko), soit 7 jours avec 5 radiateurs et l'extérieur au rythme de 10 min ; les relevés existants sont repris au premier démarrage.
