@@ -129,7 +129,7 @@ class Radiateurs {
     // Web, Home Assistant, énergie (fichiers à part).
     void routes_();
     void ha_tick_();
-    void ha_decouverte_();
+    void ha_decouverte_(size_t etape);  // 0..MAX_ROOMS-1 : une pièce ; MAX_ROOMS : maison et module
     void ha_commande_(size_t room, const std::string& quoi, const std::string& valeur);
     void energy_tick_();
 
@@ -207,7 +207,9 @@ class Radiateurs {
     FrameRing ring_{0};  // fenêtre d'écoute : 150 trames si activée (Dépannage › Écoute)
     // En flash (72 Ko) : 7 jours avec 5 pièces et l'extérieur à un relevé toutes les 10 min ; seuls les relevés pas
     // encore écrits restent en mémoire.
-    FlashHistory history_{6000};
+    // 3000 relevés (36 Ko) : la partition LittleFS fait 128 Ko et une écriture demande autant de place libre que le
+    // fichier (6000 relevés, 72 Ko, n'y tenaient pas : 1.9.2 à 2.0.0).
+    FlashHistory history_{3000};
     RoomsStore rooms_;
     NamesStore names_;
     Settings settings_;
@@ -296,6 +298,8 @@ class Radiateurs {
 
     // Home Assistant
     bool ha_relire_{true};
+    static const size_t HA_ETAPE_FINIE = 0xFFFF;
+    size_t ha_etape_{HA_ETAPE_FINIE};
     uint32_t ha_etats_ms_{0};
 };
 

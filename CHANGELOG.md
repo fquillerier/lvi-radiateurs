@@ -1,5 +1,11 @@
 # Versions
 
+## 2.0.1 — historique de nouveau enregistré, démarrage sans chien de garde
+- **Historique ramené à 3000 relevés (36 Ko)** : à 6000 relevés (72 Ko, depuis la 1.9.2), le fichier ne pouvait plus être réécrit dans la partition de 128 Ko (LittleFS recopie le fichier à chaque écriture et il faut autant de place libre) : « Historique non enregistré » toutes les 30 min depuis le 17/12 à 20:50. Les relevés encore lisibles de l'ancien fichier sont repris, par paquets de 500.
+- **Chien de garde après le démarrage** (socle 0.20.0) : la création du fichier d'historique dépassait 30 s pendant le démarrage, le chien de garde redémarrait le module au milieu (démarrage n°61, 17/12 à 20:20) et les relevés étaient perdus.
+- **Home Assistant : découverte par étapes**, une pièce toutes les 250 ms, au lieu de 136 messages d'un coup à chaque connexion (file pleine, messages perdus sans le dire, 30 à 40 Ko de mémoire).
+- Socle 0.20.0 : la connexion MQTT chiffrée garde le jeton des connexions chiffrées toute sa session et le rend quand une mise à jour le demande ; météo sans jeton ni client chiffré ; port 80 libéré pour le point d'accès de réglage ; journal lu sous verrou ; marges des piles des tâches au journal (10 min après le démarrage, puis toutes les 6 h, et dès qu'une passe sous 768 octets).
+
 ## 2.0.0 — mémoire stable en marche
 - **Réponses à l'application dans un tampon fixe** (6 Ko, réservé une fois) au lieu de textes construits en mémoire à chaque requête ; l'état d'une pièce y est écrit directement (plus de ~40 petites réservations par pièce toutes les 2,5 s). Le verrou des données est relâché avant l'envoi : un téléphone lent ne bloque plus la boucle du module.
 - **File d'ordres radio de taille fixe** (16 ordres) : plus de mémoire prise et rendue à chaque ordre.

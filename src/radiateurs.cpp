@@ -138,7 +138,8 @@ uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
 // Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
-static const char* const FICHIER_HISTORIQUE_FLASH = "/historique3.bin";  // 6000 relevés (1.9.2)
+static const char* const FICHIER_HISTORIQUE_FLASH = "/historique4.bin";  // 3000 relevés (2.0.1)
+static const char* const FICHIER_HISTORIQUE_6000 = "/historique3.bin";   // 6000 relevés (1.9.2 à 2.0.0)
 static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
 class FichierHistorique : public HistoryDevice {
   public:
@@ -157,21 +158,29 @@ void Radiateurs::load_history_() {
         socle::noyau().journal('E', "Historique : mémoire flash indisponible");
         return;
     }
-    // Fichier de 3000 relevés (avant 1.9.2) : relevés gardés en mémoire le temps de créer le nouveau (une fois, au
-    // démarrage, quand la mémoire est libre), puis l'ancien est supprimé pour faire la place.
+    // Anciens fichiers : leurs relevés les plus récents sont gardés en mémoire le temps de créer le nouveau (une
+    // fois, au démarrage, quand la mémoire est libre), puis les anciens sont supprimés pour faire la place.
+    //  - historique3.bin (6000 relevés, 72 Ko, 1.9.2 à 2.0.0) : trop gros pour la partition de 128 Ko. LittleFS
+    //    recopie un fichier de l'endroit modifié jusqu'à la fin à chaque écriture : il faut autant de place libre
+    //    que le fichier. D'où « Historique non enregistré » toutes les 30 min depuis la 1.9.3.
+    //  - historique2.bin (3000 relevés, 1.1 à 1.9.1).
+    static const char* const ANCIENS[] = {FICHIER_HISTORIQUE_6000, FICHIER_HISTORIQUE_3000};
+    const uint32_t capNeuve = this->history_.capacity();
     uint8_t* anciens = nullptr;
     size_t nAnciens = 0;
-    if (LittleFS.exists(FICHIER_HISTORIQUE_3000)) {
-        File o = LittleFS.open(FICHIER_HISTORIQUE_3000, "r");
+    for (const char* chemin : ANCIENS) {
+        if (!LittleFS.exists(chemin)) continue;
+        File o = LittleFS.open(chemin, "r");
         uint8_t h[16];
-        if (o && o.read(h, 16) == 16 && h[0] == 'H' && h[1] == 'F' && h[2] == '1') {
+        if (!anciens && o && o.read(h, 16) == 16 && h[0] == 'H' && h[1] == 'F' && h[2] == '1') {
             uint32_t v[3];
             for (int k = 0; k < 3; k++)
                 v[k] = (uint32_t)h[4 + k * 4] | (uint32_t)h[5 + k * 4] << 8 | (uint32_t)h[6 + k * 4] << 16 |
                        (uint32_t)h[7 + k * 4] << 24;
             uint32_t cap = v[0], tete = v[1], n = v[2];
-            if (cap > 0 && cap <= 4000 && tete < cap && n <= cap && n > 0 && (anciens = (uint8_t*)malloc(n * 12))) {
-                uint32_t debut = (tete + cap - n) % cap;  // le plus ancien
+            if (n > capNeuve) n = capNeuve;  // les plus récents
+            if (cap > 0 && cap <= 8000 && tete < cap && n <= cap && n > 0 && (anciens = (uint8_t*)malloc(n * 12))) {
+                uint32_t debut = (tete + cap - n) % cap;  // le plus ancien gardé
                 for (uint32_t i = 0; i < n; i++) {
                     o.seek(16 + ((debut + i) % cap) * 12);
                     if (o.read(anciens + nAnciens * 12, 12) == 12) nAnciens++;
@@ -179,7 +188,8 @@ void Radiateurs::load_history_() {
             }
         }
         if (o) o.close();
-        LittleFS.remove(FICHIER_HISTORIQUE_3000);
+        LittleFS.remove(chemin);
+        socle::noyau().journal('S', "Historique : ancien fichier %s supprimé", chemin);
     }
     size_t taille = FlashHistory::file_size(this->history_.capacity());
     File t = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r");
@@ -199,11 +209,15 @@ void Radiateurs::load_history_() {
         return;
     }
     if (anciens) {
-        for (size_t i = 0; i < nAnciens; i++) this->history_.add(unpack_sample(anciens + i * 12));
+        // Par paquets de 500 : la liste des relevés en attente reste petite (pas 3000 d'un coup en mémoire).
+        for (size_t i = 0; i < nAnciens; i++) {
+            this->history_.add(unpack_sample(anciens + i * 12));
+            if ((i + 1) % 500 == 0) this->history_.flush();
+        }
         this->history_.flush();
         free(anciens);
-        socle::noyau().journal('S', "Historique agrandi à %u relevés : %u relevés repris",
-                               (unsigned)this->history_.capacity(), (unsigned)nAnciens);
+        socle::noyau().journal('S', "Historique de %u relevés : %u relevés repris", (unsigned)this->history_.capacity(),
+                               (unsigned)nAnciens);
     }
     // Ancien format (versions 1.0.x, tout en mémoire) : repris une fois, par morceaux.
     File old = LittleFS.open(FICHIER_HISTORIQUE, "r");
