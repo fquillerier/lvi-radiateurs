@@ -15,6 +15,23 @@ using namespace lvi;
 
 static int g_failed = 0, g_checks = 0;
 
+// Fichier d'historique en mémoire, pour FlashHistory.
+struct Mem : HistoryDevice {
+    std::vector<uint8_t> d;
+    bool refuse{false};  // écriture refusée (partition pleine)
+    bool read(size_t o, void* p, size_t n) override {
+        if (o + n > d.size()) return false;
+        memcpy(p, d.data() + o, n);
+        return true;
+    }
+    bool write(size_t o, const void* p, size_t n) override {
+        if (refuse) return false;
+        if (o + n > d.size()) d.resize(o + n);
+        memcpy(d.data() + o, p, n);
+        return true;
+    }
+};
+
 #define CHECK(cond, ...)                                           \
     do {                                                           \
         g_checks++;                                                \
@@ -57,13 +74,6 @@ int main() {
     CHECK(strlen(nm) <= NAME_LEN - 1 && std::string(nm).find("Télécommande") == 0, "%s", nm);
     copy_name(nm, "aaaaaaaaaaaaaaaaaaaaaaé");  // 22 a + é (2 bytes) = 24 bytes: é dropped whole
     CHECK(strlen(nm) == 22, "utf-8 not cut: %u", (unsigned)strlen(nm));
-    NamesStore names;
-    CHECK(set_name(names, 0xf11a6571, "Epok salon") && get_name(names, 0xf11a6571) == "Epok salon", "name set");
-    CHECK(set_name(names, 0xf11a6571, "Epok séjour") && names.n == 1 && get_name(names, 0xf11a6571) == "Epok séjour",
-          "name changed");
-    CHECK(set_name(names, 0xf11a6571, "") && names.n == 0 && get_name(names, 0xf11a6571).empty(), "name removed");
-    for (uint32_t i = 0; i < MAX_NAMES; i++) set_name(names, 0x1000 + i, "x");
-    CHECK(!set_name(names, 0x9999, "y") && names.n == MAX_NAMES, "names full");
 
     // Rooms
     RoomsStore rooms;
@@ -76,11 +86,15 @@ int main() {
     CHECK(remove_room(rooms, 0) && rooms.n == 1 && std::string(rooms.rooms[0].name) == "Cuisine", "room removed");
 
     // History
-    History h(5);
+    Mem hmem;
+    FlashHistory h(5);
+    bool hneuf = false;
+    h.open(&hmem, hneuf);
     for (uint32_t m = 0; m < 4; m++) {
         h.add(Sample{m * 10, 0, 0, (uint8_t)(m % 2 ? 100 : 0), (int16_t)(190 + m), 200});
         h.add(Sample{m * 10, 1, 3, 0xff, NO_TEMP, 170});
     }
+    h.flush();
     CHECK(h.size() == 5, "history capped");
     auto r0 = h.query(0, 0);
     CHECK(r0.size() == 2 && r0[0].minute == 20 && r0[1].minute == 30, "room 0: %u", (unsigned)r0.size());
@@ -96,24 +110,6 @@ int main() {
     h.drop_room(0);
     auto rest = h.query(-1, 0);
     CHECK(rest.size() == 3 && rest[0].room == 0 && rest[0].set == 170, "drop room shifts: %u", (unsigned)rest.size());
-
-    // History in flash
-    History h2(4);
-    h2.add(Sample{29000000, 0, 3, 64, 205, -32000});
-    h2.add(Sample{29000010, 1, 8, 0xff, NO_TEMP, 170});
-    std::vector<uint8_t> blob = h2.serialize();
-    CHECK(blob.size() == 6 + 2 * 12, "blob size %u", (unsigned)blob.size());
-    History h3(4);
-    CHECK(h3.load(blob.data(), blob.size()), "load");
-    auto back = h3.query(-1, 0);
-    CHECK(back.size() == 2 && back[0].minute == 29000000 && back[0].power == 64 && back[0].temp == 205 &&
-              back[0].set == -32000 && back[1].temp == NO_TEMP && back[1].mode == 8,
-          "round trip");
-    History small(1);
-    CHECK(small.load(blob.data(), blob.size()) && small.size() == 1 && small.query(-1, 0)[0].room == 1, "keeps newest");
-    blob[2] = 9;
-    CHECK(!h3.load(blob.data(), blob.size()), "bad version refused");
-    CHECK(!h3.load(blob.data(), 5), "short refused");
 
     // Alerts
     const uint32_t M = 60000;
@@ -189,58 +185,10 @@ int main() {
         off.set_capacity(3);
         off.push({1, 2}, 11, -50, 0);
         CHECK(off.size() == 1 && off.since(0, 10, lost).size() == 1, "listening window back on");
-        History h(5);
-        for (uint32_t m = 1; m <= 7; m++) {
-            Sample s;
-            s.minute = m;
-            s.room = (uint8_t)(m % 2);
-            s.temp = (int16_t)(200 + m);
-            h.add(s);
-        }
-        std::vector<uint8_t> parts;
-        h.serialize_to([&parts](const uint8_t* p, size_t n) { parts.insert(parts.end(), p, p + n); });
-        History back(5);
-        CHECK(parts == h.serialize() && parts.size() == 6 + 5 * 12 && back.load(parts.data(), parts.size()) &&
-                  back.query(-1, 0).front().minute == 3,
-              "history saved in pieces, same bytes");
     }
     {
-        History h(10);
-        Sample a;
-        a.minute = 1;
-        a.room = 0;
-        a.temp = 200;
-        h.add(a);
-        Sample b;
-        b.minute = 2;
-        b.room = 2;
-        b.temp = 210;
-        h.add(b);
-        Sample o;
-        o.minute = 3;
-        o.room = ROOM_OUTDOOR;
-        o.temp = 50;
-        h.add(o);
-        h.drop_room(1);
-        auto all = h.query(-1, 0);
-        CHECK(all.size() == 3 && all[1].room == 1 && all[2].room == ROOM_OUTDOOR,
-              "outdoor series kept when a room goes");
-    }
-    {
-        // History in a file: same answers as in memory, across a restart and a wrap-around.
-        struct Mem : HistoryDevice {
-            std::vector<uint8_t> d;
-            bool read(size_t o, void* p, size_t n) override {
-                if (o + n > d.size()) return false;
-                memcpy(p, d.data() + o, n);
-                return true;
-            }
-            bool write(size_t o, const void* p, size_t n) override {
-                if (o + n > d.size()) d.resize(o + n);
-                memcpy(d.data() + o, p, n);
-                return true;
-            }
-        } mem;
+        // History in a file: across a restart and a wrap-around.
+        Mem mem;
         FlashHistory h(10);
         bool fresh = false;
         CHECK(h.open(&mem, fresh) && fresh && h.size() == 0, "history file started");
@@ -271,6 +219,34 @@ int main() {
         for (auto& s : d) none0 &= s.room == 0 || s.room == ROOM_OUTDOOR;
         CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(ROOM_OUTDOOR, 0).size() == 3 && none0,
               "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
+    }
+    {
+        // Écriture refusée : rien n'avance, la file reste petite, et tout repart quand l'écriture revient.
+        Mem mem;
+        FlashHistory h(500);
+        bool fresh = false;
+        h.open(&mem, fresh);
+        Sample s;
+        s.minute = 1;
+        h.add(s);
+        CHECK(h.flush(), "first write");
+        mem.refuse = true;
+        for (uint32_t m = 2; m <= 1000; m++) {
+            s.minute = m;
+            h.add(s);
+        }
+        CHECK(!h.flush() && h.pending() == FlashHistory::MAX_PENDING, "pending capped while writing fails: %u",
+              (unsigned)h.pending());
+        mem.refuse = false;
+        FlashHistory back(500);
+        CHECK(back.open(&mem, fresh) && !fresh && back.size() == 1, "file unchanged by the failed writes: %u",
+              (unsigned)back.size());
+        CHECK(h.flush() && h.pending() == 0, "written again once possible");
+        FlashHistory again(500);
+        auto all = again.open(&mem, fresh) ? again.query(-1, 0) : std::vector<Sample>{};
+        CHECK(all.size() == 1 + FlashHistory::MAX_PENDING && all.front().minute == 1 && all.back().minute == 1000 &&
+                  all[1].minute == 1000 - FlashHistory::MAX_PENDING + 1,
+              "no duplicates, newest kept: %u", (unsigned)all.size());
     }
 
     {

@@ -26,7 +26,6 @@ class Radio {
     // Émet une trame (sans l'octet de longueur, ajouté par la puce), puis revient en écoute. ~10 ms.
     bool emettre(const std::vector<uint8_t>& trame);
     void reglerFrequence(float hz);
-    void reglerModulation(float debitBd, float ecartHz);
     void filtreCrc(bool actif);
     const char* erreur() const { return erreur_; }
 

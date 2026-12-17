@@ -105,92 +105,7 @@ bool remove_room(RoomsStore& s, size_t index) {
     return true;
 }
 
-bool set_name(NamesStore& s, uint32_t id, const std::string& name) {
-    for (size_t i = 0; i < s.n; i++) {
-        if (s.e[i].id != id) continue;
-        if (name.empty()) {
-            for (size_t k = i; k + 1 < s.n; k++) s.e[k] = s.e[k + 1];
-            s.e[--s.n] = NameEntry{};
-        } else {
-            copy_name(s.e[i].name, name);
-        }
-        return true;
-    }
-    if (name.empty()) return true;
-    if (s.n >= MAX_NAMES) return false;
-    s.e[s.n].id = id;
-    copy_name(s.e[s.n].name, name);
-    s.n++;
-    return true;
-}
-
-std::string get_name(const NamesStore& s, uint32_t id) {
-    for (size_t i = 0; i < s.n; i++)
-        if (s.e[i].id == id) return std::string(s.e[i].name, strnlen(s.e[i].name, NAME_LEN));
-    return "";
-}
-
 // ---------------------------------------------------------------------------
-
-void History::add(const Sample& s) {
-    this->buf_[this->head_] = s;
-    this->head_ = (this->head_ + 1) % this->buf_.size();
-    if (this->count_ < this->buf_.size()) this->count_++;
-}
-
-std::vector<Sample> History::query(int room, uint32_t from_minute) const {
-    std::vector<Sample> out;
-    size_t start = (this->head_ + this->buf_.size() - this->count_) % this->buf_.size();
-    for (size_t k = 0; k < this->count_; k++) {
-        const Sample& s = this->buf_[(start + k) % this->buf_.size()];
-        if ((room < 0 || s.room == room) && s.minute >= from_minute) out.push_back(s);
-    }
-    return out;
-}
-
-void History::drop_room(uint8_t room) {
-    std::vector<Sample> keep = this->query(-1, 0);
-    this->head_ = 0;
-    this->count_ = 0;
-    for (Sample s : keep) {
-        if (s.room == room) continue;
-        if (s.room > room && s.room < 0xf0) s.room--;
-        this->add(s);
-    }
-}
-
-void History::serialize_to(const std::function<void(const uint8_t*, size_t)>& out) const {
-    const uint8_t head[6] = {'T', 'H', 1, 0, (uint8_t)(this->count_ & 0xff), (uint8_t)(this->count_ >> 8)};
-    out(head, sizeof(head));
-    if (this->count_ == 0) return;
-    uint8_t b[12 * 32];
-    size_t n = 0, size = this->buf_.size(), start = (this->head_ + size - this->count_) % size;
-    for (size_t k = 0; k < this->count_; k++) {
-        const Sample& s = this->buf_[(start + k) % size];
-        uint8_t* q = b + n * 12;
-        for (int sh = 0; sh < 4; sh++) q[sh] = (uint8_t)(s.minute >> (8 * sh));
-        q[4] = s.room;
-        q[5] = s.mode;
-        q[6] = s.power;
-        q[7] = 0;
-        q[8] = (uint8_t)(s.temp & 0xff);
-        q[9] = (uint8_t)((uint16_t)s.temp >> 8);
-        q[10] = (uint8_t)(s.set & 0xff);
-        q[11] = (uint8_t)((uint16_t)s.set >> 8);
-        if (++n == 32) {
-            out(b, n * 12);
-            n = 0;
-        }
-    }
-    if (n) out(b, n * 12);
-}
-
-std::vector<uint8_t> History::serialize() const {
-    std::vector<uint8_t> out;
-    out.reserve(6 + this->count_ * 12);
-    this->serialize_to([&out](const uint8_t* p, size_t n) { out.insert(out.end(), p, p + n); });
-    return out;
-}
 
 static void pack_sample(const Sample& s, uint8_t* q) {
     for (int sh = 0; sh < 4; sh++) q[sh] = (uint8_t)(s.minute >> (8 * sh));
@@ -249,13 +164,15 @@ bool FlashHistory::open(HistoryDevice* dev, bool& fresh) {
 
 void FlashHistory::add(const Sample& s) {
     this->pending_.push_back(s);
-    if (this->pending_.size() >= 64) this->flush();
-    // Never more than the file holds, even if writing fails.
-    if (this->pending_.size() > this->capacity_) this->pending_.erase(this->pending_.begin());
+    if (this->pending_.size() >= MAX_PENDING) this->flush();
+    // Writing failed: only the newest stay in memory (never a growing list while the file can't be written).
+    while (this->pending_.size() > MAX_PENDING) this->pending_.erase(this->pending_.begin());
 }
 
 bool FlashHistory::flush() {
     if (this->dev_ == nullptr || this->pending_.empty()) return true;
+    // On failure nothing moves: the header still describes the file, the samples stay waiting.
+    const uint32_t head = this->head_, count = this->count_;
     bool ok = true;
     for (const Sample& s : this->pending_) {
         uint8_t q[12];
@@ -264,8 +181,13 @@ bool FlashHistory::flush() {
         this->head_ = (uint32_t)((this->head_ + 1) % this->capacity_);
         if (this->count_ < this->capacity_) this->count_++;
     }
-    ok &= this->write_header_();
-    if (ok) this->pending_.clear();
+    ok = ok && this->write_header_();
+    if (ok) {
+        this->pending_.clear();
+    } else {
+        this->head_ = head;
+        this->count_ = count;
+    }
     return ok;
 }
 
@@ -325,28 +247,6 @@ void FlashHistory::drop_room(uint8_t room) {
         if (s.room != ROOM_DELETED) keep.push_back(s);
     }
     this->pending_.swap(keep);
-}
-
-bool History::load(const uint8_t* data, size_t len) {
-    if (len < 6 || data[0] != 'T' || data[1] != 'H' || data[2] != 1) return false;
-    size_t n = data[4] | data[5] << 8;
-    if (len != 6 + n * 12) return false;
-    this->head_ = 0;
-    this->count_ = 0;
-    // Keep the newest if the ring got smaller.
-    size_t skip = n > this->buf_.size() ? n - this->buf_.size() : 0;
-    for (size_t k = skip; k < n; k++) {
-        const uint8_t* b = data + 6 + k * 12;
-        Sample s;
-        s.minute = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
-        s.room = b[4];
-        s.mode = b[5];
-        s.power = b[6];
-        s.temp = (int16_t)(b[8] | b[9] << 8);
-        s.set = (int16_t)(b[10] | b[11] << 8);
-        this->add(s);
-    }
-    return true;
 }
 
 RoomAlert room_alert(bool configured, bool heard, uint32_t age_ms, bool has_temp, float temp_c, float cold_c,

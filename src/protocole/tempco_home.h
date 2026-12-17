@@ -56,7 +56,6 @@ class FrameRing {
 // Rooms and names, saved on the module (fixed-size, for the preferences).
 
 static const size_t MAX_ROOMS = 12;
-static const size_t MAX_NAMES = 24;
 static const size_t NAME_LEN = 24;
 
 struct RoomCfg {
@@ -129,24 +128,11 @@ struct RoomsStore {
     RoomCfg rooms[MAX_ROOMS]{};
 };
 
-struct NameEntry {
-    uint32_t id{0};
-    char name[NAME_LEN]{};
-};
-
-struct NamesStore {
-    uint8_t n{0};
-    NameEntry e[MAX_NAMES]{};
-};
-
 // Copies at most NAME_LEN-1 bytes, never cutting a UTF-8 character.
 void copy_name(char* dst, const std::string& src);
 // index < 0: add. Returns false when full or index out of range.
 bool set_room(RoomsStore& s, int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
 bool remove_room(RoomsStore& s, size_t index);
-// Empty name: removes the entry. Returns false when full.
-bool set_name(NamesStore& s, uint32_t id, const std::string& name);
-std::string get_name(const NamesStore& s, uint32_t id);
 
 // ---------------------------------------------------------------------------
 // History: one sample per room every few minutes, in a shared ring.
@@ -163,31 +149,6 @@ struct Sample {
     uint8_t power{0xff};    // % of heating, 0xff unknown
     int16_t temp{NO_TEMP};  // 0.1 C
     int16_t set{NO_TEMP};   // 0.1 C
-};
-
-class History {
-  public:
-    explicit History(size_t capacity) : buf_(capacity) {}
-    void add(const Sample& s);
-    // Samples of `room` (all rooms if < 0) with minute >= from, oldest first.
-    std::vector<Sample> query(int room, uint32_t from_minute) const;
-    size_t size() const { return this->count_; }
-    size_t capacity() const { return this->buf_.size(); }
-    // Forgets a room's samples (room removed) and shifts the higher indexes down
-    // (not the special series from 0xf0 up, such as the outdoor temperature).
-    void drop_room(uint8_t room);
-    // For saving in flash: the samples oldest first, 12 bytes each, after a
-    // 6-byte header (magic "TH", version, count). load() returns false and keeps
-    // nothing on a bad blob.
-    std::vector<uint8_t> serialize() const;
-    // Same bytes, written in small pieces (no copy of the whole history in memory).
-    void serialize_to(const std::function<void(const uint8_t*, size_t)>& out) const;
-    bool load(const uint8_t* data, size_t len);
-
-  protected:
-    std::vector<Sample> buf_;
-    size_t head_{0};
-    size_t count_{0};
 };
 
 // History kept in a file (flash) instead of memory: a ring of 12-byte samples
@@ -266,6 +227,8 @@ class FlashHistory {
     void drop_room(uint8_t room);
     // Size of the file for `capacity` samples.
     static size_t file_size(size_t capacity) { return 16 + capacity * 12; }
+    // Samples kept in memory at most, also while writing fails.
+    static const size_t MAX_PENDING = 64;
 
   protected:
     void each_(const std::function<void(Sample&, bool& changed)>& f, bool write_back) const;

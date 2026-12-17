@@ -136,15 +136,6 @@ void Radio::reglerFrequence(float hz) {
     ecouter();
 }
 
-void Radio::reglerModulation(float debitBd, float ecartHz) {
-    if (!ok_) return;
-    Verrou v;
-    g_puce.setBitRate(debitBd / 1000.0f);
-    g_puce.setFrequencyDeviation(ecartHz / 1000.0f);
-    g_puce.setRxBandwidth(203.0f);
-    ecouter();
-}
-
 void Radio::filtreCrc(bool actif) {
     if (!ok_) return;
     Verrou v;

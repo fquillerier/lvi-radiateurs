@@ -153,11 +153,7 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
         j.f(",\"silent\":%s,\"cold\":%s,\"lost\":%s}", al.silent ? "true" : "false", al.cold ? "true" : "false",
             al.lost ? "true" : "false");
     }
-    j += "],\"names\":{";
-    for (size_t i = 0; complet && i < this->names_.n; i++)
-        j += (i ? "," : "") + json_str(id_text(this->names_.e[i].id)) + ":" +
-             json_str(std::string(this->names_.e[i].name, strnlen(this->names_.e[i].name, NAME_LEN)));
-    j += "}}";
+    j += "]}";
 }
 
 void Radiateurs::json_frames(socle::Web::Flux& j, uint32_t after) {

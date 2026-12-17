@@ -22,7 +22,10 @@ static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Je suis absen
 
 static std::string q(const std::string& s) { return json_str(s); }
 
-void Radiateurs::ha_decouverte_() {
+// Découverte par étapes (2.0.1) : une pièce par appel (au plus 11 messages), puis la maison et le module. Avant,
+// les 136 messages des 12 emplacements partaient d'un coup à chaque connexion : la file MQTT (64) débordait
+// (messages perdus sans le dire) et prenait 30 à 40 Ko de mémoire en petits morceaux.
+void Radiateurs::ha_decouverte_(size_t etape) {
     socle::Mqtt& m = socle::mqtt();
     std::string dev = m.jsonAppareil("Radiateurs LVI (ESP32 + CC1101)");
     std::string dispo = ",\"avty_t\":" + q(m.sujetDisponibilite());
@@ -45,7 +48,8 @@ void Radiateurs::ha_decouverte_() {
         {"binary_sensor", "lost", "liaison perdue", ",\"dev_cla\":\"problem\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
     };
     const char* nom = socle::noyau().identite().nom;
-    for (size_t i = 0; i < MAX_ROOMS; i++) {
+    if (etape < MAX_ROOMS) {
+        size_t i = etape;
         std::string pi = "p" + std::to_string(i) + "_", base = m.sujet(("piece/" + std::to_string(i)).c_str());
         bool existe = i < this->rooms_.n;
         std::string room = existe
@@ -66,7 +70,7 @@ void Radiateurs::ha_decouverte_() {
         if (!existe) {
             m.decouverte("climate", pi + "thermostat", "");
             m.decouverte("button", pi + "boost", "");
-            continue;
+            return;
         }
         // Thermostat : chauffe / arrêt, préréglages Confort, Éco, Hors gel, Boost ; la consigne est celle du mode.
         std::string pr = "[";
@@ -86,6 +90,7 @@ void Radiateurs::ha_decouverte_() {
                          "\"temp_step\":0.5,\"precision\":0.1,\"temperature_unit\":\"C\"" +
                          dispo + ",\"dev\":" + dev + "}");
         m.decouverte("button", pi + "boost", "");  // boost retiré (inutile sur un bain d'huile)
+        return;
     }
     // Toute la maison : Je suis là / Je suis absent (Manuel : aucun programme).
     m.decouverte("select", "maison",
@@ -140,8 +145,7 @@ void Radiateurs::ha_tick_() {
     uint32_t now = millis();
     if (this->ha_relire_) {
         this->ha_relire_ = false;
-        std::lock_guard<std::recursive_mutex> lock(this->mu_);
-        this->ha_decouverte_();
+        this->ha_etape_ = 0;
         static bool abonne = false;
         if (!abonne) {
             abonne = true;
@@ -161,12 +165,23 @@ void Radiateurs::ha_tick_() {
                     }
                 this->counts_dirty_ = true;
             });
-            m.abonner(m.sujet("maj/installer"), [](const std::string&, const std::string&) {
-                std::string d = socle::jsonLireTexte(socle::maj().jsonEtat(), nullptr, "derniere");
-                if (!d.empty()) socle::maj().installer("", "", d.c_str(), false, "Home Assistant");
-            });
+            // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
+            // version publiée et installation si elle est plus récente.
+            m.abonner(m.sujet("maj/installer"),
+                      [](const std::string&, const std::string&) { socle::maj().installerDerniere("Home Assistant"); });
         }
-        this->ha_etats_ms_ = 0;
+    }
+    // Découverte : une étape par passage (toutes les 250 ms), pour que la file MQTT se vide entre deux.
+    if (this->ha_etape_ <= MAX_ROOMS) {
+        {
+            std::lock_guard<std::recursive_mutex> lock(this->mu_);
+            this->ha_decouverte_(this->ha_etape_);
+        }
+        if (++this->ha_etape_ > MAX_ROOMS) {
+            this->ha_etape_ = HA_ETAPE_FINIE;
+            this->ha_etats_ms_ = 0;  // états envoyés juste après la découverte
+        }
+        return;
     }
     // États : toutes les minutes, et 2 s après une nouvelle (rapport reçu, ordre envoyé).
     bool vite = this->counts_dirty_ && now - this->ha_etats_ms_ >= 2000;
