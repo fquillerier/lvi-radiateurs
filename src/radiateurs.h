@@ -24,12 +24,8 @@
 
 namespace lvi {
 
-struct Preset {
-    const char* name;
-    float freq_hz;
-    float symbol_rate;
-    float deviation_hz;
-};
+// Réglage radio des radiateurs (docs/PROTOCOL.md).
+static constexpr float RADIO_FREQ_HZ = 868.35e6f, RADIO_DEBIT_BD = 38383.0f, RADIO_ECART_HZ = 19.04e3f;
 
 // Réglage enregistré (bloc d'octets) dans les réglages de l'appareil, comme les préférences d'ESPHome.
 // Enregistré avec un numéro de format en dernier octet : si la structure change, l'ancien réglage n'est pas lu
@@ -59,8 +55,6 @@ class Radiateurs {
     void demarrer();
     void boucle();
 
-    static const std::vector<Preset>& presets();
-    void apply_preset(size_t index);
     void set_crc_filter(bool on);
     void on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi);
     void start_poll();
@@ -143,7 +137,6 @@ class Radiateurs {
 
     bool crc_{true};
     Registry registry_;
-    size_t preset_{0};
     bool counts_dirty_{false};
     uint32_t last_publish_ms_{0};
 
@@ -154,7 +147,6 @@ class Radiateurs {
     uint32_t test_last_send_ms_{0};
     uint8_t test_sends_{0};
     std::vector<uint8_t> test_frame_;
-    std::vector<uint8_t> last_report_;
     // File d'ordres radio de taille fixe (16 ordres de 64 octets au plus, réservés une fois) : pas de mémoire prise
     // et rendue à chaque ordre.
     struct QueuedCmd {
@@ -211,10 +203,8 @@ class Radiateurs {
     // dans la partition de 128 Ko : 1.9.2 à 2.0.0). Seuls les relevés pas encore écrits restent en mémoire.
     FlashHistory history_{500};
     RoomsStore rooms_;
-    NamesStore names_;
     Settings settings_;
     Pref rooms_pref_{"pieces"};
-    Pref names_pref_{"noms"};
     Pref settings_pref_{"reglages"};
     Pref ecoute_pref_{"ecoute"};
     bool ecoute_{true};

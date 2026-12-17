@@ -9,8 +9,8 @@
 
 // Une seule version (1.4.4) : le « mode économe » du module remplace l'ancienne version légère.
 
-static const socle::Identite ID = {"lvi", "Chauffage maison", LVI_VERSION, "fquillerier/lvi-radiateurs", "LVI-Setup",
-                                   false, LVI_CLE_PUBLIQUE};
+static const socle::Identite ID = {"lvi",       "Chauffage maison", LVI_VERSION, "fquillerier/lvi-radiateurs",
+                                   "LVI-Setup", LVI_CLE_PUBLIQUE};
 
 void setup() {
     socle::demarrer(ID, "1.0.0", WEBUI_GZ, sizeof(WEBUI_GZ));

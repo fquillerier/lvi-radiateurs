@@ -56,8 +56,6 @@ void Radiateurs::annuler_(const char* nom) {
     this->minuteries_.erase(it);
 }
 
-static const char* const FICHIER_HISTORIQUE = "/historique.bin";
-
 void Radiateurs::demarrer() {
     if (!this->temps_pref_.load(&this->temps_)) temps_default(this->temps_);
     memset(this->last_order_, 0xff, sizeof(this->last_order_));
@@ -65,7 +63,6 @@ void Radiateurs::demarrer() {
     if (!this->opts_pref_.load(&this->opts_)) this->opts_ = RoomOptsStore{};
     if (!this->keepalive_pref_.load(&this->keepalive_min_) || this->keepalive_min_ > 60) this->keepalive_min_ = 20;
     if (!this->rooms_pref_.load(&this->rooms_) || this->rooms_.n > MAX_ROOMS) this->rooms_ = RoomsStore{};
-    if (!this->names_pref_.load(&this->names_) || this->names_.n > MAX_NAMES) this->names_ = NamesStore{};
     if (!this->settings_pref_.load(&this->settings_) || this->settings_.interval_min < 1 ||
         this->settings_.interval_min > 30)
         this->settings_ = Settings{};
@@ -102,8 +99,7 @@ void Radiateurs::demarrer() {
     // L'historique déjà enregistré reste consultable, même en mode économe (il est en mémoire flash).
     this->load_history_();
 
-    const Preset& p = presets()[0];
-    if (radio().demarrer(p.freq_hz + this->settings_.corr_hz, p.symbol_rate, p.deviation_hz, 203e3f))
+    if (radio().demarrer(RADIO_FREQ_HZ + this->settings_.corr_hz, RADIO_DEBIT_BD, RADIO_ECART_HZ, 203e3f))
         socle::noyau().journal('S', "Radio CC1101 prête, module %s, correction %.1f kHz",
                                id_text(this->remote_id()).c_str(), this->settings_.corr_hz / 1000);
     else
@@ -219,18 +215,6 @@ void Radiateurs::load_history_() {
         socle::noyau().journal('S', "Historique de %u relevés : %u relevés repris", (unsigned)this->history_.capacity(),
                                (unsigned)nAnciens);
     }
-    // Ancien format (versions 1.0.x, tout en mémoire) : repris une fois, par morceaux.
-    File old = LittleFS.open(FICHIER_HISTORIQUE, "r");
-    if (old) {
-        uint8_t h[6];
-        if (old.read(h, 6) == 6 && h[0] == 'T' && h[1] == 'H' && h[2] == 1) {
-            uint8_t q[12];
-            while (old.read(q, 12) == 12) this->history_.add(unpack_sample(q));
-            this->history_.flush();
-        }
-        old.close();
-        LittleFS.remove(FICHIER_HISTORIQUE);
-    }
     JOURNAL_R(TAG, "Historique : %u relevés en flash", (unsigned)this->history_.size());
 }
 
@@ -319,28 +303,6 @@ double Radiateurs::energie_kwh(size_t room) const { return room < 12 ? this->ene
 // ---------------------------------------------------------------------------
 // Radio settings
 
-const std::vector<Preset>& Radiateurs::presets() {
-    // The first one is the radiators' (docs/PROTOCOL.md) and the one in the YAML.
-    static const std::vector<Preset> P = {
-        {"868,35 MHz, 38,4 kBd", 868.35e6f, 38383.0f, 19.04e3f},
-        {"868,30 MHz, 38,4 kBd", 868.30e6f, 38383.0f, 19.04e3f},
-        {"868,35 MHz, 19,2 kBd", 868.35e6f, 19200.0f, 19.04e3f},
-        {"868,30 MHz, 9,6 kBd", 868.30e6f, 9600.0f, 19.04e3f},
-        {"868,30 MHz, 4,8 kBd", 868.30e6f, 4800.0f, 19.04e3f},
-    };
-    return P;
-}
-
-void Radiateurs::apply_preset(size_t index) {
-    if (index >= presets().size()) return;
-    const Preset& p = presets()[index];
-    this->preset_ = index;
-    radio().reglerModulation(p.symbol_rate, p.deviation_hz);
-    radio().reglerFrequence(p.freq_hz + this->settings_.corr_hz);
-    ESP_LOGI(TAG, "réglage radio : %s (correction %.1f kHz)", p.name, this->settings_.corr_hz / 1000);
-    this->set_result_(std::string("réglage radio : ") + p.name + ". Appuyez sur la télécommande.");
-}
-
 void Radiateurs::set_crc_filter(bool on) {
     this->crc_ = on;
     radio().filtreCrc(on);
@@ -386,7 +348,6 @@ void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset
     // Frequency correction from every good E3 frame (offset = signal - tuned).
     this->calibrate_(freq_offset, this->pair_ != PAIR_NONE);
     uint8_t cmd = p[10];
-    if (cmd == 0x8d) this->last_report_ = p;
     const uint32_t d0_id = 0xd0000000 | (this->ctrl_id_ & 0x00ffffff);
     bool to_us = to == d0_id;
     if (this->pair_ == PAIR_JOINED && this->pair_as_ == d0_id && from == this->pair_rx_ && to == d0_id) {
@@ -764,8 +725,6 @@ void Radiateurs::set_result_(const std::string& msg) {
 void Radiateurs::set_crc(bool on) { this->set_crc_filter(on); }
 
 std::string Radiateurs::device_name_(uint32_t id) const {
-    std::string n = get_name(this->names_, id);
-    if (!n.empty()) return n;
     for (size_t i = 0; i < this->rooms_.n; i++) {
         const RoomCfg& r = this->rooms_.rooms[i];
         std::string rn(r.name, strnlen(r.name, NAME_LEN));
@@ -941,7 +900,7 @@ void Radiateurs::finish_pairing_(bool confirmed) {
     this->pair_ = PAIR_NONE;
     this->paired_rx_ = this->pair_rx_;
     std::string who = id_text(this->pair_rx_);
-    std::string name = get_name(this->names_, this->pair_rx_);
+    std::string name = this->device_name_(this->pair_rx_);
     if (!name.empty()) who = name + " (" + who + ")";
     if (confirmed)
         this->set_result_("Appairage réussi : " + who + " a confirmé. Le module est maintenant sa télécommande (" +
@@ -1008,10 +967,7 @@ void Radiateurs::calibrate_(float foff_hz, bool quick) {
     this->retune_();
 }
 
-void Radiateurs::retune_() {
-    const Preset& p = presets()[this->preset_];
-    radio().reglerFrequence(p.freq_hz + this->settings_.corr_hz);
-}
+void Radiateurs::retune_() { radio().reglerFrequence(RADIO_FREQ_HZ + this->settings_.corr_hz); }
 
 // ---------------------------------------------------------------------------
 // Clock, history in flash, alerts, security, Home Assistant (MQTT)
