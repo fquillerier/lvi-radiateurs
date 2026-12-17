@@ -1,6 +1,7 @@
 # Versions
 
-## 2.1.1 — plus de mode « Optimisé pour Home Assistant »
+## 2.2.0 — visionneuse du journal et de l'Espion, plus de mode « Optimisé pour Home Assistant »
+- **Visionneuse commune** (socle 0.22.0) : le module garde ses petits tampons tournants (journal 120 lignes, Espion 50 trames) ; la page ne demande que les nouvelles lignes et les garde sans limite tant qu'elle reste ouverte. Les lignes déjà écrasées par le module (téléphone en veille) et les redémarrages sont signalés. Journal : 10 lignes dans État du module, tout dans Plus › Journal (pause, effacer, filtre alertes ou erreurs, copier, exporter). Moins de trafic : avant, les 120 lignes étaient relues toutes les 10 s.
 - **Mode retiré** (socle 0.22.0) : il ne coupait plus que l'historique et l'Espion (environ 4 Ko et une écriture de 9 Ko toutes les 30 min). L'historique est toujours enregistré ; l'Espion garde son propre interrupteur (Plus › Espion). Si le mode était actif, l'Espion reste coupé jusqu'à ce qu'on le rallume.
 
 ## 2.1.0 — météo dans le navigateur, historique des radiateurs sur 24 h
