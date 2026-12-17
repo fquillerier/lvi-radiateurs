@@ -87,7 +87,7 @@ void Radiateurs::demarrer() {
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
     if (socle::noyau().econome()) this->ecoute_ = false;
-    this->ring_.set_capacity(this->ecoute_ ? 150 : 0);
+    this->ring_.set_capacity(this->ecoute_ ? 50 : 0);  // espion : 50 messages au plus (~4 Ko), tournant
     // Mode économe (Plus › Module) : ni écoute radio ni nouveaux relevés d'historique (Home Assistant les garde).
     socle::noyau().quandEconome([this](bool on) {
         if (on) this->set_listening(false);
@@ -791,7 +791,7 @@ void Radiateurs::set_listening(bool on) {
     this->ecoute_ = on;
     uint8_t v = on ? 1 : 0;
     this->ecoute_pref_.save(&v);
-    this->ring_.set_capacity(on ? 150 : 0);
+    this->ring_.set_capacity(on ? 50 : 0);
 }
 
 void Radiateurs::set_sample_interval(uint16_t minutes) {

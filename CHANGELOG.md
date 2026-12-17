@@ -1,5 +1,12 @@
 # Versions
 
+## 1.9.0
+- **Mémoire** : l'indicateur (Plus › État du module) suit le minimum atteint depuis le démarrage (bonne au-dessus de 30 Ko, juste de 15 à 30, basse en dessous), et non plus le plus grand bloc libre, qui ne compte plus que pour une mise à jour.
+- **Optimisé pour Home Assistant** remplace le mode économe (même réglage conservé) : proposé seulement si Home Assistant est configuré, avec un conseil quand il est connecté et que le mode est éteint ; coupe l'historique, l'espion et la météo régulière du module.
+- **Journal et espion dans État du module** : les 5 dernières lignes de chacun, « Tout voir » pour le reste. Le journal complet garde Copier, Exporter et les notes ; l'espion complet ses filtres, la pause et l'export.
+- **Espion limité à 50 messages dans le module** (~4 Ko, tournant, au lieu de 150 / 12 Ko) ; la page garde tout ce qu'elle reçoit tant qu'elle est ouverte, sans charger le module.
+- **Menu Dépannage et son code supprimés** (déjà protégé par le mot de passe depuis 1.4.0).
+
 ## 1.8.0 — stabilisation
 Sur le modèle du spa, qui n'a jamais planté : presque plus de connexion chiffrée en marche, et plus de grosses réservations de mémoire prises puis rendues en continu.
 - **Météo en HTTP simple** (Open-Meteo accepte les deux ; la météo n'a rien de confidentiel) : quelques Ko au lieu d'une connexion chiffrée de ~45 Ko toutes les 30 min.
