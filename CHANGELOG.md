@@ -1,5 +1,8 @@
 # Versions
 
+## 2.0.2 — page sur l'écran d'accueil de l'iPhone
+- **La page s'ouvre depuis l'écran d'accueil** (socle 0.20.1) : manifeste, icône et balises Apple, comme le spa. Avant, iOS demandait plusieurs icônes au lancement et le module lui renvoyait chaque fois la page entière (50 Ko) : « Safari ne peut pas ouvrir la page ». Un fichier inconnu reçoit désormais un 404 immédiat. Après la mise à jour, supprimer l'icône de l'écran d'accueil et l'ajouter de nouveau.
+
 ## 2.0.1 — historique de nouveau enregistré, démarrage sans chien de garde
 - **Historique ramené à 500 relevés (6 Ko)**, soit environ 14 h avec 5 radiateurs et l'extérieur : assez pour comprendre un problème récent, l'historique long revient à Home Assistant. La page propose 3 h, 6 h et 12 h. À 6000 relevés (72 Ko, depuis la 1.9.2), le fichier ne pouvait plus être réécrit dans la partition de 128 Ko (LittleFS recopie le fichier à chaque écriture et il faut autant de place libre) : « Historique non enregistré » toutes les 30 min depuis le 17/12 à 20:50. Les 500 relevés les plus récents de l'ancien fichier sont repris s'ils sont lisibles.
 - **Historique : plus de fuite de mémoire quand l'écriture échoue.** Les relevés en attente n'étaient pas effacés et s'accumulaient (jusqu'à 6000, environ 72 Ko, depuis le 17/12 à 20:50), et la position d'écriture avançait quand même (doublons dans le fichier). Désormais rien n'avance si l'écriture échoue, et au plus 64 relevés (moins de 1 Ko) attendent en mémoire.
