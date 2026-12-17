@@ -1,5 +1,9 @@
 # Versions
 
+## 1.7.1
+- **Journal** : envoyé par morceaux. Construit d'un seul bloc (~35 Ko), il ne s'affichait pas quand la mémoire était morcelée, et pouvait faire planter le module (redémarrage du 17/12 vers 7 h 30).
+- **Réserve mémoire perdue** : signalée dans le journal ; si plus aucun bloc ne suffit pour la météo et les mises à jour pendant 30 min, redémarrage d'entretien à toute heure (la météo s'est arrêtée le 17/12 de 5 h à 7 h 30 faute de mémoire).
+
 ## 1.7.0
 - **Menu Plus réorganisé** en trois groupes : *Ma maison* (Maison, Radiateurs, Surveillance), *Application* (Affichage de l'accueil, Apparence et météo), *Module* (État, Mise à jour, Wi-Fi, Home Assistant, Sécurité, Dépannage).
 - **Maison** (nouveau) : heures de « Je suis là » semaine et week-end, températures par défaut, avance de « J'arrive le… » et prix du kWh (avant dans Application).
