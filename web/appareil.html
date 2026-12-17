@@ -239,7 +239,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <div class="chips" id="hchips"></div>
     <div class="card chart">
       <div class="lbl"><div id="htitle">Toutes les pièces</div>
-        <div class="seg seg3" id="hper"><button data-h="3">3 h</button><button data-h="6">6 h</button><button data-h="12" class="sel">12 h</button></div></div>
+        <div class="seg seg3" id="hper"><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24" class="sel">24 h</button></div></div>
       <div id="hchart"></div>
       <div class="legend" id="hleg"></div>
     </div>
@@ -403,7 +403,7 @@ const COLORS=["#0f6b5f","#c2561f","#2563c9","#7a4cc2","#d4a017","#c2362c","#1f8a
 const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Éco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Éco","eco"],16:["Manuel","comfort"]};
 const modeOf=m=>m==null?null:(MODE[m]||["Mode "+m,""]);
 const CMD={"19":"demande de rapport","df":"rapport d'état","45":"consigne envoyée","01":"accusé","00":"appairage"};
-const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],seq:0,paused:false,filter:"all",dev:null,raw:false,prev:{},view:"home",hist:null,hroom:"all",hh:12,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
+const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],seq:0,paused:false,filter:"all",dev:null,raw:false,prev:{},view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
 // module millis -> local time
 function at(ms){return Date.now()-((S.st?S.st.now:0)+(Date.now()-S.clock)-ms)}
 function tstr(t,withMs){const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())+(withMs?":"+pad(d.getSeconds())+"."+pad(d.getMilliseconds(),3):"")}
@@ -576,7 +576,7 @@ function renderRoom(){
       '<div class="ebars">'+j.map((v,k)=>'<i class="'+(k===j.length-1?"auj":"")+'" style="height:'+Math.round(v/mx*100)+'%" title="'+f1(v)+' kWh"></i>').join("")+'</div><div class="small" style="margin-top:4px">30 derniers jours · estimation d\'après le temps de chauffe et la puissance du radiateur</div></section>'}
   const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
   $("room-body").innerHTML=warn+fm+hero+ctl+en+
-    '<section class="card"><div class="label">Dernières 12 h</div>'+(hs&&hs.s.length>1?chart([{r,i:sheetRoom,h:hs}],{h:90,axes:false,heat:true,hours:12}):'<p class="small" style="margin:0">Pas encore de relevé pour cette pièce.</p>')+"</section>"+
+    '<section class="card"><div class="label">Dernières 24 h</div>'+(hs&&hs.s.length>1?chart([{r,i:sheetRoom,h:hs}],{h:90,axes:false,heat:true,hours:24}):'<p class="small" style="margin:0">Pas encore de relevé pour cette pièce.</p>')+"</section>"+
     '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a>'+(r.rx?'<a id="shq"><span class="lt">Interroger le radiateur</span><span class="chev">›</span></a>':'')+'</div>'+
     (S.pollRoom===sheetRoom?'<section class="card"><div class="label">Interrogation</div><p class="small" style="margin:0">'+esc(S.st.testing?"Interrogation en cours…":(S.st.result||"").replace(/^Interrogation réussie/,"Réponse reçue"))+'</p></section>':'');
   if($("rpoll"))$("rpoll").onclick=()=>{S.pollRoom=sheetRoom;act("interroger_piece="+sheetRoom,"Interrogation envoyée")};
@@ -614,7 +614,6 @@ function chart(series,o){
   const nowMin=S.hist?S.hist.now_min:0,x0=nowMin-hours*60;
   let lo=99,hi=-99;
   series.forEach(se=>se.h.s.forEach(p=>{if(p[1]!=null){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}if(series.length===1&&p[2]!=null&&p[2]>4){lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])}}));
-  (o.ext||[]).forEach(p=>{if(p[0]>=nowMin-hours*60){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])}});
   if(lo>hi){lo=15;hi=22}lo=Math.floor(lo-0.5);hi=Math.ceil(hi+0.5);
   const x=m=>L+(W-L-4)*Math.max(0,(m-x0))/(hours*60),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
   let g='<svg viewBox="0 0 '+W+" "+H+'">';
@@ -629,8 +628,6 @@ function chart(series,o){
     if(sp)g+='<path d="'+sp+'" fill="none" stroke="var(--muted)" stroke-width="1.3" stroke-dasharray="4 3"/>';}
   series.forEach(se=>{let p="";se.h.s.forEach(q=>{if(q[1]==null){return}p+=(p?"L":"M")+x(q[0]).toFixed(1)+" "+y(q[1]).toFixed(1)});
     if(p)g+='<path d="'+p+'" fill="none" stroke="'+(one?"var(--accent)":COLORS[se.i%COLORS.length])+'" stroke-width="2.2" stroke-linejoin="round"/>'});
-  if(o.ext&&o.ext.length){let p="";o.ext.forEach(q=>{if(q[0]<x0)return;p+=(p?"L":"M")+x(q[0]).toFixed(1)+" "+y(q[1]).toFixed(1)});
-    if(p)g+='<path d="'+p+'" fill="none" stroke="var(--ext,#7a8fa6)" stroke-width="1.6" stroke-dasharray="1 3" stroke-linecap="round"/>'}
   if(one&&!series[0].h.s.some(q=>q[1]!=null))g+='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="13" fill="var(--muted)">Ce radiateur ne remonte pas sa température</text>';
   return g+"</svg>";
 }
@@ -646,8 +643,8 @@ function renderHist(){
   if(S.hroom==="all"){
     $("htitle").textContent="Toutes les pièces";
     const any=ser.some(se=>se.h.s.length);
-    $("hchart").innerHTML=any?chart(ser,{h:200,ext:H.ext}):'<div class="empty">Pas encore de relevé : le premier arrive '+st.interval+' min après le démarrage.</div>';
-    $("hleg").innerHTML=ser.filter(se=>se.h.s.some(q=>q[1]!=null)).map(se=>'<span><i style="background:'+COLORS[se.i%COLORS.length]+'"></i>'+esc(se.r.name)+"</span>").join("")+(H.ext&&H.ext.length?'<span><i style="background:var(--ext,#7a8fa6)"></i>extérieur</span>':"");
+    $("hchart").innerHTML=any?chart(ser,{h:200}):'<div class="empty">Pas encore de relevé : le premier arrive '+st.interval+' min après le démarrage.</div>';
+    $("hleg").innerHTML=ser.filter(se=>se.h.s.some(q=>q[1]!=null)).map(se=>'<span><i style="background:'+COLORS[se.i%COLORS.length]+'"></i>'+esc(se.r.name)+"</span>").join("");
     const kwh=ser.reduce((a,se)=>a+se.h.stats.kwh,0),hrs=ser.reduce((a,se)=>a+se.h.stats.hours,0);
     $("htiles").innerHTML='<div class="tile"><small>Énergie estimée</small><b>'+f1(kwh)+' kWh</b><span>sur '+S.hh+" h"+'</span></div><div class="tile"><small>Temps de chauffe</small><b>'+f1(hrs)+' h</b><span>cumulé, à pleine puissance</span></div>';
     $("hlist").style.display="";
@@ -656,8 +653,8 @@ function renderHist(){
   }else{
     const se=ser.find(x=>x.i===S.hroom);if(!se)return;const s=se.h.stats,r=se.r;
     $("htitle").textContent=r.name;
-    $("hchart").innerHTML=se.h.s.length?chart([se],{h:200,ext:H.ext}):'<div class="empty">Pas encore de relevé pour cette pièce.</div>';
-    $("hleg").innerHTML='<span><i style="background:var(--accent)"></i>température</span><span><i style="background:var(--muted)"></i>consigne (pointillés)</span><span><i style="background:var(--warm)"></i>chauffe</span>'+(H.ext&&H.ext.length?'<span><i style="background:var(--ext,#7a8fa6)"></i>extérieur (pointillés)</span>':"");
+    $("hchart").innerHTML=se.h.s.length?chart([se],{h:200}):'<div class="empty">Pas encore de relevé pour cette pièce.</div>';
+    $("hleg").innerHTML='<span><i style="background:var(--accent)"></i>température</span><span><i style="background:var(--muted)"></i>consigne (pointillés)</span><span><i style="background:var(--warm)"></i>chauffe</span>';
     $("htiles").innerHTML=s.max!=null||s.hours>0?'<div class="tile"><small>Mini</small><b style="color:var(--lo)">'+f1(s.min)+'°</b></div><div class="tile"><small>Maxi</small><b style="color:var(--hi)">'+f1(s.max)+'°</b></div><div class="tile"><small>Chauffe</small><b>'+f1(s.hours)+' h</b><span>'+s.share+' % du temps</span></div><div class="tile"><small>Énergie estimée</small><b>'+f1(s.kwh)+' kWh</b><span>'+(r.watts?"radiateur de "+r.watts+" W":"puissance à saisir")+"</span></div>"
       :'<div class="tile" style="grid-column:1/-1"><small>Pas de données</small><span style="display:block;margin-top:4px">Le récepteur de ce radiateur n\'a pas encore renvoyé de température ou de chauffe.</span></div>';
     $("hlist").style.display="none";
@@ -812,18 +809,17 @@ function demo(path){
   if(path.startsWith("/api/trames")){const s=+path.split("=")[1];
     return Promise.resolve({now:dms(),last:D.seq,lost:false,frames:D.frames.filter(f=>f.n>s)})}
   if(path.startsWith("/api/historique")){const h=+new URLSearchParams(path.split("?")[1]).get("heures")||24,now=Math.floor(dms()/60000);
-    const ext=[];for(let m=Math.max(0,now-h*60);m<=now;m+=10)ext.push([m,+(8+3*Math.sin(m/230)).toFixed(1)]);
-    return Promise.resolve({time_ok:true,now_min:now,interval:D.interval,ext,rooms:D.rooms.map((r,i)=>{const s=[];if(i<2)for(let m=Math.max(0,now-h*60);m<=now;m+=10){const hr=((m/60)+16)%24,sp=i===1&&hr>21?7:(hr<6.5||hr>22.5)?17:(i?19:21);const t=sp-0.6+Math.sin(m/90+i)*0.7;s.push([m,+t.toFixed(1),sp,t<sp?(t<sp-0.4?100:60):0,0])}
+    return Promise.resolve({time_ok:true,now_min:now,interval:D.interval,rooms:D.rooms.map((r,i)=>{const s=[];if(i<2)for(let m=Math.max(0,now-h*60);m<=now;m+=10){const hr=((m/60)+16)%24,sp=i===1&&hr>21?7:(hr<6.5||hr>22.5)?17:(i?19:21);const t=sp-0.6+Math.sin(m/90+i)*0.7;s.push([m,+t.toFixed(1),sp,t<sp?(t<sp-0.4?100:60):0,0])}
       const ts=s.map(p=>p[1]),hrs=s.reduce((a,p)=>a+p[3]/100,0)/6;return{i,stats:{min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,hours:+hrs.toFixed(1),share:s.length?Math.round(s.filter(p=>p[3]>0).length/s.length*100):0,kwh:+(hrs*r.watts/1000).toFixed(1)},s}})})}
   const ms=dms(),dev=(id,to,c,r,cmds,room,set,mode,power,ago)=>({id,to,name:(D.rooms.find(x=>x.rx===id)?"Radiateur "+D.rooms.find(x=>x.rx===id).name:""),count:c,rssi:r,foff:12.1,cmds,room,set,mode,power,ms:ms-ago*1000});
   const devices=[dev("D0E06571","D03A8B6C",14,-56,["df","01"],20.8,21,8,100,40),dev("D03A8B6C","D0E06571",3,-62,["45"],20.4,21,8,0,300),dev("F12207B4","D03A9C21",9,-79,["df","01"],15.2,7,2,0,95),dev("D03A9C21","F12207B4",2,-74,["45"],19.1,17,3,0,1200)];
   const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},regle:0,fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
-  return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:50,last:D.seq,hist_used:420,hist_capacity:500,
+  return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:50,last:D.seq,hist_used:420,hist_capacity:750,
     devices,rooms:D.rooms.map(room),module:{name:"lvi",uptime:108000,heap:118000,wifi:{ssid:"Maison",rssi:-58,ip:"192.168.1.43"},mac:"A0:B7:65:12:34:56",ha:false,maj:{etat:2,actuelle:"0.6.2",derniere:"0.7.0",resume:"Pilotage depuis l'Accueil",lien:"",progression:0,depot:"fquillerier/esphome-clevertouch-radio",choix:true,erreur:""}}})}
 function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480,fin:1320,dc:19,de:17,dh:5};
   $("relv").textContent=st.interval+" min";if(document.activeElement!==$("rel"))$("rel").value=st.interval;
-  const rooms=st.rooms,days=rooms.length?st.hist_capacity/(rooms.length+1)*st.interval/1440:0;
-  $("relnote").textContent=rooms.length?"Le module garde environ "+(days>=2?Math.round(days)+" jours":Math.round(days*24)+" heures")+" d'historique ("+plural(rooms.length,"pièce")+" et l'extérieur).":"";
+  const rooms=st.rooms,days=rooms.length?st.hist_capacity/rooms.length*st.interval/1440:0;
+  $("relnote").textContent=rooms.length?"Le module garde environ "+(days>=2?Math.round(days)+" jours":Math.round(days*24)+" heures")+" d'historique ("+plural(rooms.length,"pièce")+").":"";
   const fm=document.activeElement;
   if(fm!==$("pr-deb"))$("pr-deb").value=hhmm(M.debut);if(fm!==$("pr-fin"))$("pr-fin").value=hhmm(M.fin);
   if(fm!==$("pr-wdeb"))$("pr-wdeb").value=hhmm(M.wdebut!=null?M.wdebut:510);if(fm!==$("pr-wfin"))$("pr-wfin").value=hhmm(M.wfin!=null?M.wfin:1380);

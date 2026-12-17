@@ -4,7 +4,7 @@ Pilotage des radiateurs LVI / Purmo / Finimetal à récepteur Deco/Delta (868 MH
 CC1101 : le module remplace la télécommande. Application web (`lvi.local`), Home Assistant par MQTT (chiffré).
 
 Bâti sur le socle commun [`esp32-socle`](https://github.com/fquillerier/esp32-socle) (réseau, application,
-mise à jour, Home Assistant, météo, journal), épinglé par son commit dans `platformio.ini`.
+mise à jour, Home Assistant, lieu de la météo (lue par le navigateur), journal), épinglé par son commit dans `platformio.ini`.
 
 | Dossier | Contenu |
 |---|---|

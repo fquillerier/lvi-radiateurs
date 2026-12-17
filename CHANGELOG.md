@@ -1,5 +1,10 @@
 # Versions
 
+## 2.1.0 — météo dans le navigateur, historique des radiateurs sur 24 h
+- **Météo lue par le téléphone**, comme le spa (socle 0.21.0) : le module ne garde que la ville choisie et ne fait plus aucune requête météo (plus de tâche de relevé ni de connexion à Open-Meteo). La page affiche la température extérieure sur l'accueil, gardée 30 min sur le téléphone.
+- **Home Assistant : le capteur « Température extérieure » du module est retiré** (le module efface sa configuration). Pour l'avoir dans Home Assistant, utiliser son intégration météo.
+- **Historique : radiateurs seulement, 24 h** : 750 relevés (9 Ko), soit 24 h avec 5 radiateurs au rythme de 10 min ; plus de série extérieure. La page propose 6 h, 12 h et 24 h. Les relevés des radiateurs de l'historique précédent sont repris.
+
 ## 2.0.2 — page sur l'écran d'accueil de l'iPhone
 - **La page s'ouvre depuis l'écran d'accueil** (socle 0.20.1) : manifeste, icône et balises Apple, comme le spa. Avant, iOS demandait plusieurs icônes au lancement et le module lui renvoyait chaque fois la page entière (50 Ko) : « Safari ne peut pas ouvrir la page ». Un fichier inconnu reçoit désormais un 404 immédiat. Après la mise à jour, supprimer l'icône de l'écran d'accueil et l'ajouter de nouveau.
 

@@ -201,7 +201,7 @@ class Radiateurs {
     // problème récent ; l'historique long est l'affaire de Home Assistant. Petit fichier : chaque enregistrement
     // recopie peu de flash (LittleFS recopie le fichier à chaque écriture ; 6000 relevés, 72 Ko, ne tenaient plus
     // dans la partition de 128 Ko : 1.9.2 à 2.0.0). Seuls les relevés pas encore écrits restent en mémoire.
-    FlashHistory history_{500};
+    FlashHistory history_{750};
     RoomsStore rooms_;
     Settings settings_;
     Pref rooms_pref_{"pieces"};
