@@ -18,12 +18,14 @@ static int g_failed = 0, g_checks = 0;
 // Fichier d'historique en mémoire, pour FlashHistory.
 struct Mem : HistoryDevice {
     std::vector<uint8_t> d;
+    bool refuse{false};  // écriture refusée (partition pleine)
     bool read(size_t o, void* p, size_t n) override {
         if (o + n > d.size()) return false;
         memcpy(p, d.data() + o, n);
         return true;
     }
     bool write(size_t o, const void* p, size_t n) override {
+        if (refuse) return false;
         if (o + n > d.size()) d.resize(o + n);
         memcpy(d.data() + o, p, n);
         return true;
@@ -217,6 +219,34 @@ int main() {
         for (auto& s : d) none0 &= s.room == 0 || s.room == ROOM_OUTDOOR;
         CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(ROOM_OUTDOOR, 0).size() == 3 && none0,
               "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
+    }
+    {
+        // Écriture refusée : rien n'avance, la file reste petite, et tout repart quand l'écriture revient.
+        Mem mem;
+        FlashHistory h(500);
+        bool fresh = false;
+        h.open(&mem, fresh);
+        Sample s;
+        s.minute = 1;
+        h.add(s);
+        CHECK(h.flush(), "first write");
+        mem.refuse = true;
+        for (uint32_t m = 2; m <= 1000; m++) {
+            s.minute = m;
+            h.add(s);
+        }
+        CHECK(!h.flush() && h.pending() == FlashHistory::MAX_PENDING, "pending capped while writing fails: %u",
+              (unsigned)h.pending());
+        mem.refuse = false;
+        FlashHistory back(500);
+        CHECK(back.open(&mem, fresh) && !fresh && back.size() == 1, "file unchanged by the failed writes: %u",
+              (unsigned)back.size());
+        CHECK(h.flush() && h.pending() == 0, "written again once possible");
+        FlashHistory again(500);
+        auto all = again.open(&mem, fresh) ? again.query(-1, 0) : std::vector<Sample>{};
+        CHECK(all.size() == 1 + FlashHistory::MAX_PENDING && all.front().minute == 1 && all.back().minute == 1000 &&
+                  all[1].minute == 1000 - FlashHistory::MAX_PENDING + 1,
+              "no duplicates, newest kept: %u", (unsigned)all.size());
     }
 
     {

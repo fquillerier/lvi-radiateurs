@@ -227,6 +227,8 @@ class FlashHistory {
     void drop_room(uint8_t room);
     // Size of the file for `capacity` samples.
     static size_t file_size(size_t capacity) { return 16 + capacity * 12; }
+    // Samples kept in memory at most, also while writing fails.
+    static const size_t MAX_PENDING = 64;
 
   protected:
     void each_(const std::function<void(Sample&, bool& changed)>& f, bool write_back) const;

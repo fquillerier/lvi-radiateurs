@@ -164,13 +164,15 @@ bool FlashHistory::open(HistoryDevice* dev, bool& fresh) {
 
 void FlashHistory::add(const Sample& s) {
     this->pending_.push_back(s);
-    if (this->pending_.size() >= 64) this->flush();
-    // Never more than the file holds, even if writing fails.
-    if (this->pending_.size() > this->capacity_) this->pending_.erase(this->pending_.begin());
+    if (this->pending_.size() >= MAX_PENDING) this->flush();
+    // Writing failed: only the newest stay in memory (never a growing list while the file can't be written).
+    while (this->pending_.size() > MAX_PENDING) this->pending_.erase(this->pending_.begin());
 }
 
 bool FlashHistory::flush() {
     if (this->dev_ == nullptr || this->pending_.empty()) return true;
+    // On failure nothing moves: the header still describes the file, the samples stay waiting.
+    const uint32_t head = this->head_, count = this->count_;
     bool ok = true;
     for (const Sample& s : this->pending_) {
         uint8_t q[12];
@@ -179,8 +181,13 @@ bool FlashHistory::flush() {
         this->head_ = (uint32_t)((this->head_ + 1) % this->capacity_);
         if (this->count_ < this->capacity_) this->count_++;
     }
-    ok &= this->write_header_();
-    if (ok) this->pending_.clear();
+    ok = ok && this->write_header_();
+    if (ok) {
+        this->pending_.clear();
+    } else {
+        this->head_ = head;
+        this->count_ = count;
+    }
     return ok;
 }
 
