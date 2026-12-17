@@ -7,7 +7,7 @@
 #include "version.h"
 #include "webui.h"  // généré par la CI (outils/assembler.py du socle, web/appareil.html)
 
-// Une seule version (1.4.4) : le « mode économe » du module remplace l'ancienne version légère.
+// Une seule version (depuis la 1.4.4).
 
 static const socle::Identite ID = {"lvi",       "Chauffage maison", LVI_VERSION, "fquillerier/lvi-radiateurs",
                                    "LVI-Setup", LVI_CLE_PUBLIQUE};

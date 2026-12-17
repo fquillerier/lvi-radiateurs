@@ -214,7 +214,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .ebars i.auj{opacity:1}
 .egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .egrid div{background:var(--bg);border-radius:10px;padding:10px}.egrid b{display:block;font-size:20px}
-.eco-seul{display:none}body.econome .eco-seul{display:block}
+
 <!--/STYLE-->
 <!--VUES-->
 <section class="view on" id="v-home">
@@ -235,7 +235,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
   </section>
 
 <section class="view" id="v-hist">
-    <div class="note eco-seul" style="margin:0 0 10px">Optimisé pour Home Assistant : plus de nouveaux relevés (Plus › État du module). Les courbes ci-dessous s'arrêtent à son activation.</div>
     <div class="chips" id="hchips"></div>
     <div class="card chart">
       <div class="lbl"><div id="htitle">Toutes les pièces</div>
@@ -354,7 +353,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <div id="d-ecoute">
       <div class="card" style="padding:10px 14px"><dl class="kv" style="margin:0 0 8px"><dt>Identifiant radio du module</dt><dd id="pa-ctrl">—</dd><dt>Correction de fréquence</dt><dd id="pa-corr">—</dd></dl><div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
         <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Espion du module <span class="small">(50 messages au plus, 4 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
-        <p class="note eco-seul" style="margin:6px 0 0">Indisponible en mode « Optimisé pour Home Assistant » (Plus › État du module).</p>
         <p class="note" style="margin:4px 0 0">Le module garde les 50 derniers messages (tournant) ; la page garde tout ce qu'elle a reçu depuis son ouverture, sans charger le module.</p></div>
       <div class="card stats">
         <div><b id="sv">0</b><span>reconnues</span></div><div><b id="so">0</b><span>autre format</span></div>
@@ -403,7 +401,7 @@ const COLORS=["#0f6b5f","#c2561f","#2563c9","#7a4cc2","#d4a017","#c2362c","#1f8a
 const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Éco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Éco","eco"],16:["Manuel","comfort"]};
 const modeOf=m=>m==null?null:(MODE[m]||["Mode "+m,""]);
 const CMD={"19":"demande de rapport","df":"rapport d'état","45":"consigne envoyée","01":"accusé","00":"appairage"};
-const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],seq:0,paused:false,filter:"all",dev:null,raw:false,prev:{},view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
+const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],paused:false,filter:"all",dev:null,raw:false,prev:{},view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
 // module millis -> local time
 function at(ms){return Date.now()-((S.st?S.st.now:0)+(Date.now()-S.clock)-ms)}
 function tstr(t,withMs){const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())+(withMs?":"+pad(d.getSeconds())+"."+pad(d.getMilliseconds(),3):"")}
@@ -421,11 +419,7 @@ async function tick(){
     const st=await api("/api/etat"+(plein?"?complet=1":""));
     if(st.complet!==false){S.devices=st.devices;S.devAt=Date.now()}else{st.devices=S.devices||[]}
     S.st=st;S.clock=Date.now();S.online=true;
-    if(st.last<S.seq){S.seq=0;S.lastN=0}// module restarted: its frame numbers start again
-    let more=!verrouille(),n=0;// trames : réservées aux appareils connectés
-    while(more&&n<10){const fr=await api("/api/trames?depuis="+S.seq);n++;
-      if(fr.lost&&S.seq)toast("Des trames ont été perdues (tampon du module plein)");
-      if(fr.frames.length){S.seq=fr.frames[fr.frames.length-1].n;addFrames(fr.frames)}more=fr.frames.length>=60}
+    if(!verrouille())await ESPION.lire();// trames : réservées aux appareils connectés
     if(S.view==="hist"&&Date.now()-S.histAt>60000)loadHist(false);
   }catch(e){S.online=false}
   S.ticking=false;
@@ -737,7 +731,7 @@ function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
 function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
-  $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;$("ecoute").disabled=!!(SOCLE.module&&SOCLE.module.econome);
+  $("crc").checked=st.crc;$("ecoute").checked=st.ecoute!==false;
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
   $("pa-ctrl").textContent=st.module_id||"—";$("pa-corr").textContent=st.corr==null?"pas encore mesurée":(st.corr>0?"+":"")+f1(st.corr)+" kHz";
 }
@@ -752,6 +746,12 @@ $("dlg-c").onclick=()=>$("dlg").close();
 
 // Espion
 function info(fr){const b=fr.h.split(" ");if(!fr.e)return{from:null,to:null,cmd:null,b};return{from:b.slice(1,5).join("").toUpperCase(),to:b.slice(6,10).join("").toUpperCase(),cmd:b[10],b}}
+// Trames lues par la lecture incrémentale du socle (comme le journal) : seulement les nouvelles, gardées par
+// ce téléphone sans limite (« Effacer » vide la fenêtre) ; trous et redémarrages du module signalés.
+const ESPION=new SOCLE.FluxModule({url:d=>"/api/trames?depuis="+d,extraire:r=>({lignes:r.frames,dernier:r.last}),parReponse:60,garder:false,
+  auAjout:L=>addFrames(L),
+  auTrou:n=>{S.marks.push({t:Date.now(),txt:n+" trame"+(n>1?"s":"")+" perdue"+(n>1?"s":"")+" (déjà écrasées par le module)"});toast("Des trames ont été perdues (tampon du module plein)")},
+  auRecommence:()=>{S.lastN=0;S.marks.push({t:Date.now(),txt:"Module redémarré : numérotation des trames recommencée"})}});
 function addFrames(list){for(const fr of list){if(fr.n<=S.lastN)continue;S.lastN=fr.n;fr.t=at(fr.ms);const x=info(fr);fr.x=x;
     if(x.from){const k=x.from+">"+x.to,p=S.prev[k];fr.prev=p&&p.length===x.b.length?p:null;S.prev[k]=x.b}S.frames.push(fr)}
   if(S.view==="espion"&&!S.paused)renderWin(false)}
