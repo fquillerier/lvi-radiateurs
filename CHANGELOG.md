@@ -1,5 +1,12 @@
 # Versions
 
+## 1.8.0 — stabilisation
+Sur le modèle du spa, qui n'a jamais planté : presque plus de connexion chiffrée en marche, et plus de grosses réservations de mémoire prises puis rendues en continu.
+- **Météo en HTTP simple** (Open-Meteo accepte les deux ; la météo n'a rien de confidentiel) : quelques Ko au lieu d'une connexion chiffrée de ~45 Ko toutes les 30 min.
+- **Mises à jour** : vérifiées au démarrage puis une fois par jour (au lieu de toutes les 6 h) ; la page Mise à jour lit toujours la liste des versions depuis le téléphone. Si la mémoire est trop morcelée pour télécharger, le module redémarre puis installe la version demandée tout seul, 20 s après le démarrage.
+- **Fin de la réserve de 48 Ko** (1.5.0), qui réduisait la marge au lieu d'aider.
+- Tâches météo et contrôle du serveur web créées une seule fois au démarrage, puis réveillées (plus de piles de 3 à 12 Ko prises et rendues en continu).
+
 ## 1.7.1
 - **Journal** : envoyé par morceaux. Construit d'un seul bloc (~35 Ko), il ne s'affichait pas quand la mémoire était morcelée, et pouvait faire planter le module (redémarrage du 17/12 vers 7 h 30).
 - **Réserve mémoire perdue** : signalée dans le journal ; si plus aucun bloc ne suffit pour la météo et les mises à jour pendant 30 min, redémarrage d'entretien à toute heure (la météo s'est arrêtée le 17/12 de 5 h à 7 h 30 faute de mémoire).
