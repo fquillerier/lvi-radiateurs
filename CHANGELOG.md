@@ -1,5 +1,9 @@
 # Versions
 
+## 1.9.1
+- **Mise à jour** : un téléchargement qui échouait laissait la connexion « occupée » jusqu'au redémarrage (« une autre connexion chiffrée est en cours » à chaque essai, vu le 17/12 au matin) : le verrou est maintenant toujours rendu.
+- Pendant le téléchargement d'une version, le module ne répond qu'aux requêtes légères (avancement, module, connexion) ; les autres reçoivent « mise à jour en cours ». Une lecture de l'état en même temps que la connexion chiffrée avait fait tomber la mémoire à 2 Ko (plantage du 17/12 à 12:36).
+
 ## 1.9.0
 - **Mémoire** : l'indicateur (Plus › État du module) suit le minimum atteint depuis le démarrage (bonne au-dessus de 30 Ko, juste de 15 à 30, basse en dessous), et non plus le plus grand bloc libre, qui ne compte plus que pour une mise à jour.
 - **Optimisé pour Home Assistant** remplace le mode économe (même réglage conservé) : proposé seulement si Home Assistant est configuré, avec un conseil quand il est connecté et que le mode est éteint ; coupe l'historique, l'espion et la météo régulière du module.
