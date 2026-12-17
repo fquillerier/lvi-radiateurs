@@ -1,5 +1,8 @@
 # Versions
 
+## 2.1.1 — plus de mode « Optimisé pour Home Assistant »
+- **Mode retiré** (socle 0.22.0) : il ne coupait plus que l'historique et l'Espion (environ 4 Ko et une écriture de 9 Ko toutes les 30 min). L'historique est toujours enregistré ; l'Espion garde son propre interrupteur (Plus › Espion). Si le mode était actif, l'Espion reste coupé jusqu'à ce qu'on le rallume.
+
 ## 2.1.0 — météo dans le navigateur, historique des radiateurs sur 24 h
 - **Météo lue par le téléphone**, comme le spa (socle 0.21.0) : le module ne garde que la ville choisie et ne fait plus aucune requête météo (plus de tâche de relevé ni de connexion à Open-Meteo). La page affiche la température extérieure sur l'accueil, gardée 30 min sur le téléphone.
 - **Home Assistant : le capteur « Température extérieure » du module est retiré** (le module efface sa configuration). Pour l'avoir dans Home Assistant, utiliser son intégration météo.

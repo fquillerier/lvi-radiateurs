@@ -83,12 +83,7 @@ void Radiateurs::demarrer() {
     uint8_t ec = 1;  // espion actif par défaut (50 messages, ~4 Ko) ; le choix fait dans l'application reste
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
-    if (socle::noyau().econome()) this->ecoute_ = false;
     this->ring_.set_capacity(this->ecoute_ ? 50 : 0);  // espion : 50 messages au plus (~4 Ko), tournant
-    // Mode économe (Plus › Module) : ni écoute radio ni nouveaux relevés d'historique (Home Assistant les garde).
-    socle::noyau().quandEconome([this](bool on) {
-        if (on) this->set_listening(false);
-    });
     // Sauvegarde des paramètres : l'énergie cumulée est une donnée, pas un paramètre.
     socle::sauvegarde().exclure("energie");
     // Identifiant de télécommande tiré de l'adresse de la puce, comme dans la version ESPHome (D04FB7D8 pour
@@ -96,7 +91,7 @@ void Radiateurs::demarrer() {
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
     this->ctrl_id_ = controller_id_from_mac(mac[4], mac[5]);
-    // L'historique déjà enregistré reste consultable, même en mode économe (il est en mémoire flash).
+    // L'historique déjà enregistré reste consultable (il est en mémoire flash).
     this->load_history_();
 
     if (radio().demarrer(RADIO_FREQ_HZ + this->settings_.corr_hz, RADIO_DEBIT_BD, RADIO_ECART_HZ, 203e3f))
@@ -805,7 +800,6 @@ bool Radiateurs::delete_room(size_t index) {
 
 void Radiateurs::set_listening(bool on) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    if (socle::noyau().econome()) on = false;
     if (on == this->ecoute_) return;
     this->ecoute_ = on;
     uint8_t v = on ? 1 : 0;
@@ -825,7 +819,6 @@ void Radiateurs::save_settings_() { this->settings_pref_.save(&this->settings_);
 
 // One sample per room every interval: what its radiator (or its remote) said last.
 void Radiateurs::sample_tick_() {
-    if (socle::noyau().econome()) return;
     uint32_t now = millis();
     uint32_t every = (uint32_t)this->settings_.interval_min * 60000;
     if (this->last_sample_ms_ != 0 && now - this->last_sample_ms_ < every) return;
