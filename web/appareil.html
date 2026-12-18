@@ -209,11 +209,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .arr svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .arr .t{flex:1;min-width:0}.arr .t b{display:block;font-weight:600}
 .arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf input{flex:1;min-width:180px}
-.ebars{display:flex;align-items:flex-end;gap:2px;height:56px;margin-top:10px}
-.ebars i{flex:1;background:var(--accent);opacity:.55;border-radius:2px 2px 0 0;min-height:1px}
-.ebars i.auj{opacity:1}
-.egrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.egrid div{background:var(--bg);border-radius:10px;padding:10px}.egrid b{display:block;font-size:20px}
 
 <!--/STYLE-->
 <!--VUES-->
@@ -526,12 +521,11 @@ $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p
   act("programme="+p,p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
 $("rooms").onclick=e=>{const d=e.target.closest("[data-room]");if(d)openRoom(+d.dataset.room)};
 let sheetRoom=null;
-function openRoom(i){sheetRoom=i;S.advOpen=false;S.pollRoom=null;show("room");
-  if(!S.hist||Date.now()-S.histAt>60000)loadHist(false)}
+function openRoom(i){sheetRoom=i;S.advOpen=false;S.pollRoom=null;show("room")}
 function renderRoom(){
   if(sheetRoom==null||!S.st)return;const r=S.st.rooms[sheetRoom];if(!r){show("home");return}
   $("room-t").textContent=r.name;
-  const s=roomState(r),m=modeOf(r.mode),hs=S.hist&&S.hist.rooms.find(x=>x.i===sheetRoom);
+  const s=roomState(r),m=modeOf(r.mode);
   const at0=r.ms==null?"":tstr(at(r.ms)).slice(0,5);
   const warn=s.mute?'<div class="wcard"><b>'+SVG_NOSIG+(r.ms==null?"Pas encore entendu":"Sans nouvelles depuis "+minTxt(s.age))+'</b>Le radiateur envoie normalement son état toutes les 3 minutes.'+(r.ms!=null?" Valeurs affichées : celles de "+at0+".":"")+' Vérifiez qu\'il est alimenté et que le module est à portée.'+(r.rx?'<div><button class="btn primary" id="rpoll">Lui demander son état</button></div>':"")+"</div>"
     :r.lost?'<div class="wcard o"><b>'+SVG_NOSIG+'Liaison perdue</b>Le radiateur signale qu\'il n\'entend plus le module (un rapport par minute au lieu de toutes les 3). Le module lui renvoie son état ; vérifiez la portée si cela dure.</div>':"";
@@ -548,13 +542,8 @@ function renderRoom(){
       '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin" aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl" aria-label="Monter">+</button></div>'+
       '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div></section>"}
   else ctl='<section class="card"><p class="small" style="margin:0">Appairez le radiateur de cette pièce pour le piloter (Configurer le radiateur).</p></section>';
-  let en="";
-  if(r.ej&&r.ej.j){const j=r.ej.j,mx=Math.max(...j,0.1),px=(S.st.maison||{}).prix||0,eur=k=>px?(k*px).toFixed(2).replace(".",",")+" €":"";
-    en='<section class="card"><div class="label">Énergie</div><div class="egrid"><div><span class="small">Aujourd\'hui</span><b>'+f1(j[j.length-1])+' kWh</b><span class="small">'+eur(j[j.length-1])+'</span></div><div><span class="small">Ce mois-ci</span><b>'+f1(r.ej.m)+' kWh</b><span class="small">'+eur(r.ej.m)+"</span></div></div>"+
-      '<div class="ebars">'+j.map((v,k)=>'<i class="'+(k===j.length-1?"auj":"")+'" style="height:'+Math.round(v/mx*100)+'%" title="'+f1(v)+' kWh"></i>').join("")+'</div><div class="small" style="margin-top:4px">30 derniers jours · estimation d\'après le temps de chauffe et la puissance du radiateur</div></section>'}
   const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
-  $("room-body").innerHTML=warn+fm+hero+ctl+en+
-    '<section class="card"><div class="label">Dernières 24 h</div>'+(hs&&hs.s.length>1?chart([{r,i:sheetRoom,h:hs}],{h:90,axes:false,heat:true,hours:24}):'<p class="small" style="margin:0">Pas encore de relevé pour cette pièce.</p>')+"</section>"+
+  $("room-body").innerHTML=warn+fm+hero+ctl+
     '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a>'+(r.rx?'<a id="shq"><span class="lt">Interroger le radiateur</span><span class="chev">›</span></a>':'')+'</div>'+
     (S.pollRoom===sheetRoom?'<section class="card"><div class="label">Interrogation</div><p class="small" style="margin:0">'+esc(S.st.testing?"Interrogation en cours…":(S.st.result||"").replace(/^Interrogation réussie/,"Réponse reçue"))+'</p></section>':'');
   if($("rpoll"))$("rpoll").onclick=()=>{S.pollRoom=sheetRoom;act("interroger_piece="+sheetRoom,"Interrogation envoyée")};
@@ -585,7 +574,7 @@ async function sendRoom(i,c,m,withC){S.pend[i]={c:m===1?S.st.rooms[i].th:c,m,t:D
 // ---------- Historique
 async function loadHist(force){
   if(!S.st&&!SOCLE.demo)return;
-  try{S.hist=await api("/api/historique?heures="+S.hh);S.histAt=Date.now();renderHist();if(S.view==="room")renderRoom()}catch(e){if(force)toast("Historique indisponible")}
+  try{S.hist=await api("/api/historique?heures="+S.hh);S.histAt=Date.now();renderHist()}catch(e){if(force)toast("Historique indisponible")}
 }
 function chart(series,o){
   const W=360,H=o.h||190,L=o.axes===false?4:30,B=o.axes===false?6:20,T=6,hours=o.hours||S.hh;
@@ -758,7 +747,7 @@ function frameHtml(fr,t0,n,gid,det){const x=fr.x;let who,kind;
   if(x.from){who='<span title="'+x.from+" → "+x.to+'">'+esc(traceName(x.from))+" → "+esc(traceName(x.to))+"</span>";kind='<span class="k c'+(CMD[x.cmd]?x.cmd:"x")+'">'+esc(CMD[x.cmd]||("cmd "+x.cmd))+"</span>"}
   else{who="?";kind='<span class="k cx">autre format</span>'}
   if(n>1)kind+=' <b class="rx">×'+n+"</b>";
-  let h='<div class="fr'+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+bars(fr.r)+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
+  let h='<div class="fr'+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+(fr.r===0?"":bars(fr.r))+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
   return h+(det||"")+"</div>"}
 // Liste complète, plus récentes en haut (comme le journal) : construite à l'ouverture, puis chaque nouvelle trame
 // est ajoutée en tête sans tout reconstruire.

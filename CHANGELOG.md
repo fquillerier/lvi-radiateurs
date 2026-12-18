@@ -1,5 +1,10 @@
 # Versions
 
+## 2.2.2 — page radiateur allégée
+- **Page d'un radiateur** : plus de courbe « Dernières 24 h » ni de carte Énergie (kWh du jour, du mois et barres sur 30 jours). L'historique complet reste accessible par « Voir l'historique », et le total d'énergie du jour reste sur l'accueil.
+- **Espion** : plus d'indicateur de signal (barres) sur les trames émises par le module, qui affichaient toujours 4 barres sans rien mesurer ; la ligne garde la mention « émis ».
+- **Appairage** : le message « Appairage en cours » et le journal affichent l'identifiant réellement émis (D04F…), et non plus l'identifiant interne F14F… qui n'apparaît dans aucune trame.
+
 ## 2.2.1 — Espion comme le journal
 - **Espion sur le modèle du journal** : quelques trames dans Plus › État du module, « Tout voir » ouvre la liste complète (plus récentes en haut) avec seulement Copier et Exporter. Les informations radio (identifiant, correction de fréquence, filtre CRC, interrupteur de l'Espion) et les compteurs de trames remontent dans la carte Espion d'État du module.
 - **Répétitions regroupées** : les 2 ou 3 émissions d'un même envoi (même émetteur, destinataire et commande, moins de 2 s d'écart) tiennent sur une ligne « ×3 » avec le dernier contenu reçu ; un appui montre chaque trame (heure, signal, octets). ×1 ou ×2 signale un lien radio faible. L'export garde toutes les trames.

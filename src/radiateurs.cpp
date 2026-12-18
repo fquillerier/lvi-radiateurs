@@ -869,10 +869,10 @@ void Radiateurs::start_pairing() {
     this->pair_until_ms_ = millis() + PAIRING_MS;
     this->pair_last_beacon_ms_ = 0;
     this->pair_rx_ = 0;
-    this->set_result_("Appairage en cours (2 min) en tant que " + id_text(this->ctrl_id_) +
+    this->set_result_("Appairage en cours (2 min) en tant que " + id_text(this->remote_id()) +
                       " : mettez le radiateur en mode appairage (bouton du récepteur 5 s, voyant orange "
                       "clignotant).");
-    JOURNAL_R(TAG, "appairage : balises en tant que %s pendant 2 min", id_text(this->ctrl_id_).c_str());
+    JOURNAL_R(TAG, "appairage : balises en tant que %s pendant 2 min", id_text(this->remote_id()).c_str());
 }
 
 void Radiateurs::cancel_pairing(const char* why) {
