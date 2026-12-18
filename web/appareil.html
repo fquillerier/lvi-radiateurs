@@ -133,6 +133,7 @@ label.tg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4
 :root[data-theme=dark] .k.cx{background:#7f1d1d;color:#fee2e2}
 .d{font-family:system-ui,sans-serif;font-size:13px}
 .raw{color:var(--muted);word-break:break-all;margin-top:2px}
+.rx{font-family:system-ui,sans-serif;font-size:11px;color:var(--accent)}.fr.rg{cursor:pointer}.rep{display:none;margin-top:4px;padding-left:8px;border-left:2px solid var(--line);font-size:12px}.fr.ouv .rep{display:block}.rep>div{padding:2px 0}
 .raw b{background:var(--hl);color:var(--text);font-weight:400;border-radius:2px}
 .mk{padding:6px 10px;background:var(--warn-bg);color:var(--warn);font-family:system-ui,sans-serif;font-size:13px;border-bottom:1px solid var(--line)}
 .dev{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
@@ -737,22 +738,40 @@ const ESPION=new SOCLE.FluxModule({url:d=>"/api/trames?depuis="+d,extraire:r=>({
 function marque(txt){const m={t:Date.now(),txt};S.marks.push(m);if(S.view==="espion")$("win").insertAdjacentHTML("afterbegin",marqueHtml(m))}
 function marqueHtml(m){return'<div class="jsep">'+tstr(m.t)+" · "+esc(m.txt)+"</div>"}
 function addFrames(list){for(const fr of list){if(fr.n<=S.lastN)continue;S.lastN=fr.n;fr.t=at(fr.ms);const x=info(fr);fr.x=x;
-    S.frames.push(fr);if(S.view==="espion")ajouterWin(fr)}
+    S.frames.push(fr);const r=grouper(fr);if(SOCLE.vue==="espion")ajouterWin(r)}
   if(S.view==="espion")compteWin()}
 // Nom affiché dans les traces : « Module », la pièce du radiateur, sinon le nom donné ou l'identifiant.
 function traceName(id){const st=S.st;if(!st)return id;if(id===st.module_id)return"Module";const r=st.rooms.find(x=>x.rx===id);return r?r.name:(nameOf(id)||id)}
-function frameHtml(fr){const x=fr.x;let who,kind;
+// Répétitions d'un même envoi (le radiateur émet 2 ou 3 fois à 1 s d'écart) : même émetteur, destinataire et
+// commande, moins de 2 s d'écart. Une seule ligne « ×N » avec le dernier contenu reçu ; un appui montre chaque
+// trame (heure, signal, octets). L'export garde toutes les trames. ×1 ou ×2 au lieu de ×3 : lien radio faible.
+const REPET_MS=2000;S.groupes=[];
+function cleTrame(fr){return fr.x.from?fr.x.from+">"+fr.x.to+":"+fr.x.cmd:null}
+function grouper(fr){const k=cleTrame(fr);
+  if(k)for(let i=S.groupes.length-1;i>=0&&i>=S.groupes.length-8;i--){const g=S.groupes[i],d=g.f[g.f.length-1].ms;
+    if(g.k===k&&fr.ms>=d&&fr.ms-d<REPET_MS){g.f.push(fr);return{g,nouveau:false}}}
+  const g={k,f:[fr],id:S.groupes.length};S.groupes.push(g);return{g,nouveau:true}}
+function groupeHtml(g){const n=g.f.length,fr=g.f[n-1];
+  const det=n>1?'<div class="rep">'+g.f.map(f=>"<div>"+tstr(f.t,true)+" · "+(f.r===0?"émis":f.r+" dBm")+" · "+esc(f.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+'<div class="raw">'+esc(f.h)+"</div></div>").join("")+"</div>":"";
+  return frameHtml(fr,g.f[0].t,n,g.id,det)}
+function frameHtml(fr,t0,n,gid,det){const x=fr.x;let who,kind;
   if(x.from){who='<span title="'+x.from+" → "+x.to+'">'+esc(traceName(x.from))+" → "+esc(traceName(x.to))+"</span>";kind='<span class="k c'+(CMD[x.cmd]?x.cmd:"x")+'">'+esc(CMD[x.cmd]||("cmd "+x.cmd))+"</span>"}
   else{who="?";kind='<span class="k cx">autre format</span>'}
-  let h='<div class="fr"><div class="h"><span class="t2">'+tstr(fr.t,true)+"</span>"+bars(fr.r)+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
-  return h+"</div>"}
+  if(n>1)kind+=' <b class="rx">×'+n+"</b>";
+  let h='<div class="fr'+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+bars(fr.r)+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
+  return h+(det||"")+"</div>"}
 // Liste complète, plus récentes en haut (comme le journal) : construite à l'ouverture, puis chaque nouvelle trame
 // est ajoutée en tête sans tout reconstruire.
 function renderWin(){if(SOCLE.vue!=="espion")return;
-  const it=S.frames.map(f=>({t:f.t,h:frameHtml(f)})).concat(S.marks.map(m=>({t:m.t,h:marqueHtml(m)})));it.sort((a,b)=>b.t-a.t);
+  const it=S.groupes.map(g=>({t:g.f[0].t,h:groupeHtml(g)})).concat(S.marks.map(m=>({t:m.t,h:marqueHtml(m)})));it.sort((a,b)=>b.t-a.t);
   $("win").innerHTML=it.length?it.map(i=>i.h).join(""):'<p class="small" style="margin:0">En attente de trames… Les radiateurs envoient leur état toutes les 3 min.</p>';compteWin()}
-function ajouterWin(fr){const w=$("win");if(!S.frames.length||w.querySelector("p.small"))w.innerHTML="";w.insertAdjacentHTML("afterbegin",frameHtml(fr))}
-function compteWin(){$("esp-compte").textContent=plural(S.frames.length,"trame")+" sur ce téléphone."}
+function ajouterWin(r){const w=$("win");if(w.querySelector("p.small"))w.innerHTML="";
+  const e=r.nouveau?null:w.querySelector('[data-g="'+r.g.id+'"]');
+  if(!e){w.insertAdjacentHTML("afterbegin",groupeHtml(r.g));return}
+  const ouv=e.classList.contains("ouv");e.outerHTML=groupeHtml(r.g);if(ouv)w.querySelector('[data-g="'+r.g.id+'"]').classList.add("ouv")}
+// Un appui sur une ligne regroupée montre ou cache ses trames.
+document.addEventListener("click",e=>{const f=e.target.closest(".fr.rg");if(f&&f.closest("#win,#mo-esp"))f.classList.toggle("ouv")});
+function compteWin(){$("esp-compte").textContent=plural(S.frames.length,"trame")+" ("+plural(S.groupes.length,"envoi")+") sur ce téléphone."}
 function exportText(){const st=S.st||{};
   const L=["# Écoute radiateurs — export du "+new Date().toLocaleString("fr-FR"),"# Version "+(st.version||"?")+" · 868,35 MHz, 38,4 kBd · filtre CRC "+(st.crc?"activé":"désactivé"),"# "+plural(S.frames.length,"trame"),"# Module : "+(st.module_id||"?")+" · émission "+(st.tx?"autorisée":"interdite")+" · test : "+(st.result||"aucun"),""];
   if(st.devices&&st.devices.length){L.push("## Appareils entendus");st.devices.forEach(v=>L.push("- "+v.id+(v.name?" ("+v.name+")":"")+" -> "+v.to+" : "+plural(v.count,"trame")+", "+Math.round(v.rssi)+" dBm, écart "+v.foff+" kHz, commandes "+v.cmds.join(",")+(v.room!=null?", pièce "+v.room+" °C":"")+(v.set!=null?", consigne "+v.set+" °C (mode "+v.mode+")":"")+(v.power!=null?", chauffe "+v.power+" %":"")));L.push("")}
@@ -814,7 +833,7 @@ SOCLE.ajouterVue("room","home");SOCLE.ajouterVue("hist","hist",()=>loadHist(true
 // Espion : page à part (Plus › État du module › Espion radio › Tout voir), résumé dans État du module.
 SOCLE.ajouterVue("espion","plus",()=>renderWin());
 function renderEspMini(){const st=S.st;if(!st||!$("mo-esp"))return;
-  const d=S.frames.slice(-5).reverse();$("mo-esp").innerHTML=d.length?d.map(frameHtml).join(""):'<p class="small" style="margin:0">'+(st.ecoute?"Aucune trame pour l\'instant.":"Espion éteint dans le module.")+'</p>'}
+  const d=S.groupes.slice(-5).reverse();$("mo-esp").innerHTML=d.length?d.map(groupeHtml).join(""):'<p class="small" style="margin:0">'+(st.ecoute?"Aucune trame pour l\'instant.":"Espion éteint dans le module.")+'</p>'}
 const socleShow=show;
 show=function(v){socleShow(v);S.view=SOCLE.vue;renderAll();if(v==="maison"||v==="surv")renderAppli()};
 // ---------- start

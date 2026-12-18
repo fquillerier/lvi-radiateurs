@@ -2,6 +2,7 @@
 
 ## 2.2.1 — Espion comme le journal
 - **Espion sur le modèle du journal** : quelques trames dans Plus › État du module, « Tout voir » ouvre la liste complète (plus récentes en haut) avec seulement Copier et Exporter. Les informations radio (identifiant, correction de fréquence, filtre CRC, interrupteur de l'Espion) et les compteurs de trames remontent dans la carte Espion d'État du module.
+- **Répétitions regroupées** : les 2 ou 3 émissions d'un même envoi (même émetteur, destinataire et commande, moins de 2 s d'écart) tiennent sur une ligne « ×3 » avec le dernier contenu reçu ; un appui montre chaque trame (heure, signal, octets). ×1 ou ×2 signale un lien radio faible. L'export garde toutes les trames.
 - **Correctif : page de l'Espion vide à l'ouverture**, remplie seulement à l'arrivée d'une nouvelle trame (la liste n'était pas dessinée à l'ouverture de la page).
 - **Correctif : page figée** (socle 0.22.1) : chaque requête au module est abandonnée après 10 s. Une réponse perdue bloquait jusqu'ici toutes les lectures suivantes jusqu'au délai du navigateur (une minute ou plus).
 
