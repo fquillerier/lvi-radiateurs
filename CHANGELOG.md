@@ -1,5 +1,11 @@
 # Versions
 
+## 2.2.1 — Espion comme le journal
+- **Espion sur le modèle du journal** : quelques trames dans Plus › État du module, « Tout voir » ouvre la liste complète (plus récentes en haut) avec seulement Copier et Exporter. Les informations radio (identifiant, correction de fréquence, filtre CRC, interrupteur de l'Espion) et les compteurs de trames remontent dans la carte Espion d'État du module.
+- **Répétitions regroupées** : les 2 ou 3 émissions d'un même envoi (même émetteur, destinataire et commande, moins de 2 s d'écart) tiennent sur une ligne « ×3 » avec le dernier contenu reçu ; un appui montre chaque trame (heure, signal, octets). ×1 ou ×2 signale un lien radio faible. L'export garde toutes les trames.
+- **Correctif : page de l'Espion vide à l'ouverture**, remplie seulement à l'arrivée d'une nouvelle trame (la liste n'était pas dessinée à l'ouverture de la page).
+- **Correctif : page figée** (socle 0.22.1) : chaque requête au module est abandonnée après 10 s. Une réponse perdue bloquait jusqu'ici toutes les lectures suivantes jusqu'au délai du navigateur (une minute ou plus).
+
 ## 2.2.0 — visionneuse du journal et de l'Espion, plus de mode « Optimisé pour Home Assistant »
 - **Visionneuse commune** (socle 0.22.0) : le module garde ses petits tampons tournants (journal 120 lignes, Espion 50 trames) ; la page ne demande que les nouvelles lignes et les garde sans limite tant qu'elle reste ouverte. Les lignes déjà écrasées par le module (téléphone en veille) et les redémarrages sont signalés. Journal : 10 lignes dans État du module, tout dans Plus › Journal (pause, effacer, filtre alertes ou erreurs, copier, exporter). Moins de trafic : avant, les 120 lignes étaient relues toutes les 10 s.
 - **Mode retiré** (socle 0.22.0) : il ne coupait plus que l'historique et l'Espion (environ 4 Ko et une écriture de 9 Ko toutes les 30 min). L'historique est toujours enregistré ; l'Espion garde son propre interrupteur (Plus › Espion). Si le mode était actif, l'Espion reste coupé jusqu'à ce qu'on le rallume.
