@@ -371,6 +371,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div class="row" style="justify-content:space-between;margin:0 0 6px"><div class="label" style="margin:0">Espion radio</div><a class="lnk" data-go="espion">Tout voir</a></div>
       <dl class="kv" style="margin:0 0 8px"><dt>Identifiant radio du module</dt><dd id="pa-ctrl">—</dd><dt>Correction de fréquence</dt><dd id="pa-corr">—</dd></dl>
       <div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Puissance d'émission <span class="small">(à baisser seulement si le radiateur est tout près)</span></span><select id="txpw" style="width:auto"><option value="10">+10 dBm (maximum)</option><option value="7">+7 dBm</option><option value="5">+5 dBm</option><option value="0">0 dBm</option><option value="-6">−6 dBm</option><option value="-10">−10 dBm</option><option value="-15">−15 dBm</option><option value="-20">−20 dBm</option><option value="-30">−30 dBm</option></select></div>
       <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Espion du module <span class="small">(50 trames au plus, 4 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
       <div class="stats esp-stats"><div><b id="sv">0</b><span>reconnues</span></div><div><b id="so">0</b><span>autre format</span></div><div><b id="sb">0</b><span>dans le module</span></div><div><b id="swn">0</b><span>sur ce téléphone</span></div></div>
       <div id="mo-esp" class="fmini"></div>
@@ -704,11 +705,12 @@ function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
 function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
-  if(document.activeElement!==$("crc"))$("crc").checked=st.crc;if(document.activeElement!==$("ecoute"))$("ecoute").checked=st.ecoute!==false;
+  if(document.activeElement!==$("crc"))$("crc").checked=st.crc;if(document.activeElement!==$("txpw")&&st.puissance!=null)$("txpw").value=String(st.puissance);if(document.activeElement!==$("ecoute"))$("ecoute").checked=st.ecoute!==false;
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
   $("pa-ctrl").textContent=st.module_id||"—";$("pa-corr").textContent=st.corr==null?"pas encore mesurée":(st.corr>0?"+":"")+f1(st.corr)+" kHz";
 }
 $("crc").onchange=e=>act("crc="+(e.target.checked?1:0));
+$("txpw").onchange=e=>act("puissance="+e.target.value,"Puissance d'émission : "+e.target.selectedOptions[0].textContent);
 $("ecoute").onchange=e=>act("ecoute="+(e.target.checked?1:0),e.target.checked?"Espion activé":"Espion désactivé");
 $("pa-go").onclick=()=>{S.pairPrev=S.st.paired||"";act("appairer=1","Appairage lancé : maintenez le bouton du récepteur 5 s")};$("pa-stop").onclick=()=>act("appairer=0","Appairage annulé");
 function ask(t,p,v,cb){$("dlg-t").textContent=t;$("dlg-p").textContent=p;$("dlg-i").value=v||"";$("dlg").showModal();$("dlg-i").focus();

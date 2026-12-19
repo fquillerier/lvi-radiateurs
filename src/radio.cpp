@@ -136,6 +136,15 @@ void Radio::reglerFrequence(float hz) {
     ecouter();
 }
 
+bool Radio::reglerPuissance(int8_t dbm) {
+    if (!ok_) return false;
+    Verrou v;
+    g_puce.standby();
+    int16_t e = g_puce.setOutputPower(dbm);
+    ecouter();
+    return e == RADIOLIB_ERR_NONE;
+}
+
 void Radio::filtreCrc(bool actif) {
     if (!ok_) return;
     Verrou v;

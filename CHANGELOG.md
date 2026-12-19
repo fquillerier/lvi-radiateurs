@@ -1,6 +1,7 @@
 # Versions
 
-## 2.2.2 — page radiateur allégée
+## 2.2.2 — page radiateur allégée, puissance d'émission réglable
+- **Puissance d'émission réglable** (Plus › État du module, carte Espion radio) : de +10 dBm (maximum du CC1101, par défaut) à −30 dBm, enregistrée et appliquée au démarrage ; le journal l'indique à côté de la correction de fréquence. Utile seulement pour un radiateur tout proche, si un signal trop fort gêne.
 - **Page d'un radiateur** : plus de courbe « Dernières 24 h » ni de carte Énergie (kWh du jour, du mois et barres sur 30 jours). L'historique complet reste accessible par « Voir l'historique », et le total d'énergie du jour reste sur l'accueil.
 - **Espion** : plus d'indicateur de signal (barres) sur les trames émises par le module, qui affichaient toujours 4 barres sans rien mesurer ; la ligne garde la mention « émis ».
 - **Appairage** : le message « Appairage en cours » et le journal affichent l'identifiant réellement émis (D04F…), et non plus l'identifiant interne F14F… qui n'apparaît dans aucune trame.

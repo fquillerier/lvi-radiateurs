@@ -39,6 +39,8 @@ void Radiateurs::routes_() {
         std::string err;
         if (w.a("crc")) this->set_crc(arg("crc") == "1");
         if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
+        if (w.a("puissance") && !this->set_tx_power(atoi(arg("puissance").c_str())))
+            err = "puissance d'émission non permise";
         if (w.a("programme")) err = this->set_programme((uint8_t)atoi(arg("programme").c_str()));
         if (w.a("debut"))
             err = this->set_horaires((uint16_t)atoi(arg("debut").c_str()), (uint16_t)atoi(arg("fin").c_str()),

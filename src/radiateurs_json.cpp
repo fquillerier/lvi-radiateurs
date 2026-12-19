@@ -22,6 +22,7 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
     j += ",\"title\":" + json_str(socle::titre());
     j += ",\"interval\":" + std::to_string(this->settings_.interval_min);
     j += ",\"crc\":" + std::string(this->crc_ ? "true" : "false");
+    j += ",\"puissance\":" + std::to_string(this->puissance_dbm_);
     j += ",\"result\":" + json_str(this->result_);
     j += ",\"testing\":" + std::string(this->test_ != TEST_NONE ? "true" : "false");
     j += ",\"ctrl\":" + json_str(id_text(this->ctrl_id_));

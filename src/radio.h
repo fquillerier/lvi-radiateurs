@@ -1,7 +1,7 @@
 #pragma once
 // Radio CC1101 (868,35 MHz) par RadioLib, avec les réglages des radiateurs (docs du protocole) :
 // GFSK 38,383 kBd, écart 19 kHz, filtre 203 kHz, synchro D391 (30/32), longueur variable, CRC matériel,
-// préambule 4 octets, puissance 10 dBm. Câblage : SPI 18/19/23, CS 5, GDO0 4 (GDO2 non utilisé).
+// préambule 4 octets, puissance 10 dBm par défaut (réglable). Câblage : SPI 18/19/23, CS 5, GDO0 4 (GDO2 non utilisé).
 //
 // Réception par interruption sur GDO0 et une tâche dédiée ; les trames sont remises dans la boucle.
 
@@ -27,6 +27,8 @@ class Radio {
     bool emettre(const std::vector<uint8_t>& trame);
     void reglerFrequence(float hz);
     void filtreCrc(bool actif);
+    // Puissance d'émission (dBm) : -30, -20, -15, -10, -6, 0, 5, 7 ou 10 (maximum du CC1101 à 868 MHz).
+    bool reglerPuissance(int8_t dbm);
     const char* erreur() const { return erreur_; }
 
   private:

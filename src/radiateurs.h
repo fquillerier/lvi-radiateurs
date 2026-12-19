@@ -77,6 +77,8 @@ class Radiateurs {
     void set_sample_interval(uint16_t minutes);
     // Fenêtre d'écoute du module (12 Ko) : désactivable pour laisser la mémoire au reste.
     void set_listening(bool on);
+    // Puissance d'émission (dBm), enregistrée ; faux si la valeur n'est pas permise.
+    bool set_tx_power(int dbm);
     // Toute la maison : « Je suis là » (confort de `debut` à `fin`, éco sinon) ou « Je suis absent » (hors gel).
     enum Programme : uint8_t { PROG_AUCUN = 0, PROG_PRESENT = 1, PROG_ABSENT = 2 };
     std::string set_programme(uint8_t prog);
@@ -207,6 +209,8 @@ class Radiateurs {
     Pref rooms_pref_{"pieces"};
     Pref settings_pref_{"reglages"};
     Pref ecoute_pref_{"ecoute"};
+    Pref puissance_pref_{"puissance"};
+    int8_t puissance_dbm_{10};
     bool ecoute_{true};
     struct Maison {
         uint8_t prog{PROG_AUCUN};
