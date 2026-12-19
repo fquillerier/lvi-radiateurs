@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.5 — étapes de la mise à jour
+- **Mise à jour suivie jusqu'au bout** (socle 0.24.0) : la page affiche les étapes (préparation, téléchargement, écriture, redémarrage) jusqu'à « réussie », comme sur le spa.
+- Socle 0.24.0 : la sauvegarde des paramètres sait lire l'espace de réglages propre à l'appareil (sans changement pour les radiateurs, qui utilisent l'espace « app »).
+
 ## 2.2.4 — plus de boîtes du navigateur, page à jour après une mise à jour
 - **Page rechargée seule après une mise à jour** (socle 0.23.2) : une page restée ouverte (onglet en mémoire, écran d'accueil de l'iPhone) se recharge dès que le module annonce une nouvelle version, au lieu de garder l'ancien code (étiquettes de la 2.2.2 encore visibles après la 2.2.3).
 - **Confirmations dans la page** au lieu des boîtes « OK / Annuler » du navigateur : annuler l'arrivée prévue, arrêter le programme, supprimer un radiateur, donner les températures à tous les radiateurs. Celles du socle (mise à jour, sauvegarde…) passent aussi dans la page.
