@@ -1,5 +1,11 @@
 # Versions
 
+## 2.2.6 — page web qui ne répondait plus après une coupure du Wi-Fi
+- **Serveur web surveillé** (socle 0.24.1) : après une coupure du Wi-Fi et l'ouverture du point d'accès de réglage, le serveur web pouvait ne pas reprendre le port 80, et la page restait muette jusqu'au débranchement. Le module vérifie maintenant toutes les 10 s que le port 80 écoute, relance le serveur sinon, et redémarre si ça ne suffit pas au bout de 2 min.
+- À chaque retour du Wi-Fi, l'adresse lvi.local et le serveur web sont relancés proprement.
+- Le contrôle des 15 min passe par l'adresse IP du module, et un contrôle resté sans réponse compte comme un échec (il pouvait rester bloqué sans rien dire).
+- Le point d'accès « LVI-Setup » ne s'ouvre qu'après 5 min sans Wi-Fi (au lieu d'1) quand un réseau est enregistré : un redémarrage de la box ne le déclenche plus.
+
 ## 2.2.5 — étapes de la mise à jour
 - **Mise à jour suivie jusqu'au bout** (socle 0.24.0) : la page affiche les étapes (préparation, téléchargement, écriture, redémarrage) jusqu'à « réussie », comme sur le spa.
 - Socle 0.24.0 : la sauvegarde des paramètres sait lire l'espace de réglages propre à l'appareil (sans changement pour les radiateurs, qui utilisent l'espace « app »).
