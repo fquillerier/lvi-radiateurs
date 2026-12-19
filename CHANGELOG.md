@@ -1,5 +1,10 @@
 # Versions
 
+## 2.2.4 — plus de boîtes du navigateur, page à jour après une mise à jour
+- **Page rechargée seule après une mise à jour** (socle 0.23.2) : une page restée ouverte (onglet en mémoire, écran d'accueil de l'iPhone) se recharge dès que le module annonce une nouvelle version, au lieu de garder l'ancien code (étiquettes de la 2.2.2 encore visibles après la 2.2.3).
+- **Confirmations dans la page** au lieu des boîtes « OK / Annuler » du navigateur : annuler l'arrivée prévue, arrêter le programme, supprimer un radiateur, donner les températures à tous les radiateurs. Celles du socle (mise à jour, sauvegarde…) passent aussi dans la page.
+- Socle 0.23.2 (avec 0.23.0 et 0.23.1 : historique du socle fiabilisé, courbe commune, table des routes portée à 96 ; sans effet sur l'historique des radiateurs, qui a le sien).
+
 ## 2.2.3 — couleurs de l'Espion
 - **Correctif : étiquettes rouges sur toute la largeur** (« cmd 8d », « autre format ») : leur classe portait le même nom qu'une fenêtre du socle (largeur 100 %). Les étiquettes ont maintenant leurs propres noms de couleurs.
 - **Couleurs cohérentes par type de message** : demande de rapport violet, rapport d'état vert, rapport du thermostat (8d, envoyé par le module) turquoise, consigne bleu, appairage ambre, accusé gris ; une commande inconnue en gris discret ; le rouge reste réservé aux trames d'un autre format.
