@@ -395,6 +395,10 @@ function tstr(t,withMs){const d=new Date(t);return pad(d.getHours())+":"+pad(d.g
 function agoTxt(ms){const s=Math.max(0,Math.round((Date.now()-at(ms))/1000));return s<120?s+" s":s<7200?Math.round(s/60)+" min":Math.round(s/3600)+" h"}
 
 // ---------- API
+// Confirmation dans la page (fenêtre du socle 0.23.2), sans boîte du navigateur : fn s'exécute sur « Confirmer ».
+function demander(msg,fn){$("cf-txt").textContent=msg;$("cf-ov").classList.add("v");
+  $("cf-non").onclick=()=>$("cf-ov").classList.remove("v");
+  $("cf-form").onsubmit=e=>{e.preventDefault();$("cf-ov").classList.remove("v");fn()}}
 async function act(q,okMsg){try{const r=await api("/api/action?"+q,{method:"POST"});if(r.ok===false){toast(r.error||"refusé");return false}if(okMsg)toast(okMsg);setTimeout(tick,350);return true}catch(e){toast("Module injoignable");return false}}
 async function tick(){
   if(document.hidden&&!SOCLE.demo)return;// page cachée : pas d'interrogation du module
@@ -520,11 +524,11 @@ function renderArrivee(){const st=S.st,M=st.maison||{},w=$("arrw");if(!w)return;
   w.innerHTML='<div class="arr">'+SVG_CAL+'<div class="t"><b>J\'arrive '+quandTxt(M.arrivee)+"</b><span class=\"small\">"+dt+'</span></div><a class="lnk" id="arr-mod">Modifier</a></div>'}
 document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mod,#arr-ok,#arr-no");if(!t)return;
   if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;$("arrw").innerHTML="";renderArrivee();return}
-  if(t.id==="arr-no"){S.arrEdit=false;if((S.st.maison||{}).arrivee&&confirm("Annuler l'arrivée prévue ?"))act("arrivee=0","Arrivée annulée");renderArrivee();return}
+  if(t.id==="arr-no"){S.arrEdit=false;if((S.st.maison||{}).arrivee)demander("Annuler l'arrivée prévue ?",()=>act("arrivee=0","Arrivée annulée"));renderArrivee();return}
   const v=$("arr-in").value,e2=v?Math.round(new Date(v).getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
   S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
 $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
-  if(M.prog===p){if(confirm("Arrêter le programme « "+b.textContent+" » ? Chaque pièce garde son réglage actuel."))act("programme=0","Programme arrêté");return}
+  if(M.prog===p){demander("Arrêter le programme « "+b.textContent+" » ? Chaque pièce garde son réglage actuel.",()=>act("programme=0","Programme arrêté"));return}
   act("programme="+p,p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
 $("rooms").onclick=e=>{const d=e.target.closest("[data-room]");if(d)openRoom(+d.dataset.room)};
 let sheetRoom=null;
@@ -702,7 +706,7 @@ $("pe-save").onclick=async()=>{const n=$("pe-nom").value.trim();if(!n){toast("No
   if(!ok)return;
   // Puis les réglages envoyés au radiateur (maximum, fenêtre, limite) : la fiche enregistrée est la dernière si elle est nouvelle.
   if(await act("piece_opts="+idx+"&max="+mx+"&pw="+(pw==="n"?100:pw)+"&win="+(win==="1"?1:0),"Radiateur enregistré"))show(S.peVers||"pieces")};
-$("pe-del").onclick=async()=>{if(!confirm("Supprimer ce radiateur et l'historique de sa pièce ?"))return;if(await act("suppr_piece="+S.editIdx,"Radiateur supprimé"))show("pieces")};
+$("pe-del").onclick=()=>demander("Supprimer ce radiateur et l'historique de sa pièce ?",async()=>{if(await act("suppr_piece="+S.editIdx,"Radiateur supprimé"))show("pieces")});
 
 // ---------- Dépannage
 function nameOf(id){if(!S.st)return"";const d=S.st.devices.find(x=>x.id===id);return d&&d.name||""}
@@ -823,7 +827,7 @@ $("pr-ok").onclick=()=>{const d=minOf($("pr-deb").value),f=minOf($("pr-fin").val
 $("pr-av-ok").onclick=()=>act("avance="+(+$("pr-av").value||48)+"&prix="+(+$("pr-px").value||0),"Enregistré");
 const dfQ=()=>"def_c="+$("df-c").value+"&def_e="+$("df-e").value+"&def_h="+$("df-h").value;
 $("df-ok").onclick=()=>act(dfQ(),"Températures par défaut enregistrées");
-$("df-tous").onclick=()=>{if(confirm("Donner ces températures à tous les radiateurs ? Ceux en confort, éco ou hors gel les reçoivent tout de suite."))act(dfQ()+"&tous=1","Envoyé à tous les radiateurs")};
+$("df-tous").onclick=()=>demander("Donner ces températures à tous les radiateurs ? Ceux en confort, éco ou hors gel les reçoivent tout de suite.",()=>act(dfQ()+"&tous=1","Envoyé à tous les radiateurs"));
 // ---------- navigation : celle du socle, avec les vues de l'appareil
 SOCLE.ajouterVue("room","home");SOCLE.ajouterVue("hist","hist",()=>loadHist(true));
 ["pieces","piece","surv","maison"].forEach(v=>SOCLE.ajouterVue(v,"plus"));SOCLE.ajouterVue("affichage","plus",afInit);SOCLE.surVue=SOCLE.surVue||{};
