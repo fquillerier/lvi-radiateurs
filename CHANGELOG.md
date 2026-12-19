@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.3 — couleurs de l'Espion
+- **Correctif : étiquettes rouges sur toute la largeur** (« cmd 8d », « autre format ») : leur classe portait le même nom qu'une fenêtre du socle (largeur 100 %). Les étiquettes ont maintenant leurs propres noms de couleurs.
+- **Couleurs cohérentes par type de message** : demande de rapport violet, rapport d'état vert, rapport du thermostat (8d, envoyé par le module) turquoise, consigne bleu, appairage ambre, accusé gris ; une commande inconnue en gris discret ; le rouge reste réservé aux trames d'un autre format.
+
 ## 2.2.2 — page radiateur allégée, puissance d'émission réglable
 - **Puissance d'émission réglable** (Plus › État du module, carte Espion radio) : de +10 dBm (maximum du CC1101, par défaut) à −30 dBm, enregistrée et appliquée au démarrage ; le journal l'indique à côté de la correction de fréquence. Utile seulement pour un radiateur tout proche, si un signal trop fort gêne.
 - **Page d'un radiateur** : plus de courbe « Dernières 24 h » ni de carte Énergie (kWh du jour, du mois et barres sur 30 jours). L'historique complet reste accessible par « Voir l'historique », et le total d'énergie du jour reste sur l'accueil.

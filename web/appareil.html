@@ -122,15 +122,21 @@ label.tg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4
 .fr .h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .t2{color:var(--muted)}
 .rs{color:var(--muted);font-size:11px}
-.k{font-family:system-ui,sans-serif;font-size:11px;border-radius:5px;padding:0 5px;background:var(--seg)}
-.k.c45{background:#dbeafe;color:#1e40af}
-.k.cdf{background:#dcfce7;color:#166534}
-.k.c19{background:#ede9fe;color:#5b21b6}
-.k.cx{background:#fee2e2;color:#991b1b}
-:root[data-theme=dark] .k.c45{background:#1e3a8a;color:#dbeafe}
-:root[data-theme=dark] .k.cdf{background:#14532d;color:#dcfce7}
-:root[data-theme=dark] .k.c19{background:#4c1d95;color:#ede9fe}
-:root[data-theme=dark] .k.cx{background:#7f1d1d;color:#fee2e2}
+.k{font-family:system-ui,sans-serif;font-size:11px;border-radius:5px;padding:0 5px;background:var(--seg);flex:none;white-space:nowrap}
+.k.t45{background:#dbeafe;color:#1e40af}
+.k.tdf{background:#dcfce7;color:#166534}
+.k.t19{background:#ede9fe;color:#5b21b6}
+.k.t8d{background:#ccfbf1;color:#115e59}
+.k.t00{background:#fef3c7;color:#92400e}
+.k.t01{background:var(--seg);color:var(--text)}
+.k.tinc{background:var(--seg);color:var(--muted)}
+.k.tx{background:#fee2e2;color:#991b1b}
+:root[data-theme=dark] .k.t45{background:#1e3a8a;color:#dbeafe}
+:root[data-theme=dark] .k.tdf{background:#14532d;color:#dcfce7}
+:root[data-theme=dark] .k.t19{background:#4c1d95;color:#ede9fe}
+:root[data-theme=dark] .k.t8d{background:#134e4a;color:#ccfbf1}
+:root[data-theme=dark] .k.t00{background:#78350f;color:#fef3c7}
+:root[data-theme=dark] .k.tx{background:#7f1d1d;color:#fee2e2}
 .d{font-family:system-ui,sans-serif;font-size:13px}
 .raw{color:var(--muted);word-break:break-all;margin-top:2px}
 .rx{font-family:system-ui,sans-serif;font-size:11px;color:var(--accent)}.fr.rg{cursor:pointer}.rep{display:none;margin-top:4px;padding-left:8px;border-left:2px solid var(--line);font-size:12px}.fr.ouv .rep{display:block}.rep>div{padding:2px 0}
@@ -381,7 +387,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 const COLORS=["#0f6b5f","#c2561f","#2563c9","#7a4cc2","#d4a017","#c2362c","#1f8a4c","#5c6b68","#b8327a","#0e7490","#8a5a00","#4b5563"];
 const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Éco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Éco","eco"],16:["Manuel","comfort"]};
 const modeOf=m=>m==null?null:(MODE[m]||["Mode "+m,""]);
-const CMD={"19":"demande de rapport","df":"rapport d'état","45":"consigne envoyée","01":"accusé","00":"appairage"};
+const CMD={"19":"demande de rapport","df":"rapport d'état","8d":"rapport du thermostat","45":"consigne envoyée","01":"accusé","00":"appairage"};
 const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
 // module millis -> local time
 function at(ms){return Date.now()-((S.st?S.st.now:0)+(Date.now()-S.clock)-ms)}
@@ -746,8 +752,8 @@ function groupeHtml(g){const n=g.f.length,fr=g.f[n-1];
   const det=n>1?'<div class="rep">'+g.f.map(f=>"<div>"+tstr(f.t,true)+" · "+(f.r===0?"émis":f.r+" dBm")+" · "+esc(f.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+'<div class="raw">'+esc(f.h)+"</div></div>").join("")+"</div>":"";
   return frameHtml(fr,g.f[0].t,n,g.id,det)}
 function frameHtml(fr,t0,n,gid,det){const x=fr.x;let who,kind;
-  if(x.from){who='<span title="'+x.from+" → "+x.to+'">'+esc(traceName(x.from))+" → "+esc(traceName(x.to))+"</span>";kind='<span class="k c'+(CMD[x.cmd]?x.cmd:"x")+'">'+esc(CMD[x.cmd]||("cmd "+x.cmd))+"</span>"}
-  else{who="?";kind='<span class="k cx">autre format</span>'}
+  if(x.from){who='<span title="'+x.from+" → "+x.to+'">'+esc(traceName(x.from))+" → "+esc(traceName(x.to))+"</span>";kind='<span class="k t'+(CMD[x.cmd]?x.cmd:"inc")+'">'+esc(CMD[x.cmd]||("cmd "+x.cmd))+"</span>"}
+  else{who="?";kind='<span class="k tx">autre format</span>'}
   if(n>1)kind+=' <b class="rx">×'+n+"</b>";
   let h='<div class="fr'+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+(fr.r===0?"":bars(fr.r))+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
   return h+(det||"")+"</div>"}
