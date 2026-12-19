@@ -14,6 +14,14 @@
 
 namespace lvi {
 
+// Puissances acceptées par le CC1101 à 868 MHz (table de RadioLib).
+static bool puissance_permise(int dbm) {
+    static const int ok[] = {-30, -20, -15, -10, -6, 0, 5, 7, 10};
+    for (int v : ok)
+        if (v == dbm) return true;
+    return false;
+}
+
 Radiateurs& radiateurs() {
     static Radiateurs r;
     return r;
@@ -83,6 +91,8 @@ void Radiateurs::demarrer() {
     uint8_t ec = 1;  // espion actif par défaut (50 messages, ~4 Ko) ; le choix fait dans l'application reste
     this->ecoute_pref_.load(&ec);
     this->ecoute_ = ec != 0;
+    int8_t pw = 10;
+    if (this->puissance_pref_.load(&pw) && puissance_permise(pw)) this->puissance_dbm_ = pw;
     this->ring_.set_capacity(this->ecoute_ ? 50 : 0);  // espion : 50 messages au plus (~4 Ko), tournant
     // Sauvegarde des paramètres : l'énergie cumulée est une donnée, pas un paramètre.
     socle::sauvegarde().exclure("energie");
@@ -94,10 +104,12 @@ void Radiateurs::demarrer() {
     // L'historique déjà enregistré reste consultable (il est en mémoire flash).
     this->load_history_();
 
-    if (radio().demarrer(RADIO_FREQ_HZ + this->settings_.corr_hz, RADIO_DEBIT_BD, RADIO_ECART_HZ, 203e3f))
-        socle::noyau().journal('S', "Radio CC1101 prête, module %s, correction %.1f kHz",
-                               id_text(this->remote_id()).c_str(), this->settings_.corr_hz / 1000);
-    else
+    if (radio().demarrer(RADIO_FREQ_HZ + this->settings_.corr_hz, RADIO_DEBIT_BD, RADIO_ECART_HZ, 203e3f)) {
+        if (this->puissance_dbm_ != 10) radio().reglerPuissance(this->puissance_dbm_);
+        socle::noyau().journal('S', "Radio CC1101 prête, module %s, correction %.1f kHz, émission %d dBm",
+                               id_text(this->remote_id()).c_str(), this->settings_.corr_hz / 1000,
+                               this->puissance_dbm_);
+    } else
         socle::noyau().journal('E', "Radio : %s", radio().erreur());
     radio().quandRecu([this](const std::vector<uint8_t>& pk, float foff, float rssi, uint8_t lqi) {
         this->on_packet(pk, foff, rssi, lqi);
@@ -798,6 +810,18 @@ bool Radiateurs::delete_room(size_t index) {
     return true;
 }
 
+bool Radiateurs::set_tx_power(int dbm) {
+    if (!puissance_permise(dbm)) return false;
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (dbm == this->puissance_dbm_) return true;
+    if (!radio().reglerPuissance((int8_t)dbm)) return false;
+    this->puissance_dbm_ = (int8_t)dbm;
+    int8_t v = this->puissance_dbm_;
+    this->puissance_pref_.save(&v);
+    JOURNAL_R(TAG, "puissance d'émission : %d dBm", dbm);
+    return true;
+}
+
 void Radiateurs::set_listening(bool on) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (on == this->ecoute_) return;
@@ -869,10 +893,10 @@ void Radiateurs::start_pairing() {
     this->pair_until_ms_ = millis() + PAIRING_MS;
     this->pair_last_beacon_ms_ = 0;
     this->pair_rx_ = 0;
-    this->set_result_("Appairage en cours (2 min) en tant que " + id_text(this->ctrl_id_) +
+    this->set_result_("Appairage en cours (2 min) en tant que " + id_text(this->remote_id()) +
                       " : mettez le radiateur en mode appairage (bouton du récepteur 5 s, voyant orange "
                       "clignotant).");
-    JOURNAL_R(TAG, "appairage : balises en tant que %s pendant 2 min", id_text(this->ctrl_id_).c_str());
+    JOURNAL_R(TAG, "appairage : balises en tant que %s pendant 2 min", id_text(this->remote_id()).c_str());
 }
 
 void Radiateurs::cancel_pairing(const char* why) {
