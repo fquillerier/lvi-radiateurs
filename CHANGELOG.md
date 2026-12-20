@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.14 — redémarrage plus rapide si la page ne répond plus
+
+- Socle 0.25.5 : après un échec du contrôle de la page web, le module réessaie toutes les 2 min et redémarre au 3e échec de suite (environ 5 min au lieu de 30).
+
 ## 2.2.13 — page web réactive sur Safari et iPhone
 
 - Socle 0.25.4 : une connexion ouverte d'avance par le navigateur sans rien demander (Safari, iPhone) ne bloque plus le serveur web jusqu'à 5 s. Elle est lâchée dès qu'une autre connexion attend, et au plus tard après 1,5 s.
