@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.18 — file d'attente des connexions corrigée
+
+- Socle 0.25.9 : les connexions ouvertes d'avance par le navigateur attendent dans une file de 8. Une connexion qui a envoyé sa demande n'est plus jamais jetée : seule la plus ancienne connexion muette peut céder sa place, et si la file est pleine de demandes, la nouvelle attend son tour. L'iPhone, qui ouvre jusqu'à 6 connexions d'un coup, est servi sans l'attente de 5 s de la 2.2.17.
+
 ## 2.2.17 — repli : connexions servies comme en 2.2.12
 
 - Socle 0.25.8 : retour au fonctionnement standard du serveur web (une connexion à la fois), sans la file d'attente des 2.2.14 à 2.2.16. Celle-ci jetait les connexions qui portaient la demande quand l'iPhone en ouvrait plusieurs d'un coup : la page et même /api/vie ne répondaient plus sur l'iPhone. Les autres corrections restent (cache Safari, redémarrage en 5 min si la page ne répond plus, journal sauvegardé à 1 min).
