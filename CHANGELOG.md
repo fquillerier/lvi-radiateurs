@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.17 — repli : connexions servies comme en 2.2.12
+
+- Socle 0.25.8 : retour au fonctionnement standard du serveur web (une connexion à la fois), sans la file d'attente des 2.2.14 à 2.2.16. Celle-ci jetait les connexions qui portaient la demande quand l'iPhone en ouvrait plusieurs d'un coup : la page et même /api/vie ne répondaient plus sur l'iPhone. Les autres corrections restent (cache Safari, redémarrage en 5 min si la page ne répond plus, journal sauvegardé à 1 min).
+
 ## 2.2.16 — correction du blocage de la page web, « rappel de consigne »
 
 - Socle 0.25.7 : la file d'attente des connexions (2.2.14) jetait des connexions saines dès qu'un navigateur en abandonnait une (erreur réseau relue par la bibliothèque ESP32) : plus rien n'était servi, même /api/vie, jusqu'au redémarrage. Corrigé.
