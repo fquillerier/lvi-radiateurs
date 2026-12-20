@@ -221,7 +221,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 <section class="view on" id="v-home">
     <div id="alerts"></div>
     <section class="card hero" id="house">
-      <div class="hrow" id="hsum"><div id="hring"></div><div class="hinfo"><div class="label" style="margin:0">La maison</div><div class="hnext" id="heating">—</div><div class="small" id="kw"></div><div class="tstat" id="hstat"></div></div></div>
+      <div class="hrow" id="hsum"><div id="hring"></div><div class="hinfo"><div class="label" style="margin:0">La maison</div><div class="hnext" id="heating">—</div><div class="tstat" id="hstat"></div></div></div>
       <div id="hmodew"><div class="chead" style="margin-top:14px"><div class="label" style="margin:0">Toute la maison</div><span class="mpill" id="hm-st"></span></div>
       <div class="hprog" id="hprog"><button data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Je suis là</button><button data-p="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/></svg>Je suis absent</button></div>
       <div class="sub" id="hm-txt"></div>
@@ -483,8 +483,6 @@ function renderHome(){
   const kw=known.reduce((a,r)=>a+r.power/100*r.watts,0)/1000;
   $("hring").innerHTML=ringHtml(avg==null?"—":f1(avg),"moyenne",avg==null?0:(avg-10)/12,"acc");
   $("heating").textContent=!known.length?"Pas encore de nouvelles":nh?plural(nh,"radiateur")+(nh>1?" chauffent":" chauffe"):"Aucun radiateur ne chauffe";
-  const ej=st.rooms.reduce((a,r)=>a+(r.ej&&r.ej.j?r.ej.j[r.ej.j.length-1]:0),0),prix=(st.maison||{}).prix||0;
-  $("kw").textContent=(known.length?f1(kw)+" kW en ce moment":"")+(ej>0?(known.length?" · ":"")+f1(ej)+" kWh aujourd'hui"+(prix?" ("+(ej*prix).toFixed(2).replace(".",",")+" €)":""):"");
   const wins=rooms.filter(windowOpen).map(r=>r.name),mutes=rooms.filter(r=>roomState(r).mute).length;
   $("hstat").textContent=wins.length?wins.join(", ")+" : fenêtre ouverte":mutes?plural(mutes,"radiateur")+" sans nouvelles":"";
   $("hsum").style.display=elemOn(0)?"":"none";$("hmodew").style.display=elemOn(1)?"":"none";
@@ -609,6 +607,10 @@ function chart(series,o){
   if(one&&!series[0].h.s.some(q=>q[1]!=null))g+='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="13" fill="var(--muted)">Ce radiateur ne remonte pas sa température</text>';
   return g+"</svg>";
 }
+function kwNow(rs){const k=rs.filter(r=>r.power!=null&&!roomState(r).mute);return k.length?k.reduce((a,r)=>a+r.power/100*(r.watts||0),0)/1000:null}
+function euros(v){return v.toFixed(2).replace(".",",")+" €"}
+function energyTiles(rs,kwh){const p=kwNow(rs),prix=(S.st.maison||{}).prix||0;
+  return '<div class="tile"><small>Puissance</small><b style="color:var(--ok)">'+(p==null?"—":f1(p)+" kW")+'</b><span>en ce moment</span></div><div class="tile"><small>Coût</small><b>'+(prix?euros(kwh*prix):"—")+'</b><span>'+(prix?"sur "+S.hh+" h · "+prix.toFixed(2).replace(".",",")+" €/kWh":"prix du kWh à saisir dans Maison")+"</span></div>"}
 function renderHist(){
   const st=S.st;if(!st)return;const rooms=st.rooms,H=S.hist;
   if(S.hroom!=="all"&&!rooms[S.hroom])S.hroom="all";
@@ -624,7 +626,7 @@ function renderHist(){
     $("hchart").innerHTML=any?chart(ser,{h:200}):'<div class="empty">Pas encore de relevé : le premier arrive '+st.interval+' min après le démarrage.</div>';
     $("hleg").innerHTML=ser.filter(se=>se.h.s.some(q=>q[1]!=null)).map(se=>'<span><i style="background:'+COLORS[se.i%COLORS.length]+'"></i>'+esc(se.r.name)+"</span>").join("");
     const kwh=ser.reduce((a,se)=>a+se.h.stats.kwh,0),hrs=ser.reduce((a,se)=>a+se.h.stats.hours,0);
-    $("htiles").innerHTML='<div class="tile"><small>Énergie estimée</small><b>'+f1(kwh)+' kWh</b><span>sur '+S.hh+" h"+'</span></div><div class="tile"><small>Temps de chauffe</small><b>'+f1(hrs)+' h</b><span>cumulé, à pleine puissance</span></div>';
+    $("htiles").innerHTML=energyTiles(rooms,kwh)+'<div class="tile"><small>Énergie estimée</small><b>'+f1(kwh)+' kWh</b><span>sur '+S.hh+" h"+'</span></div><div class="tile"><small>Temps de chauffe</small><b>'+f1(hrs)+' h</b><span>cumulé, à pleine puissance</span></div>';
     $("hlist").style.display="";
     $("hlist").innerHTML='<div class="lbl">Par pièce <span class="m">maxi · mini</span></div>'+ser.map(se=>{const s=se.h.stats,has=se.h.s.some(q=>q[1]!=null);
       return '<div class="mini" data-r="'+se.i+'"><div class="nm">'+esc(se.r.name)+"<small>"+(has||se.h.s.length?f1(s.hours)+" h de chauffe":"pas de relevé")+"</small></div><div>"+(has?chart([se],{h:44,axes:false,heat:true}):'<div style="text-align:center;color:var(--muted);font-size:12px">'+(se.h.s.length?"température non remontée":"—")+"</div>")+'</div><div class="mx">'+(s.max!=null?"<b>"+f1(s.max)+"°</b>"+f1(s.min)+"°":"—")+"</div></div>"}).join("");
@@ -633,7 +635,7 @@ function renderHist(){
     $("htitle").textContent=r.name;
     $("hchart").innerHTML=se.h.s.length?chart([se],{h:200}):'<div class="empty">Pas encore de relevé pour cette pièce.</div>';
     $("hleg").innerHTML='<span><i style="background:var(--accent)"></i>température</span><span><i style="background:var(--muted)"></i>consigne (pointillés)</span><span><i style="background:var(--warm)"></i>chauffe</span>';
-    $("htiles").innerHTML=s.max!=null||s.hours>0?'<div class="tile"><small>Mini</small><b style="color:var(--lo)">'+f1(s.min)+'°</b></div><div class="tile"><small>Maxi</small><b style="color:var(--hi)">'+f1(s.max)+'°</b></div><div class="tile"><small>Chauffe</small><b>'+f1(s.hours)+' h</b><span>'+s.share+' % du temps</span></div><div class="tile"><small>Énergie estimée</small><b>'+f1(s.kwh)+' kWh</b><span>'+(r.watts?"radiateur de "+r.watts+" W":"puissance à saisir")+"</span></div>"
+    $("htiles").innerHTML=s.max!=null||s.hours>0?'<div class="tile"><small>Mini</small><b style="color:var(--lo)">'+f1(s.min)+'°</b></div><div class="tile"><small>Maxi</small><b style="color:var(--hi)">'+f1(s.max)+'°</b></div>'+energyTiles([r],s.kwh)+'<div class="tile"><small>Chauffe</small><b>'+f1(s.hours)+' h</b><span>'+s.share+' % du temps</span></div><div class="tile"><small>Énergie estimée</small><b>'+f1(s.kwh)+' kWh</b><span>'+(r.watts?"radiateur de "+r.watts+" W":"puissance à saisir")+"</span></div>"
       :'<div class="tile" style="grid-column:1/-1"><small>Pas de données</small><span style="display:block;margin-top:4px">Le récepteur de ce radiateur n\'a pas encore renvoyé de température ou de chauffe.</span></div>';
     $("hlist").style.display="none";
   }
