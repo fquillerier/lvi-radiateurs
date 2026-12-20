@@ -116,7 +116,7 @@ const char* cmd_name(uint8_t cmd) {
         case 0x00:
             return "demande d'appairage";
         case 0x8d:
-            return "rapport d'état (thermostat)";
+            return "rappel de consigne";
         default:
             return "commande inconnue";
     }

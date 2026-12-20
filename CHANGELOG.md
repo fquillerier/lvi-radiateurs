@@ -1,5 +1,10 @@
 # Versions
 
+## 2.2.16 — correction du blocage de la page web, « rappel de consigne »
+
+- Socle 0.25.7 : la file d'attente des connexions (2.2.14) jetait des connexions saines dès qu'un navigateur en abandonnait une (erreur réseau relue par la bibliothèque ESP32) : plus rien n'était servi, même /api/vie, jusqu'au redémarrage. Corrigé.
+- Espion et journal : la trame 8d (envoyée régulièrement par le module ou un thermostat avec la température de la pièce, la consigne et le mode) s'appelle maintenant « rappel de consigne » au lieu de « rapport du thermostat ».
+
 ## 2.2.14 — page de nouveau accessible sur iPhone
 
 - Socle 0.25.6 : les connexions ouvertes d'avance par le navigateur attendent dans une petite file (4 au plus, fermées après 10 s sans requête) et le module sert la première qui parle. La 2.2.13 les coupait après 250 ms, ce qui empêchait l'iPhone (Safari, Chrome) d'afficher la page.
