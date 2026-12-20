@@ -1,8 +1,11 @@
 # Versions
 
-## 2.2.14 — redémarrage plus rapide si la page ne répond plus
+## 2.2.14 — page de nouveau accessible sur iPhone
 
-- Socle 0.25.5 : après un échec du contrôle de la page web, le module réessaie toutes les 2 min et redémarre au 3e échec de suite (environ 5 min au lieu de 30).
+- Socle 0.25.6 : les connexions ouvertes d'avance par le navigateur attendent dans une petite file (4 au plus, fermées après 10 s sans requête) et le module sert la première qui parle. La 2.2.13 les coupait après 250 ms, ce qui empêchait l'iPhone (Safari, Chrome) d'afficher la page.
+- Réponse « page inchangée » (304) corrigée, étiquette de cache calculée sur le contenu de la page : Safari ne peut plus garder une page vide.
+- Redémarrage automatique en 5 min environ si la page ne répond plus (au lieu de 30).
+- Journal copié en flash 1 min après le démarrage : une coupure de courant juste après une mise à jour ne l'efface plus.
 
 ## 2.2.13 — page web réactive sur Safari et iPhone
 
