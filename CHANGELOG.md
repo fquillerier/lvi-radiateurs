@@ -1,5 +1,8 @@
 # Versions
 
+## 2.2.10 — plus de blocage quand le téléphone ne lit plus
+- **Envois bornés** (socle 0.25.3) : quand un téléphone se met en veille ou passe par un répéteur en pleine réponse, le module ferme la connexion au lieu d'attendre jusqu'à 10 s par envoi, ce qui pouvait bloquer la boucle jusqu'au chien de garde et redémarrer le module. Les réponses des radiateurs (état, trames, historique) passent déjà par l'envoi du socle, rien d'autre ne change.
+
 ## 2.2.9 — page plus rapide à ouvrir
 - **Page gardée par le navigateur** (socle 0.25.2) : à l'ouverture, le module ne renvoie plus la page entière si elle n'a pas changé (réponse 304), elle s'affiche plus vite et le module reste libre pour la radio.
 - **Mise à jour sans redémarrage plus prudente** : elle ne se fait que si le module a au moins 120 Ko libres et un bloc de 80 Ko (au lieu de 100 et 64 Ko) ; sinon il redémarre d'abord, comme avant.
