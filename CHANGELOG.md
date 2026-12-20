@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.19 — contrôle de lvi.local
+
+- Socle 0.26.0 : le journal indique si l'annonce de lvi.local échoue (avec nouvel essai chaque minute) ; une minute après la connexion, le module vérifie que lvi.local répond, le note une fois, revérifie toutes les 15 min et relance l'annonce si elle ne répond pas.
+
 ## 2.2.18 — file d'attente des connexions corrigée
 
 - Socle 0.25.9 : les connexions ouvertes d'avance par le navigateur attendent dans une file de 8. Une connexion qui a envoyé sa demande n'est plus jamais jetée : seule la plus ancienne connexion muette peut céder sa place, et si la file est pleine de demandes, la nouvelle attend son tour. L'iPhone, qui ouvre jusqu'à 6 connexions d'un coup, est servi sans l'attente de 5 s de la 2.2.17.
