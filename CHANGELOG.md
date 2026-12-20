@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.8 — cartes Puissance et Coût dans l'historique
+- **Accueil** : la ligne « X kW en ce moment · Y kWh aujourd'hui (Z €) », trop longue, est retirée.
+- **Historique** : deux cartes au-dessus d'« Énergie estimée » et de « Temps de chauffe » : **Puissance** (en vert, en ce moment) et **Coût** (sur la période affichée, au prix du kWh réglé dans Plus › Maison). Dans la vue d'une pièce, elles se placent entre Mini/Maxi et Chauffe/Énergie, pour ce seul radiateur. Même présentation que le spa.
+
 ## 2.2.7 — mise à jour sans redémarrage préalable
 - **Mise à jour plus rapide** (socle 0.25.1) : quand la mémoire suffit (100 Ko libres, bloc de 64 Ko), la nouvelle version s'installe tout de suite, sans redémarrer d'abord. Si une installation directe échoue, la suivante redémarre avant d'installer, comme avant.
 - Socle 0.25.0 : nom réseau facultatif distinct du nom de l'appareil (inutilisé ici, http://lvi.local ne change pas).
