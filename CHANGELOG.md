@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.9 — page plus rapide à ouvrir
+- **Page gardée par le navigateur** (socle 0.25.2) : à l'ouverture, le module ne renvoie plus la page entière si elle n'a pas changé (réponse 304), elle s'affiche plus vite et le module reste libre pour la radio.
+- **Mise à jour sans redémarrage plus prudente** : elle ne se fait que si le module a au moins 120 Ko libres et un bloc de 80 Ko (au lieu de 100 et 64 Ko) ; sinon il redémarre d'abord, comme avant.
+
 ## 2.2.8 — cartes Puissance et Coût dans l'historique
 - **Accueil** : la ligne « X kW en ce moment · Y kWh aujourd'hui (Z €) », trop longue, est retirée.
 - **Historique** : deux cartes au-dessus d'« Énergie estimée » et de « Temps de chauffe » : **Puissance** (en vert, en ce moment) et **Coût** (sur la période affichée, au prix du kWh réglé dans Plus › Maison). Dans la vue d'une pièce, elles se placent entre Mini/Maxi et Chauffe/Énergie, pour ce seul radiateur. Même présentation que le spa.
