@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.13 — page web réactive sur Safari et iPhone
+
+- Socle 0.25.4 : une connexion ouverte d'avance par le navigateur sans rien demander (Safari, iPhone) ne bloque plus le serveur web jusqu'à 5 s. Elle est lâchée dès qu'une autre connexion attend, et au plus tard après 1,5 s.
+
 ## 2.2.12 — Espion : couleur par émetteur
 
 - Espion radio : une bande de couleur à gauche de chaque trame indique qui parle (orange : radiateur, bleu : thermostat ou télécommande, gris : ce module), avec une petite légende. Les étiquettes de message gardent leurs couleurs.
