@@ -1,5 +1,8 @@
 # Versions
 
+## 2.2.11 — port série lisible
+- **Port série épuré** : les avertissements de la bibliothèque web (« content length is zero », un par réponse sans contenu) et les traces radio en double avec l'Espion n'y sont plus affichés. Le journal du module et les erreurs restent.
+
 ## 2.2.10 — plus de blocage quand le téléphone ne lit plus
 - **Envois bornés** (socle 0.25.3) : quand un téléphone se met en veille ou passe par un répéteur en pleine réponse, le module ferme la connexion au lieu d'attendre jusqu'à 10 s par envoi, ce qui pouvait bloquer la boucle jusqu'au chien de garde et redémarrer le module. Les réponses des radiateurs (état, trames, historique) passent déjà par l'envoi du socle, rien d'autre ne change.
 
