@@ -118,7 +118,9 @@ input.id{font-family:var(--mono);text-transform:uppercase}
 .chipb.on{background:var(--accent);border-color:var(--accent);color:#fff}
 label.tg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-left:auto}
 .fr{padding:5px 10px;border-bottom:1px solid var(--line)}
-.fmini .fr{padding:4px 0}.fmini .fr:last-child{border-bottom:0}
+.fmini .fr{padding:4px 0 4px 8px}.fmini .fr:last-child{border-bottom:0}
+.fr{border-left:4px solid transparent}.fr.erad{border-left-color:#e8742a}.fr.eth{border-left-color:#2563c9}.fr.emo{border-left-color:#9aa6a3}
+.eleg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:0 0 6px}.eleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .fr .h{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .t2{color:var(--muted)}
 .rs{color:var(--muted);font-size:11px}
@@ -355,7 +357,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div class="row" style="margin:0"><button class="btn" id="bc" style="margin:0">Copier</button><button class="btn" id="be" style="margin:0">Exporter</button></div>
       <p class="small" style="margin:8px 0 0">Les 50 dernières trames gardées par le module, puis chaque nouvelle au fil de l'eau, tant que cette page reste ouverte. <span id="esp-compte"></span></p>
     </section>
-    <section class="card"><div id="win" class="fmini"><p class="small" style="margin:0">En attente de trames…</p></div></section>
+    <section class="card"><div class="eleg"><span><i style="background:#e8742a"></i>radiateur</span><span><i style="background:#2563c9"></i>thermostat ou télécommande</span><span><i style="background:#9aa6a3"></i>ce module</span></div><div id="win" class="fmini"><p class="small" style="margin:0">En attente de trames…</p></div></section>
 
   </section>
 <dialog id="dlg"><h3 id="dlg-t"></h3><p class="note" id="dlg-p" style="margin:0 0 8px"></p><input type="text" id="dlg-i" maxlength="23">
@@ -757,11 +759,21 @@ function grouper(fr){const k=cleTrame(fr);
 function groupeHtml(g){const n=g.f.length,fr=g.f[n-1];
   const det=n>1?'<div class="rep">'+g.f.map(f=>"<div>"+tstr(f.t,true)+" · "+(f.r===0?"émis":f.r+" dBm")+" · "+esc(f.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+'<div class="raw">'+esc(f.h)+"</div></div>").join("")+"</div>":"";
   return frameHtml(fr,g.f[0].t,n,g.id,det)}
+// Qui parle : ce module, un récepteur de radiateur (lié à une pièce ou qui envoie des rapports d'état), sinon un
+// thermostat ou une télécommande.
+// Qui émet : ce module, un radiateur (récepteur d'une pièce, ou appareil qui envoie des rapports d'état
+// ou des accusés, ou qui reçoit des consignes), sinon un thermostat ou une télécommande.
+S.rad=new Set();S.th=new Set();
+function emetteur(fr){const x=fr.x,st=S.st;if(fr.r===0||(st&&x.from===st.module_id))return"emo";if(!x.from)return"";
+  const cons=x.cmd==="8d"||x.cmd==="45"||x.cmd==="19";
+  if(cons){S.rad.add(x.to);S.th.add(x.from)}else if(x.cmd==="df")S.rad.add(x.from);
+  if(st&&st.rooms.some(r=>r.rx===x.from)||S.rad.has(x.from)&&!S.th.has(x.from))return"erad";
+  if(S.th.has(x.from))return"eth";return x.cmd==="01"?"erad":"eth"}
 function frameHtml(fr,t0,n,gid,det){const x=fr.x;let who,kind;
   if(x.from){who='<span title="'+x.from+" → "+x.to+'">'+esc(traceName(x.from))+" → "+esc(traceName(x.to))+"</span>";kind='<span class="k t'+(CMD[x.cmd]?x.cmd:"inc")+'">'+esc(CMD[x.cmd]||("cmd "+x.cmd))+"</span>"}
   else{who="?";kind='<span class="k tx">autre format</span>'}
   if(n>1)kind+=' <b class="rx">×'+n+"</b>";
-  let h='<div class="fr'+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+(fr.r===0?"":bars(fr.r))+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
+  let h='<div class="fr '+emetteur(fr)+(n>1?" rg":"")+'"'+(gid!=null?' data-g="'+gid+'"':"")+'><div class="h"><span class="t2">'+tstr(t0!=null?t0:fr.t,true)+"</span>"+(fr.r===0?"":bars(fr.r))+'<span class="rs">'+(fr.r===0?"émis":fr.r+" dBm")+"</span> "+kind+" <span>"+who+'</span></div><div class="d">'+esc(fr.d.replace(/^[0-9A-F]{8} -> [0-9A-F]{8}( \(diffusion\))? [^:\[]*\[[0-9a-f]{2}\]\s*:?\s*/,""))+"</div>";
   return h+(det||"")+"</div>"}
 // Liste complète, plus récentes en haut (comme le journal) : construite à l'ouverture, puis chaque nouvelle trame
 // est ajoutée en tête sans tout reconstruire.

@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.12 — Espion : couleur par émetteur
+
+- Espion radio : une bande de couleur à gauche de chaque trame indique qui parle (orange : radiateur, bleu : thermostat ou télécommande, gris : ce module), avec une petite légende. Les étiquettes de message gardent leurs couleurs.
+
 ## 2.2.11 — port série lisible
 - **Port série épuré** : les avertissements de la bibliothèque web (« content length is zero », un par réponse sans contenu) et les traces radio en double avec l'Espion n'y sont plus affichés. Le journal du module et les erreurs restent.
 
