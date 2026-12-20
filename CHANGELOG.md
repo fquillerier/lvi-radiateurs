@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.7 — mise à jour sans redémarrage préalable
+- **Mise à jour plus rapide** (socle 0.25.1) : quand la mémoire suffit (100 Ko libres, bloc de 64 Ko), la nouvelle version s'installe tout de suite, sans redémarrer d'abord. Si une installation directe échoue, la suivante redémarre avant d'installer, comme avant.
+- Socle 0.25.0 : nom réseau facultatif distinct du nom de l'appareil (inutilisé ici, http://lvi.local ne change pas).
+
 ## 2.2.6 — page web qui ne répondait plus après une coupure du Wi-Fi
 - **Serveur web surveillé** (socle 0.24.1) : après une coupure du Wi-Fi et l'ouverture du point d'accès de réglage, le serveur web pouvait ne pas reprendre le port 80, et la page restait muette jusqu'au débranchement. Le module vérifie maintenant toutes les 10 s que le port 80 écoute, relance le serveur sinon, et redémarre si ça ne suffit pas au bout de 2 min.
 - À chaque retour du Wi-Fi, l'adresse lvi.local et le serveur web sont relancés proprement.
