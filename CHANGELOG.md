@@ -1,5 +1,9 @@
 # Versions
 
+## 2.2.15 — « rappel de consigne »
+
+- Espion et journal : la trame 8d (envoyée régulièrement par le module ou un thermostat avec la température de la pièce, la consigne et le mode) s'appelle maintenant « rappel de consigne » au lieu de « rapport du thermostat ».
+
 ## 2.2.14 — page de nouveau accessible sur iPhone
 
 - Socle 0.25.6 : les connexions ouvertes d'avance par le navigateur attendent dans une petite file (4 au plus, fermées après 10 s sans requête) et le module sert la première qui parle. La 2.2.13 les coupait après 250 ms, ce qui empêchait l'iPhone (Safari, Chrome) d'afficher la page.

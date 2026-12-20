@@ -389,7 +389,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 const COLORS=["#0f6b5f","#c2561f","#2563c9","#7a4cc2","#d4a017","#c2362c","#1f8a4c","#5c6b68","#b8327a","#0e7490","#8a5a00","#4b5563"];
 const MODE={0:["Confort","comfort"],1:["Arrêt","off"],2:["Hors gel","frost"],3:["Éco","eco"],4:["Boost","comfort"],8:["Prog. · Confort","comfort"],11:["Prog. · Éco","eco"],16:["Manuel","comfort"]};
 const modeOf=m=>m==null?null:(MODE[m]||["Mode "+m,""]);
-const CMD={"19":"demande de rapport","df":"rapport d'état","8d":"rapport du thermostat","45":"consigne envoyée","01":"accusé","00":"appairage"};
+const CMD={"19":"demande de rapport","df":"rapport d'état","8d":"rappel de consigne","45":"consigne envoyée","01":"accusé","00":"appairage"};
 const S={adv:{},advOpen:false,pend:{},comfort:{},st:null,clock:0,frames:[],marks:[],view:"home",hist:null,hroom:"all",hh:24,histAt:0,dtab:"ecoute",editIdx:-1,online:false};
 // module millis -> local time
 function at(ms){return Date.now()-((S.st?S.st.now:0)+(Date.now()-S.clock)-ms)}
