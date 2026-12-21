@@ -11,8 +11,8 @@
 
 // Messages : sur le port série ; les plus utiles aussi dans le journal de l'application (type R : radiateurs).
 #define TAG "radiateurs"
-#define ESP_LOGI(tag, ...) log_i(__VA_ARGS__)
-#define ESP_LOGD(tag, ...) log_d(__VA_ARGS__)
+#define LOG_I(...) log_i(__VA_ARGS__)
+#define LOG_D(...) log_d(__VA_ARGS__)
 #define JOURNAL_R(tag, ...) socle::noyau().journal('R', __VA_ARGS__)
 
 namespace lvi {
@@ -21,7 +21,6 @@ namespace lvi {
 static const uint32_t TEST_MS = 8000;
 // Poll: one "report now" a second, like the E3, at most this many.
 static const uint8_t POLL_SENDS = 5;
-// Summary in the log and on the text sensor at most this often.
 // Pairing: the E3 beacons once a second and accepts a join request ~530 ms
 // after it (docs/PROTOCOL.md, Pairing).
 static const uint32_t PAIRING_MS = 120000;

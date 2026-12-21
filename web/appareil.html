@@ -156,10 +156,10 @@ label.tg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4
 .res{font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--bg)}
 .sw span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
 .sw input:checked+span:before{transform:translateX(20px)}
-dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);width:min(92vw,420px);padding:16px}
-dialog::backdrop{background:rgba(0,0,0,.35)}
-dialog h3{margin:0 0 8px;font-size:17px}
-dialog .row{justify-content:flex-end;margin-top:12px}
+
+
+
+
 .rarc.heat{stroke:var(--warm)}
 .rarc.acc{stroke:var(--accent)}
 .rgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -360,8 +360,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <section class="card"><div class="eleg"><span><i style="background:#e8742a"></i>radiateur</span><span><i style="background:#2563c9"></i>thermostat ou télécommande</span><span><i style="background:#9aa6a3"></i>ce module</span></div><div id="win" class="fmini"><p class="small" style="margin:0">En attente de trames…</p></div></section>
 
   </section>
-<dialog id="dlg"><h3 id="dlg-t"></h3><p class="note" id="dlg-p" style="margin:0 0 8px"></p><input type="text" id="dlg-i" maxlength="23">
-  <div class="row"><button class="btn" id="dlg-c">Annuler</button><button class="btn p" id="dlg-o">OK</button></div></dialog>
 <!--/VUES-->
 <!--MENU-->
     <div class="grp">Ma maison</div>
@@ -717,7 +715,6 @@ function nameOf(id){if(!S.st)return"";const d=S.st.devices.find(x=>x.id===id);re
 // Qualité de réception, mêmes seuils que les barres.
 function sigTxt(r){return r>-60?"excellent":r>-70?"bon":r>-80?"moyen":"faible"}
 function bars(r){const n=r>-60?4:r>-70?3:r>-80?2:1;let s='<span class="bars">';for(let i=1;i<=4;i++)s+='<i class="'+(i<=n?"on":"")+'" style="height:'+(i*2+2)+'px"></i>';return s+"</span>"}
-function roleOf(d){return d.cmds.some(c=>c==="df"||c==="01")?"rx":d.cmds.some(c=>c==="45"||c==="19")?"tx":"?"}
 function renderDep(){const st=S.st;
   if(document.activeElement!==$("crc"))$("crc").checked=st.crc;if(document.activeElement!==$("txpw")&&st.puissance!=null)$("txpw").value=String(st.puissance);if(document.activeElement!==$("ecoute"))$("ecoute").checked=st.ecoute!==false;
   $("sv").textContent=st.valid;$("so").textContent=st.other;$("swn").textContent=S.frames.length;$("sb").textContent=st.buffered+"/"+st.capacity;
@@ -727,9 +724,6 @@ $("crc").onchange=e=>act("crc="+(e.target.checked?1:0));
 $("txpw").onchange=e=>act("puissance="+e.target.value,"Puissance d'émission : "+e.target.selectedOptions[0].textContent);
 $("ecoute").onchange=e=>act("ecoute="+(e.target.checked?1:0),e.target.checked?"Espion activé":"Espion désactivé");
 $("pa-go").onclick=()=>{S.pairPrev=S.st.paired||"";act("appairer=1","Appairage lancé : maintenez le bouton du récepteur 5 s")};$("pa-stop").onclick=()=>act("appairer=0","Appairage annulé");
-function ask(t,p,v,cb){$("dlg-t").textContent=t;$("dlg-p").textContent=p;$("dlg-i").value=v||"";$("dlg").showModal();$("dlg-i").focus();
-  $("dlg-o").onclick=()=>{$("dlg").close();cb($("dlg-i").value.trim())};}
-$("dlg-c").onclick=()=>$("dlg").close();
 
 // Espion
 function info(fr){const b=fr.h.split(" ");if(!fr.e)return{from:null,to:null,cmd:null,b};return{from:b.slice(1,5).join("").toUpperCase(),to:b.slice(6,10).join("").toUpperCase(),cmd:b[10],b}}

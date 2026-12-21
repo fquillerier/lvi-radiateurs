@@ -19,7 +19,6 @@ class Radio {
     using Reception = std::function<void(const std::vector<uint8_t>&, float, float, uint8_t)>;
 
     bool demarrer(float freqHz, float debitBd, float ecartHz, float filtreHz);
-    bool presente() const { return ok_; }
     // À appeler dans la boucle : remet la trame reçue, s'il y en a une.
     void boucle();
     void quandRecu(Reception r) { recu_ = r; }
