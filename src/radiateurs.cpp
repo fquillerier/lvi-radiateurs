@@ -378,7 +378,7 @@ void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset
     if (this->test_ != TEST_NONE && from == this->test_to_) {
         char buf[32];
         snprintf(buf, sizeof(buf), " (%u ms, %.0f dBm)", (unsigned)(now - this->test_last_send_ms_), rssi);
-        this->finish_test_(std::string("Interrogation réussie") + buf + " : " + text, true);
+        this->finish_test_(std::string("Interrogation réussie") + buf + " : " + describe(p), true);
     }
 }
 
