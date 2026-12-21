@@ -90,7 +90,6 @@ class Radiateurs {
     void set_crc(bool on);
     void start_pairing();
     void cancel_pairing(const char* why);
-    uint32_t controller_id() const { return this->ctrl_id_; }
     void set_cold_threshold(float c);
     void set_keepalive_min(uint8_t m);
     std::string set_room_opts(size_t room, float max_c, int power, bool window);
@@ -252,9 +251,8 @@ class Radiateurs {
     bool energie_log_sale_{false};
     void fenetres_tick_();
     float temp_piece_(size_t i) const;  // température fraîche de la pièce, NAN sinon
-    bool jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours = 0) const;
+    bool jour_mois_(uint16_t& jour, uint16_t& mois) const;
     uint32_t depart_relance_(size_t i) const;
-    void energie_jours_(size_t i, socle::Web::Flux& j) const;
     void programme_tick_();
     uint8_t programme_voulu_();
     bool hist_dirty_{false};

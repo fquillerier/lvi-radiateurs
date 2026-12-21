@@ -134,7 +134,6 @@ class Registry {
     bool latest_link(uint32_t& from, uint32_t& to) const;
     uint32_t valid_frames() const { return this->valid_; }
     uint32_t other_frames() const { return this->other_; }
-    const std::string& last_other() const { return this->last_other_; }
 
   public:
     struct Dev {

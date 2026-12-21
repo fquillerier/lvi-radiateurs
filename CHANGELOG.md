@@ -1,5 +1,13 @@
 # Versions
 
+## 2.2.19 — revue du code
+
+- Le module ne calcule plus, à chaque rafraîchissement de la page, l'énergie des 30 derniers jours de chaque pièce : la page ne l'affiche plus depuis la 2.2.2.
+- Champs inutilisés retirés de l'état envoyé à la page (identifiant F1, état MQTT en double, nombre de relevés, vitesse de chauffe).
+- Code mort retiré : fenêtre de saisie et fonction de rôle de la page, accesseurs jamais appelés.
+- Socle 0.26.0 : commentaires nettoyés ; si l'annonce lvi.local échoue, une ligne au journal et un nouvel essai chaque minute.
+- Plus d'avertissement « ESP_LOGI redefined » à la compilation ; la description d'une trame reçue n'est plus fabriquée pour un message du port série qui n'est pas affiché.
+
 ## 2.2.18 — file d'attente des connexions corrigée
 
 - Socle 0.25.9 : les connexions ouvertes d'avance par le navigateur attendent dans une file de 8. Une connexion qui a envoyé sa demande n'est plus jamais jetée : seule la plus ancienne connexion muette peut céder sa place, et si la file est pleine de demandes, la nouvelle attend son tour. L'iPhone, qui ouvre jusqu'à 6 connexions d'un coup, est servi sans l'attente de 5 s de la 2.2.17.

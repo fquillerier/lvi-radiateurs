@@ -274,30 +274,14 @@ void Radiateurs::energy_tick_() {
     }
 }
 
-// Jour et mois (identifiants de EnergyLog) à l'heure française, `decalage_jours` avant aujourd'hui.
-bool Radiateurs::jour_mois_(uint16_t& jour, uint16_t& mois, int decalage_jours) const {
+// Jour et mois d'aujourd'hui (identifiants de EnergyLog), à l'heure française.
+bool Radiateurs::jour_mois_(uint16_t& jour, uint16_t& mois) const {
     uint32_t e = socle::noyau().epoch();
     struct tm t;
-    if (!e || !socle::noyau().heureLocale(e - (uint32_t)decalage_jours * 86400UL, t)) return false;
+    if (!e || !socle::noyau().heureLocale(e, t)) return false;
     jour = day_id(t.tm_year + 1900, t.tm_mon + 1, t.tm_mday);
     mois = month_id(t.tm_year + 1900, t.tm_mon + 1);
     return true;
-}
-
-// Énergie des 30 derniers jours (kWh, du plus ancien à aujourd'hui) et du mois en cours : {"j":[..],"m":x}.
-void Radiateurs::energie_jours_(size_t i, socle::Web::Flux& j) const {
-    uint16_t jour, mois;
-    if (!this->jour_mois_(jour, mois)) {
-        j += "null";
-        return;
-    }
-    j += "{\"j\":[";
-    for (int k = 29; k >= 0; k--) {
-        uint16_t d, m;
-        this->jour_mois_(d, m, k);
-        j.f("%s%.2f", k == 29 ? "" : ",", this->energie_log_.day(i, d) / 1000.0f);
-    }
-    j.f("],\"m\":%.2f}", this->energie_log_.month(i, mois) / 1000.0f);
 }
 
 float Radiateurs::temp_piece_(size_t i) const {
@@ -316,7 +300,7 @@ double Radiateurs::energie_kwh(size_t room) const { return room < 12 ? this->ene
 void Radiateurs::set_crc_filter(bool on) {
     this->crc_ = on;
     radio().filtreCrc(on);
-    ESP_LOGI(TAG, "filtre CRC radio %s", on ? "activé" : "désactivé (trames abîmées visibles)");
+    LOG_I("filtre CRC radio %s", on ? "activé" : "désactivé (trames abîmées visibles)");
 }
 
 // ---------------------------------------------------------------------------
@@ -347,18 +331,16 @@ void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset
         }
     }
 
-    std::string text = describe(p);
-    ESP_LOGI(TAG, "%s", text.c_str());
-    ESP_LOGD(TAG, "  brut %s | %.0f dBm, lqi %u, écart %.1f kHz", hex_bytes(p).c_str(), rssi, lqi,
-             freq_offset / 1000.0f);
-    if (is_e3_layout(p)) ESP_LOGD(TAG, "  champs %s", tags_text(p).c_str());
+    LOG_I("%s", describe(p).c_str());
+    LOG_D("  brut %s | %.0f dBm, lqi %u, écart %.1f kHz", hex_bytes(p).c_str(), rssi, lqi, freq_offset / 1000.0f);
+    if (is_e3_layout(p)) LOG_D("  champs %s", tags_text(p).c_str());
 
     if (!is_e3_layout(p) || !app_crc_ok(p)) return;
     uint32_t from = get_u32(p, 1), to = get_u32(p, 6);
     // Frequency correction from every good E3 frame (offset = signal - tuned).
     this->calibrate_(freq_offset, this->pair_ != PAIR_NONE);
     uint8_t cmd = p[10];
-    const uint32_t d0_id = 0xd0000000 | (this->ctrl_id_ & 0x00ffffff);
+    const uint32_t d0_id = this->remote_id();
     bool to_us = to == d0_id;
     if (this->pair_ == PAIR_JOINED && this->pair_as_ == d0_id && from == this->pair_rx_ && to == d0_id) {
         // Deco/Delta receivers (one-way): they repeat their request until accepted,
@@ -396,7 +378,7 @@ void Radiateurs::on_packet(const std::vector<uint8_t>& packet, float freq_offset
     if (this->test_ != TEST_NONE && from == this->test_to_) {
         char buf[32];
         snprintf(buf, sizeof(buf), " (%u ms, %.0f dBm)", (unsigned)(now - this->test_last_send_ms_), rssi);
-        this->finish_test_(std::string("Interrogation réussie") + buf + " : " + text, true);
+        this->finish_test_(std::string("Interrogation réussie") + buf + " : " + describe(p), true);
     }
 }
 
@@ -430,7 +412,7 @@ void Radiateurs::start_poll() {
     this->test_sends_ = 0;
     this->test_last_send_ms_ = 0;
     this->set_result_("Interrogation de " + id_text(to) + " en tant que " + id_text(from) + "...");
-    ESP_LOGI(TAG, "interrogation de %s en tant que %s", id_text(to).c_str(), id_text(from).c_str());
+    LOG_I("interrogation de %s en tant que %s", id_text(to).c_str(), id_text(from).c_str());
 }
 
 std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c) {
@@ -628,7 +610,7 @@ void Radiateurs::keepalive_tick_() {
         float room_c = known && rx->second.has_room ? rx->second.room_c : 20.0f;
         this->cmd_push_(this->report_(i, r.rx_id, room_c, set_c, mode, false), 2, 0);  // twice, 0.5 s apart
         this->last_tx_ms_[i] = now;
-        ESP_LOGD(TAG, "nouvelles à %s", std::string(r.name, strnlen(r.name, NAME_LEN)).c_str());
+        LOG_D("nouvelles à %s", std::string(r.name, strnlen(r.name, NAME_LEN)).c_str());
         return;  // one room per pass: the others follow 10 s apart
     }
 }
@@ -699,7 +681,7 @@ void Radiateurs::send_(const std::vector<uint8_t>& frame) {
     if (!radio().emettre(frame)) {
         JOURNAL_R(TAG, "%s", radio().erreur());
     } else {
-        ESP_LOGI(TAG, "émis %s", hex_bytes(frame).c_str());
+        LOG_I("émis %s", hex_bytes(frame).c_str());
         // In the listening window too (signal 0 dBm = sent by the module), so the
         // export shows what the module sent.
         std::vector<uint8_t> with_len = frame;
@@ -716,7 +698,7 @@ void Radiateurs::send_(const std::vector<uint8_t>& frame) {
 void Radiateurs::finish_test_(const std::string& msg, bool ok) {
     this->test_ = TEST_NONE;
     if (ok)
-        ESP_LOGI(TAG, "%s", msg.c_str());
+        LOG_I("%s", msg.c_str());
     else
         JOURNAL_R(TAG, "%s", msg.c_str());
     this->set_result_(msg);
@@ -949,7 +931,7 @@ void Radiateurs::pairing_tick_() {
         if (this->pair_last_beacon_ms_ == 0 || now - this->pair_last_beacon_ms_ >= 1000) {
             this->pair_last_beacon_ms_ = now;
             // The call of the Deco/Delta remotes.
-            this->send_(build_call(0xd0000000 | (this->ctrl_id_ & 0x00ffffff)));
+            this->send_(build_call(this->remote_id()));
         }
         return;
     }

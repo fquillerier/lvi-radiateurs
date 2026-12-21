@@ -25,7 +25,6 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
     j += ",\"puissance\":" + std::to_string(this->puissance_dbm_);
     j += ",\"result\":" + json_str(this->result_);
     j += ",\"testing\":" + std::string(this->test_ != TEST_NONE ? "true" : "false");
-    j += ",\"ctrl\":" + json_str(id_text(this->ctrl_id_));
     j += ",\"module_id\":" + json_str(id_text(this->remote_id()));
     j += ",\"pending\":" + std::to_string(this->cmd_n_);
     j += ",\"keepalive\":" + std::to_string(this->keepalive_min_);
@@ -35,8 +34,6 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
          "}";
     j += ",\"time_ok\":" + std::string(this->epoch_min_() ? "true" : "false");
     j += ",\"cold\":" + json_num1(this->settings_.cold_c10 / 10.0f);
-    j += ",\"mqtt\":{\"enabled\":" + std::string(socle::mqtt().actif() ? "true" : "false") +
-         ",\"connected\":" + (socle::mqtt().connecte() ? "true" : "false") + "}";
     j += ",\"pairing\":" + std::to_string((int)this->pair_);
     j += ",\"pair_left\":" +
          std::to_string(this->pair_ == PAIR_BEACON ? (int32_t)(this->pair_until_ms_ - now) / 1000 : 0);
@@ -60,8 +57,7 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
     j += ",\"buffered\":" + std::to_string(this->ring_.size()) +
          ",\"capacity\":" + std::to_string(this->ring_.capacity());
     j += ",\"last\":" + std::to_string(this->ring_.last_seq());
-    j += ",\"hist_used\":" + std::to_string(this->history_.size()) +
-         ",\"hist_capacity\":" + std::to_string(this->history_.capacity());
+    j += ",\"hist_capacity\":" + std::to_string(this->history_.capacity());
 
     const auto& devs = this->registry_.devices();
     j += std::string(",\"complet\":") + (complet ? "true" : "false") + ",\"devices\":[";
@@ -141,8 +137,6 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
                 j.f(",\"fma\":%d", (int)((int32_t)(this->fw_jusqua_[i] - millis()) / 1000));
             else
                 j += ",\"fma\":null";
-            j.f(",\"vit\":%s,\"ej\":", n1(a, true, this->pieces2_.vitesse[i]));
-            this->energie_jours_(i, j);
             j.f(",\"off\":%s,\"max\":%s,\"pw\":%d,\"win\":%s", n1(a, true, o.offset_c10 / 10.0f),
                 n1(b2, true, o.max_c10 / 10.0f), (int)power_step(o.power), o.window ? "true" : "false");
         }
