@@ -6,6 +6,7 @@
 - Un radiateur réglé à la main garde son réglage, même au changement d'horaire et après un redémarrage, jusqu'au prochain appui sur l'un des deux boutons (ou jusqu'à la relance d'une arrivée prévue). L'accueil indique lesquels sont réglés à part.
 - « Arrêter le programme » est maintenant un lien sous les boutons.
 - « J'arrive le… » : Annuler ferme la saisie ; « Supprimer l'arrivée » est un bouton à part.
+- Dates et heures choisies dans des listes, toujours en 24 h et en français, quelle que soit la langue du navigateur.
 - L'écran n'est plus reconstruit à chaque rafraîchissement : un appui n'est plus perdu.
 - Module injoignable : valeurs grisées avec leur heure, commandes en pause (socle 0.27.0).
 - Clavier et lecteurs d'écran : onglets, menus, tuiles et fenêtres utilisables sans souris ; contrastes renforcés.

@@ -216,7 +216,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .arr{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
 .arr svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .arr .t{flex:1;min-width:0}.arr .t b{display:block;font-weight:600}
-.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf input{flex:1;min-width:180px}
+.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf select{flex:1;min-width:120px;min-height:44px}
 
 <!--/STYLE-->
 <!--VUES-->
@@ -314,8 +314,8 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <section class="card form">
       <div class="label">Je suis là</div>
       <p class="note" style="margin:0 0 8px">Confort entre ces heures, éco le reste du temps (toutes les pièces).</p>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><input type="time" id="pr-deb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-fin" step="900"></label></div>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><input type="time" id="pr-wdeb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-wfin" step="900"></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><select id="pr-deb" style="width:100%"></select></label><label style="flex:1"><b>Éco à</b><select id="pr-fin" style="width:100%"></select></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><select id="pr-wdeb" style="width:100%"></select></label><label style="flex:1"><b>Éco à</b><select id="pr-wfin" style="width:100%"></select></label></div>
       <button class="btn p" id="pr-ok">Enregistrer les heures</button>
     </section>
     <section class="card form">
@@ -509,6 +509,12 @@ function renderHome(){
   renderHouse();
 }
 const hhmm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
+// Listes d'heures (au quart d'heure) et de jours : les champs heure et date du navigateur suivent sa langue (AM/PM).
+const HEURES=Array.from({length:96},(_,k)=>"<option>"+hhmm(k*15)+"</option>").join("");
+function poserHeure(s,v){if(!s.options.length)s.innerHTML=HEURES;if(![...s.options].some(o=>o.value===v)){const o=new Option(v,v);s.add(o,[...s.options].findIndex(x=>x.value>v))}s.value=v}
+const jourVal=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const joursOpts=n=>Array.from({length:n+1},(_,k)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);
+  return'<option value="'+jourVal(d)+'">'+(k===0?"aujourd'hui":k===1?"demain":d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+"</option>"}).join("");
 // Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
 // éco sinon. Je suis absent : hors gel. Chaque appui aligne toutes les pièces sur la maison, aussi sur le bouton déjà
 // choisi ; une pièce réglée ensuite à la main garde son réglage jusqu'à l'appui suivant.
@@ -529,9 +535,8 @@ const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 const quandTxt=e=>{const d=new Date(e*1000);return JOURS[d.getDay()]+" "+d.getDate()+" à "+pad(d.getHours())+":"+pad(d.getMinutes())};
 function renderArrivee(){const st=S.st,M=st.maison||{},w=$("arrw");if(!w)return;
   if(M.prog===1||!st.rooms.some(r=>r.rx)){poser(w,"");return}
-  if(S.arrEdit){if(!w.querySelector("#arr-in")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);d.setMinutes(0,0,0);
-      const v=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":00";
-      poser(w,'<div class="arrf"><input type="datetime-local" id="arr-in" value="'+v+'"><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button>'+(M.arrivee?'<button class="btn d" id="arr-sup">Supprimer l\'arrivée</button>':"")+"</div>")}
+  if(S.arrEdit){if(!w.querySelector("#arr-j")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);if(!M.arrivee)d.setMinutes(0,0,0);
+      poser(w,'<div class="arrf"><select id="arr-j" aria-label="Jour d\'arrivée">'+joursOpts(59)+'</select><select id="arr-h" aria-label="Heure d\'arrivée"></select><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button>'+(M.arrivee?'<button class="btn d" id="arr-sup">Supprimer l\'arrivée</button>':"")+"</div>");$("arr-j").value=jourVal(d);poserHeure($("arr-h"),hhmm(d.getHours()*60+d.getMinutes()))}
     return}
   if(!M.arrivee){poser(w,'<button class="btn wide" id="arr-set" style="margin-top:10px">'+SVG_CAL.replace("<svg",'<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8"')+" J'arrive le…</button>");return}
   const ds=(M.departs||[]).map((t,i)=>({t,n:st.rooms[i]&&st.rooms[i].name})).filter(x=>x.t&&x.n).sort((a,b)=>a.t-b.t);
@@ -541,7 +546,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mo
   if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;renderArrivee();return}
   if(t.id==="arr-no"){S.arrEdit=false;renderArrivee();return}
   if(t.id==="arr-sup"){demander("Supprimer l'arrivée prévue ?",()=>{S.arrEdit=false;act("arrivee=0","Arrivée supprimée")});return}
-  const v=$("arr-in").value,e2=v?Math.round(new Date(v).getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
+  const v=$("arr-j").value,e2=v?Math.round(new Date(v+"T"+$("arr-h").value+":00").getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
   S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
 $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
   act("programme="+p,M.prog===p?"Toutes les pièces suivent à nouveau la maison":p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
@@ -843,8 +848,8 @@ function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480
   const rooms=st.rooms,days=rooms.length?st.hist_capacity/rooms.length*st.interval/1440:0;
   $("relnote").textContent=rooms.length?"Le module garde environ "+(days>=2?Math.round(days)+" jours":Math.round(days*24)+" heures")+" d'historique ("+plural(rooms.length,"pièce")+").":"";
   const fm=document.activeElement;
-  if(fm!==$("pr-deb"))$("pr-deb").value=hhmm(M.debut);if(fm!==$("pr-fin"))$("pr-fin").value=hhmm(M.fin);
-  if(fm!==$("pr-wdeb"))$("pr-wdeb").value=hhmm(M.wdebut!=null?M.wdebut:510);if(fm!==$("pr-wfin"))$("pr-wfin").value=hhmm(M.wfin!=null?M.wfin:1380);
+  if(fm!==$("pr-deb"))poserHeure($("pr-deb"),hhmm(M.debut));if(fm!==$("pr-fin"))poserHeure($("pr-fin"),hhmm(M.fin));
+  if(fm!==$("pr-wdeb"))poserHeure($("pr-wdeb"),hhmm(M.wdebut!=null?M.wdebut:510));if(fm!==$("pr-wfin"))poserHeure($("pr-wfin"),hhmm(M.wfin!=null?M.wfin:1380));
   if(fm!==$("pr-av"))$("pr-av").value=M.avance||48;if(fm!==$("pr-px"))$("pr-px").value=M.prix!=null?M.prix:0.2;
   if(fm!==$("df-c"))$("df-c").value=M.dc;if(fm!==$("df-e"))$("df-e").value=M.de;if(fm!==$("df-h"))$("df-h").value=M.dh}
 const minOf=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||"");return m?+m[1]*60+ +m[2]:null};
