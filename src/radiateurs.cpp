@@ -437,7 +437,7 @@ std::string Radiateurs::room_command_main(size_t room, uint8_t mode, float setpo
     std::string err = this->room_command(room, mode, setpoint_c);
     if (!err.empty()) return err;
     this->aligner_[room] = false;
-    if (this->maison_.prog != PROG_AUCUN && this->pieces2_.regle[room] != 3 && !this->autonome_(room)) {
+    if (this->maison_.prog != PROG_AUCUN && !this->autonome_(room)) {
         this->autonomes_ |= (uint16_t)(1u << room);
         this->autonomes_pref_.save(&this->autonomes_);
         JOURNAL_R(TAG, "%s : réglée à la main, ne suit plus la maison", this->rooms_.rooms[room].name);
@@ -778,7 +778,6 @@ bool Radiateurs::delete_room(size_t index) {
         this->link_[i] = this->link_[i + 1];
         this->energy_.wh[i] = this->energy_.wh[i + 1];
         this->energy_seen_s_[i] = this->energy_seen_s_[i + 1];
-        this->pieces2_.regle[i] = this->pieces2_.regle[i + 1];
         this->pieces2_.fen_module[i] = this->pieces2_.fen_module[i + 1];
         this->pieces2_.vitesse[i] = this->pieces2_.vitesse[i + 1];
         this->aligner_[i] = this->aligner_[i + 1];

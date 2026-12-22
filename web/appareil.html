@@ -275,8 +275,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <details class="adv" id="pe-adv"><summary>Réglages avancés</summary>
       <label><b>Température maximale (°C)</b><input type="number" id="pe-max" min="5.5" max="30" step="0.5" placeholder="30"></label>
       <p class="note" style="margin:0">Plafond de la consigne confort, appliqué par le module.</p>
-      <label><b>Programme de la maison</b><select id="pe-regle"><option value="0">Suit la maison</option><option value="1">Toujours éco</option><option value="2">Toujours hors gel</option><option value="3">Hors programme (réglage à la main)</option></select></label>
-      <p class="note" style="margin:0">Appliqué à chaque appui sur « Je suis là » ou « Je suis absent » (absent : hors gel, sauf hors programme).</p>
       <label><b>Détection fenêtre ouverte</b><select id="pe-win"><option value="n">Désactivée</option><option value="m">Par le module (chute de température)</option><option value="1">Par le radiateur</option><option value="0">Par le radiateur, désactivée</option></select></label>
       <p class="note" style="margin:0">Fenêtre ouverte détectée : hors gel le temps de l'aération, puis retour au mode précédent. Par le module : une baisse d'1 °C en 10 min, hors gel 30 min (il faut 6 min au moins pour la voir).</p>
       <label><b>Limitation de puissance</b><select id="pe-pw"><option value="n">Non prise en charge par ce radiateur</option><option value="55">55 %</option><option value="70">70 %</option><option value="100">100 % (sans limite)</option></select></label>
@@ -320,7 +318,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     </section>
     <section class="card form">
       <div class="label">Températures de la maison</div>
-      <p class="note" style="margin:0 0 8px">Remises à tous les radiateurs à chaque appui sur « Je suis là » ou « Je suis absent », sauf ceux hors programme.</p>
+      <p class="note" style="margin:0 0 8px">Remises à tous les radiateurs à chaque appui sur « Je suis là » ou « Je suis absent ».</p>
       <div class="row" style="flex-wrap:nowrap;gap:8px"><label style="flex:1"><b>Confort</b><input type="number" id="df-c" min="5.5" max="30" step="0.5"></label><label style="flex:1"><b>Éco</b><input type="number" id="df-e" min="5.5" max="19" step="0.5"></label><label style="flex:1"><b>Hors gel</b><input type="number" id="df-h" min="5" max="10" step="0.5"></label></div>
       <div class="row"><button class="btn p" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
     </section>
@@ -704,7 +702,7 @@ function devOptions(sel,want,current){const st=S.st;const list=st.devices.filter
   sel.innerHTML='<option value="">— choisir parmi les appareils entendus —</option>'+list.map(d=>'<option value="'+d.id+'"'+(d.id===current?" selected":"")+">"+d.id+(d.name?" · "+esc(d.name):"")+"</option>").join("")}
 // Retour et enregistrement : vers la pièce si on vient de sa page, sinon vers la liste des radiateurs.
 function editRoom(i,pre){S.editIdx=i;S.peVers=S.peRetour&&i>=0?"room":"pieces";S.peRetour=false;$("pe-back").dataset.go=S.peVers;const r=i>=0?S.st.rooms[i]:Object.assign({name:"",watts:"",rx:""},pre||{});
-  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-regle").value=String(r.regle||0);$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
+  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
   devOptions($("pe-rx-s"),"rx",r.rx);$("pe-del").style.display=i>=0?"":"none";
   // Nouveau radiateur sans récepteur connu : on commence par l'appairage (étape 1), puis la fiche (étape 2).
   const etape1=i<0&&!r.rx;S.peStep=etape1?1:2;
@@ -727,7 +725,7 @@ $("pe-pw").onchange=e=>$("pe-cew").style.display=e.target.value==="n"?"none":"";
 $("pe-save").onclick=async()=>{const n=$("pe-nom").value.trim();if(!n){toast("Nom de pièce manquant");return}
   const win=$("pe-win").value,pw=$("pe-pw").value,mx=Math.min(30,Math.max(5.5,Math.round((+$("pe-max").value||30)*2)/2));
   const idx=S.editIdx>=0?S.editIdx:S.st.rooms.length;
-  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win==="1"||win==="0"?1:0)+"&p_regle="+$("pe-regle").value+"&p_fm="+(win==="m"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
+  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win==="1"||win==="0"?1:0)+"&p_fm="+(win==="m"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
   if(!ok)return;
   // Puis les réglages envoyés au radiateur (maximum, fenêtre, limite) : la fiche enregistrée est la dernière si elle est nouvelle.
   if(await act("piece_opts="+idx+"&max="+mx+"&pw="+(pw==="n"?100:pw)+"&win="+(win==="1"?1:0),"Radiateur enregistré"))show(S.peVers||"pieces")};
@@ -840,7 +838,7 @@ function demo(path){
       const ts=s.map(p=>p[1]),hrs=s.reduce((a,p)=>a+p[3]/100,0)/6;return{i,stats:{min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,hours:+hrs.toFixed(1),share:s.length?Math.round(s.filter(p=>p[3]>0).length/s.length*100):0,kwh:+(hrs*r.watts/1000).toFixed(1)},s}})})}
   const ms=dms(),dev=(id,to,c,r,cmds,room,set,mode,power,ago)=>({id,to,name:(D.rooms.find(x=>x.rx===id)?"Radiateur "+D.rooms.find(x=>x.rx===id).name:""),count:c,rssi:r,foff:12.1,cmds,room,set,mode,power,ms:ms-ago*1000});
   const devices=[dev("D0E06571","D03A8B6C",14,-56,["df","01"],20.8,21,8,100,40),dev("D03A8B6C","D0E06571",3,-62,["45"],20.4,21,8,0,300),dev("F12207B4","D03A9C21",9,-79,["df","01"],15.2,7,2,0,95),dev("D03A9C21","F12207B4",2,-74,["45"],19.1,17,3,0,1200)];
-  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},regle:0,aut:!!(D.aut||{})[r.name],fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
+  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},aut:!!(D.aut||{})[r.name],fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
   return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:50,last:D.seq,hist_used:420,hist_capacity:750,
     devices,rooms:D.rooms.map(room),module:{name:"lvi",uptime:108000,heap:118000,wifi:{ssid:"Maison",rssi:-58,ip:"192.168.1.43"},mac:"A0:B7:65:12:34:56",ha:false,maj:{etat:2,actuelle:"0.6.2",derniere:"0.7.0",resume:"Pilotage depuis l'Accueil",lien:"",progression:0,depot:"fquillerier/esphome-clevertouch-radio",choix:true,erreur:""}}})}
 function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480,fin:1320,dc:19,de:17,dh:5};

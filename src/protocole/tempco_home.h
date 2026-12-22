@@ -170,9 +170,6 @@ class HistoryDevice {
 // Saturday and Sunday (`weekend`) use their own window (`wstart`, `wend`).
 uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,
                       bool weekend);
-// A room's own rule against the house program: 0 follows the house, 1 always eco, 2 always frost, 3 out of
-// the program (set by hand). "Je suis absent" puts every room of the program in frost.
-uint8_t room_rule_mode(uint8_t house_mode, uint8_t rule);
 // "J'arrive le…": when to start heating a room so it reaches `target_c` at `arrival` (epoch s), heating at
 // `rate_c_h` (°C per hour), never earlier than `max_h` hours before; temperature unknown (NAN): `max_h`.
 uint32_t preheat_start(uint32_t arrival, float temp_c, float target_c, float rate_c_h, float max_h);

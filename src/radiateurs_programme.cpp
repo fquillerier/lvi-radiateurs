@@ -29,7 +29,7 @@ uint8_t Radiateurs::programme_voulu_() {
 
 // « J'arrive le… » : heure de départ de la relance de la pièce (epoch), 0 sans arrivée prévue.
 uint32_t Radiateurs::depart_relance_(size_t i) const {
-    if (!this->maison2_.arrivee || i >= 12 || this->pieces2_.regle[i] == 3) return 0;
+    if (!this->maison2_.arrivee || i >= 12) return 0;
     // La relance aligne la pièce : sa cible est le confort de la maison.
     float cible = std::min(this->maison_.def_c10[SLOT_CONFORT], this->max_of_(i)) / 10.0f;
     return preheat_start(this->maison2_.arrivee, this->temp_piece_(i), cible, this->pieces2_.vitesse[i],
@@ -41,10 +41,9 @@ void Radiateurs::aligner_piece_(size_t i) {
     this->temps_pref_.save(&this->temps_);
 }
 
-// Toutes les pièces reprennent les réglages de la maison, sauf celles hors programme.
+// Toutes les pièces reprennent les réglages de la maison.
 void Radiateurs::aligner_maison_() {
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
-        if (this->pieces2_.regle[i] == 3) continue;
         align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
         this->aligner_[i] = true;
     }
@@ -74,7 +73,7 @@ void Radiateurs::programme_tick_() {
     uint8_t maison = this->programme_voulu_();
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         if (this->rooms_.rooms[i].rx_id == 0 || this->fw_jusqua_[i]) continue;  // fenêtre ouverte : on attend
-        uint8_t voulu = room_rule_mode(maison, this->pieces2_.regle[i]);
+        uint8_t voulu = maison;
         uint32_t depart = maintenant ? this->depart_relance_(i) : 0;
         if (depart && maintenant >= depart) {
             if (!this->rel_[i]) {
@@ -214,17 +213,11 @@ std::string Radiateurs::set_avance_prix(int avance_h, float prix) {
     return "";
 }
 
-void Radiateurs::set_room_regle(size_t room, uint8_t regle, bool fenetre_module) {
+void Radiateurs::set_room_fenetre(size_t room, bool fenetre_module) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    if (room >= 12 || regle > 3) return;
-    if (this->pieces2_.regle[room] != regle && this->autonome_(room)) {
-        this->autonomes_ ^= (uint16_t)(1u << room);  // le bit est à 1 ici
-        this->autonomes_pref_.save(&this->autonomes_);
-    }
-    this->pieces2_.regle[room] = regle;
+    if (room >= 12) return;
     this->pieces2_.fen_module[room] = fenetre_module ? 1 : 0;
     this->pieces2_pref_.save(&this->pieces2_);
-    this->prog_applique_[room] = 0xff;
 }
 
 std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {

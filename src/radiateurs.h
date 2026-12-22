@@ -65,7 +65,7 @@ class Radiateurs {
     std::string house_command(uint8_t mode);
     std::string room_poll(size_t room);
     void set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit);
-    void set_room_regle(size_t room, uint8_t regle, bool fenetre_module);
+    void set_room_fenetre(size_t room, bool fenetre_module);
     size_t room_count() const { return this->rooms_.n; }
     uint32_t remote_id() const { return 0xd0000000 | (this->ctrl_id_ & 0x00ffffff); }
 
@@ -242,9 +242,9 @@ class Radiateurs {
     };
     Maison2 maison2_{};
     Pref maison2_pref_{"maison2"};
-    // Par pièce : règle face au programme, fenêtre détectée par le module, vitesse de chauffe apprise.
+    // Par pièce : fenêtre détectée par le module, vitesse de chauffe apprise.
     struct Pieces2 {
-        uint8_t regle[12]{};
+        uint8_t inutilise[12]{};  // exceptions au programme, retirées en 2.3.0 ; gardé pour relire les réglages
         uint8_t fen_module[12]{};
         float vitesse[12]{0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
     };

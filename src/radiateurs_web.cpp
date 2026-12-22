@@ -82,9 +82,8 @@ void Radiateurs::routes_() {
             else
                 this->set_room_caps(index < 0 ? this->room_count() - 1 : (size_t)index, arg("p_cw") == "1",
                                     arg("p_cp") == "1", (float)atof(arg("p_off").c_str()), arg("p_ce") == "1");
-            if (err.empty() && w.a("p_regle"))
-                this->set_room_regle(index < 0 ? this->room_count() - 1 : (size_t)index,
-                                     (uint8_t)atoi(arg("p_regle").c_str()), arg("p_fm") == "1");
+            if (err.empty() && w.a("p_fm"))
+                this->set_room_fenetre(index < 0 ? this->room_count() - 1 : (size_t)index, arg("p_fm") == "1");
         }
         if (w.a("suppr_piece")) this->delete_room((size_t)atoi(arg("suppr_piece").c_str()));
         if (w.a("releve")) this->set_sample_interval((uint16_t)atoi(arg("releve").c_str()));

@@ -2,7 +2,7 @@
 
 ## 2.3.0 — « Je suis là » aligne tous les radiateurs, page plus claire
 
-- « Je suis là » et « Je suis absent » remettent à tous les radiateurs les températures de la maison (Plus › Maison), même si le bouton est déjà choisi. Les températures réglées pièce par pièce sont remplacées. Les pièces « Toujours éco », « Toujours hors gel » et « Hors programme » gardent leur règle.
+- « Je suis là » et « Je suis absent » remettent à tous les radiateurs les températures de la maison (Plus › Maison), même si le bouton est déjà choisi. Les températures réglées pièce par pièce sont remplacées. Les exceptions par radiateur (« Toujours éco », « Toujours hors gel », « Hors programme ») sont supprimées : ces pièces suivent aussi la maison, dès la mise à jour.
 - Un radiateur réglé à la main garde son réglage, même au changement d'horaire et après un redémarrage, jusqu'au prochain appui sur l'un des deux boutons (ou jusqu'à la relance d'une arrivée prévue). L'accueil indique lesquels sont réglés à part.
 - « Arrêter le programme » est maintenant un lien sous les boutons.
 - « J'arrive le… » : Annuler ferme la saisie ; « Supprimer l'arrivée » est un bouton à part.
