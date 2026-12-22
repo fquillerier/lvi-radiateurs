@@ -282,9 +282,10 @@ int main() {
                   house_mode_at(1, 1320, 360, 1320, 360, 600, false) == 0x03,
               "fenêtre à cheval sur minuit");
         CHECK(house_mode_at(2, 480, 1320, 0, 0, -1, false) == 0x02 &&
+                  house_mode_at(3, 480, 1320, 0, 0, -1, false) == 0x01 &&
                   house_mode_at(1, 480, 1320, 0, 0, -1, false) == 0xff &&
                   house_mode_at(0, 480, 1320, 0, 0, 600, false) == 0xff,
-              "absent, heure inconnue, sans programme");
+              "hors gel, arrêt, heure inconnue, sans programme");
         // Énergie : 1 h à 1500 W = 1500 Wh ; limite 55 % comptée seulement avec l'option.
         uint8_t p55 = 0;
         for (uint8_t k = 0; k < 255 && power_step(k) != 55; k++) p55 = (uint8_t)(k + 1);

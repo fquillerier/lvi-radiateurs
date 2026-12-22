@@ -165,7 +165,7 @@ class HistoryDevice {
 };
 
 // Whole house program: 1 = "Je suis là" (confort from `start` to `end`, minutes of the day, eco otherwise;
-// the window may cross midnight), 2 = "Je suis absent" (frost). Returns the mode to send (0 confort,
+// the window may cross midnight), 2 = away, frost, 3 = away, off. Returns the mode to send (0 confort,
 // 3 eco, 2 frost), or 0xff: no program, or `minute` < 0 (time not known yet).
 // Saturday and Sunday (`weekend`) use their own window (`wstart`, `wend`).
 uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,

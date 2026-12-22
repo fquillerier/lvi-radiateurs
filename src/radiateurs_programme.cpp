@@ -13,9 +13,9 @@
 
 namespace lvi {
 // ---------------------------------------------------------------------------
-// Toute la maison : « Je suis là » suit l'horaire du jour (confort de debut à fin, éco sinon), « Je suis
-// absent » met tout en hors gel. Un appui sur l'un des deux aligne toutes les pièces sur les températures de la
-// maison (Plus › Maison). Une pièce réglée à la main garde ensuite son réglage, même au changement d'horaire,
+// Toute la maison : « Je suis là » suit l'horaire du jour (confort de debut à fin, éco sinon), « Hors gel »
+// et « Arrêt » s'appliquent sans horaire. Un appui sur l'un des trois aligne toutes les pièces sur les températures de
+// la maison (Plus › Maison). Une pièce réglée à la main garde ensuite son réglage, même au changement d'horaire,
 // jusqu'à l'appui suivant.
 
 uint8_t Radiateurs::programme_voulu_() {
@@ -151,7 +151,7 @@ void Radiateurs::fenetres_tick_() {
 
 std::string Radiateurs::set_programme(uint8_t prog) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    if (prog > PROG_ABSENT) return "programme inconnu";
+    if (prog > PROG_ARRET) return "programme inconnu";
     this->maison_.prog = prog;
     this->maison_pref_.save(&this->maison_);
     if (prog != PROG_AUCUN) {

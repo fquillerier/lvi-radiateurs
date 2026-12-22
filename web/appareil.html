@@ -206,6 +206,7 @@ dl.kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
 .hprog button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
 .hprog button svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .hprog button.sel{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
+.hliens{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:14px}.hliens .lnk{margin-left:0;padding:12px 0;font-size:14px}
 .hprog.off{opacity:.45;pointer-events:none}
 details.adv{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
 details.adv summary{cursor:pointer;font-weight:600;font-size:15px;padding:10px 0;list-style:none;display:flex;justify-content:space-between}
@@ -232,9 +233,9 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <section class="card hero" id="house">
       <div class="hrow" id="hsum"><div id="hring"></div><div class="hinfo"><div class="label" style="margin:0">La maison</div><div class="hnext" id="heating">—</div><div class="tstat" id="hstat"></div></div></div>
       <div id="hmodew"><div class="chead" style="margin-top:14px"><div class="label" style="margin:0">Toute la maison</div><span class="mpill" id="hm-st"></span></div>
-      <div class="hprog" id="hprog"><button data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Je suis là</button><button data-p="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/></svg>Je suis absent</button></div>
+      <div class="hprog" id="hprog"><button data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Je suis là</button><button data-p="3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/></svg>Je suis absent</button></div>
       <div class="sub" id="hm-txt"></div>
-      <a class="lnk" id="hm-stop" style="display:none;margin-left:0;padding:10px 0;justify-content:flex-start;font-size:14px">Arrêter le programme</a>
+      <div class="hliens"><a class="lnk" id="hm-stop" style="display:none">Arrêter le programme</a><a class="lnk" id="hm-gel" style="display:none"></a></div>
       <div id="arrw"></div></div>
     </section>
     <div class="rgrid" id="rooms"></div>
@@ -532,20 +533,21 @@ function calClic(e){const b=e.target.closest("button");if(!b)return;const c=$("a
   if(b.dataset.mois){const d=new Date(S.arrM[0],S.arrM[1]+ +b.dataset.mois,1);S.arrM=[d.getFullYear(),d.getMonth()];c.innerHTML=calHtml();
     (c.querySelector('[data-mois="'+b.dataset.mois+'"]:not(:disabled)')||c.querySelector("[data-mois]:not(:disabled)")).focus()}
   else{S.arrJ=b.dataset.jour;c.innerHTML=calHtml();c.querySelector(".sel").focus()}}
-// Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
-// éco sinon. Je suis absent : hors gel. Chaque appui aligne toutes les pièces sur la maison, aussi sur le bouton déjà
+// Toute la maison, deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
+// éco sinon. Je suis absent : arrêt (3), ou hors gel (2) par le lien. Chaque appui aligne toutes les pièces sur la maison, aussi sur le bouton déjà
 // choisi ; une pièce réglée ensuite à la main garde son réglage jusqu'à l'appui suivant.
 function renderHouse(){const st=S.st,M=st.maison||{prog:0,debut:480,fin:1320};renderArrivee();
-  [...$("hprog").children].forEach(b=>b.classList.toggle("sel",+b.dataset.p===M.prog));
+  [...$("hprog").children].forEach(b=>b.classList.toggle("sel",+b.dataset.p===(M.prog===2?3:M.prog)));
   $("hprog").classList.toggle("off",!st.rooms.some(r=>r.rx));
   $("hm-st").textContent=st.pending?"Envoi…":"";$("hm-st").classList.toggle("pendtx",!!st.pending);
   $("hm-txt").textContent=
     M.prog===1?"Confort de "+hhmm(M.debut)+" à "+hhmm(M.fin)+(M.wdebut!=null&&(M.wdebut!==M.debut||M.wfin!==M.fin)?" (week-end "+hhmm(M.wdebut)+" à "+hhmm(M.wfin)+")":"")+", éco le reste du temps"+(M.voulu===0?" · en ce moment : confort":M.voulu===3?" · en ce moment : éco":" · en attente de l'heure"):
-    M.prog===2?"Hors gel dans toutes les pièces.":"Aucun programme : chaque pièce garde son réglage.";
+    M.prog===2?"Absent, hors gel dans toutes les pièces.":M.prog===3?"Absent, radiateurs arrêtés : pas de protection contre le gel.":"Aucun programme : chaque pièce garde son réglage.";
   const aut=M.prog?st.rooms.filter(r=>r.rx&&r.aut).map(r=>r.name):[];
   if(aut.length)$("hm-txt").textContent=$("hm-txt").textContent.replace(/\.?$/,". ")+"Réglé à part : "+aut.join(", ")+".";
-  $("hm-stop").style.display=M.prog?"":"none"}
-// « J'arrive le… » (absent ou sans programme) : chaque pièce démarre à son heure, au plus tôt l'avance maximale
+  $("hm-stop").style.display=M.prog?"":"none";
+  $("hm-gel").style.display=M.prog>1?"":"none";$("hm-gel").textContent=M.prog===2?"Passer à l'arrêt":"Activer Hors gel"}
+// « J'arrive le… » (hors gel, arrêt ou sans programme) : chaque pièce démarre à son heure, au plus tôt l'avance maximale
 // avant l'arrivée ; à l'heure d'arrivée, la maison passe en « Je suis là ».
 const SVG_CAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
@@ -565,8 +567,9 @@ document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mo
   if(t.id==="arr-sup"){demander("Supprimer l'arrivée prévue ?",()=>{S.arrEdit=false;act("arrivee=0","Arrivée supprimée")});return}
   const v=S.arrJ,e2=v?Math.round(new Date(v+"T"+$("arr-h").value+":00").getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
   S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
-$("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
-  act("programme="+p,M.prog===p?"Toutes les pièces suivent à nouveau la maison":p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
+$("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const M=S.st.maison||{},p=+b.dataset.p===3&&M.prog===2?2:+b.dataset.p;  // déjà en hors gel : y reste
+  act("programme="+p,M.prog===p?"Toutes les pièces suivent à nouveau la maison":p===1?"Je suis là : confort aux heures choisies":"Radiateurs arrêtés : pas de protection contre le gel")};
+$("hm-gel").onclick=()=>S.st.maison.prog===2?demander("Arrêter tous les radiateurs ? Il n'y aura plus de protection contre le gel.",()=>act("programme=3","Tous les radiateurs sont arrêtés")):act("programme=2","Hors gel dans toutes les pièces");
 $("hm-stop").onclick=()=>demander("Arrêter le programme de la maison ? Chaque pièce garde son réglage actuel.",()=>act("programme=0","Programme arrêté"));
 $("rooms").onclick=e=>{const d=e.target.closest("[data-room]");if(d)openRoom(+d.dataset.room)};
 let sheetRoom=null;

@@ -1,5 +1,12 @@
 # Versions
 
+## 2.4.0 — absent : arrêt ou hors gel
+
+- « Je suis absent » arrête maintenant tous les radiateurs, sans protection contre le gel. Le lien « Activer Hors gel », sous les boutons, garde la maison hors gel l'hiver ; le bouton reste allumé et l'accueil indique lequel est actif.
+- Une maison déjà en « Je suis absent » avant la mise à jour reste en hors gel.
+- « J'arrive le… » relance le chauffage dans les deux cas.
+- Home Assistant : l'option « Arrêt » s'ajoute à la liste Maison ; « Je suis absent » y reste le hors gel, pour ne pas changer l'effet des automatisations.
+
 ## 2.3.1 — calendrier pour l'arrivée
 
 - « J'arrive le… » : le jour se choisit dans un calendrier du mois, en français, et l'heure reste en 24 h.

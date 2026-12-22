@@ -79,7 +79,7 @@ void Radiateurs::demarrer() {
         this->settings_.corr_ready = false;
     }
     if (!this->energy_pref_.load(&this->energy_)) this->energy_ = EnergyStore{};
-    if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ABSENT) this->maison_ = Maison{};
+    if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ARRET) this->maison_ = Maison{};
     if (!this->maison2_pref_.load(&this->maison2_)) this->maison2_ = Maison2{};
     if (!this->pieces2_pref_.load(&this->pieces2_)) this->pieces2_ = Pieces2{};
     if (!this->autonomes_pref_.load(&this->autonomes_)) this->autonomes_ = 0;
