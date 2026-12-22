@@ -133,8 +133,10 @@ void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::stri
     } else if (quoi == "consigne") {
         float c = strtof(v.c_str(), nullptr);
         // La consigne de Home Assistant devient celle du mode en cours (confort s'il est à l'arrêt).
-        uint8_t mode = ordre == 0x03 || ordre == 0x02 ? ordre : 0x00;
-        err = this->room_command_main(i, mode, c);
+        if (ordre == 0x02)
+            err = "hors gel réglé pour toute la maison (Plus › Maison)";
+        else
+            err = this->room_command_main(i, ordre == 0x03 ? 0x03 : 0x00, c);
     }
     if (!err.empty()) JOURNAL_R(TAG, "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
     this->counts_dirty_ = true;

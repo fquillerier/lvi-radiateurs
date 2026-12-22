@@ -230,15 +230,17 @@ std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
     this->maison_.def_c10[1] = e10;
     this->maison_.def_c10[2] = h10;
     this->maison_pref_.save(&this->maison_);
-    if (!tous) return "";
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
-        align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
+        if (tous)
+            align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
+        else
+            set_mode_temp(this->temps_, i, 0x02, h10);  // hors gel : toujours celui de la maison
     }
     this->temps_pref_.save(&this->temps_);
-    // Les radiateurs reçoivent la température de leur mode actuel.
+    // Les radiateurs reçoivent la température de leur mode actuel (hors gel seulement, sans « tous »).
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         uint8_t o = this->last_order_[i];
-        if (this->rooms_.rooms[i].rx_id && (o == 0x00 || o == 0x03 || o == 0x02)) this->room_command(i, o);
+        if (this->rooms_.rooms[i].rx_id && (o == 0x02 || (tous && (o == 0x00 || o == 0x03)))) this->room_command(i, o);
     }
     return "";
 }

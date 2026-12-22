@@ -1,5 +1,10 @@
 # Versions
 
+## 2.4.1 — hors gel réglé pour toute la maison
+
+- La température hors gel se règle seulement dans Plus › Maison. Sur la page d'un radiateur en hors gel, elle est affichée grisée et ne se modifie plus ; Home Assistant ne peut plus la changer pièce par pièce.
+- Une pièce dont le hors gel avait été réglé à part reprend celui de la maison. Un changement dans Plus › Maison est envoyé tout de suite aux radiateurs en hors gel.
+
 ## 2.4.0 — absent : arrêt ou hors gel
 
 - « Je suis absent » arrête maintenant tous les radiateurs, sans protection contre le gel. Le lien « Activer Hors gel », sous les boutons, garde la maison hors gel l'hiver ; le bouton reste allumé et l'accueil indique lequel est actif.

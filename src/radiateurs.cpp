@@ -80,6 +80,8 @@ void Radiateurs::demarrer() {
     }
     if (!this->energy_pref_.load(&this->energy_)) this->energy_ = EnergyStore{};
     if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ARRET) this->maison_ = Maison{};
+    for (size_t i = 0; i < 12; i++)
+        set_mode_temp(this->temps_, i, 0x02, this->maison_.def_c10[SLOT_HORS_GEL]);  // propre à la maison
     if (!this->maison2_pref_.load(&this->maison2_)) this->maison2_ = Maison2{};
     if (!this->pieces2_pref_.load(&this->pieces2_)) this->pieces2_ = Pieces2{};
     if (!this->autonomes_pref_.load(&this->autonomes_)) this->autonomes_ = 0;
@@ -422,7 +424,10 @@ std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c
     const RoomCfg& r = this->rooms_.rooms[room];
     if (r.rx_id == 0) return "pas de radiateur associé à cette pièce";
     if (mode_slot(mode) < 0 || room >= 12) return "mode non pris en charge";
-    if (setpoint_c >= 0.0f && mode != 1) {
+    if (mode == 0x01 || mode == 0x02) {
+        // Hors gel : une seule température, celle de la maison.
+        set_mode_temp(this->temps_, room, 0x02, this->maison_.def_c10[SLOT_HORS_GEL]);
+    } else if (setpoint_c >= 0.0f) {
         int16_t before = mode_temp(this->temps_, room, mode);
         set_mode_temp(this->temps_, room, mode, (int16_t)lroundf(setpoint_c * 10.0f), this->max_of_(room));
         if (before != mode_temp(this->temps_, room, mode) || mode == 0) this->temps_pref_.save(&this->temps_);
@@ -493,11 +498,10 @@ std::string Radiateurs::house_command(uint8_t mode) {
 void Radiateurs::sync_temps_(const std::vector<uint8_t>& p) {
     if (!is_e3_layout(p) || !app_crc_ok(p) || p[10] != 0xdf) return;
     Decoded d = decode(p);
-    if (!d.has_setpoint || (d.mode != 0 && d.mode != 3 && d.mode != 2)) return;
+    if (!d.has_setpoint || (d.mode != 0 && d.mode != 3)) return;  // hors gel : celui de la maison
     bool changed = false;
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         if (this->rooms_.rooms[i].rx_id != d.from) continue;
-        if (d.mode == 2 && this->last_order_[i] != 2) continue;
         int16_t v = (int16_t)lroundf(d.setpoint_c * 10.0f);
         // Réalignement en cours : un rapport d'avant l'ordre ne doit pas ramener l'ancienne température.
         if (this->aligner_[i]) {
