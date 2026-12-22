@@ -82,8 +82,8 @@ class Radiateurs {
     void set_listening(bool on);
     // Puissance d'émission (dBm), enregistrée ; faux si la valeur n'est pas permise.
     bool set_tx_power(int dbm);
-    // Toute la maison : « Je suis là » (confort de `debut` à `fin`, éco sinon) ou « Je suis absent » (hors gel).
-    enum Programme : uint8_t { PROG_AUCUN = 0, PROG_PRESENT = 1, PROG_ABSENT = 2 };
+    // Toute la maison : « Je suis là » (confort de `debut` à `fin`, éco sinon) ou absent (arrêt, ou hors gel).
+    enum Programme : uint8_t { PROG_AUCUN = 0, PROG_PRESENT = 1, PROG_HORS_GEL = 2, PROG_ARRET = 3 };
     std::string set_programme(uint8_t prog);
     std::string set_horaires(uint16_t debut_min, uint16_t fin_min, int wdebut_min = -1, int wfin_min = -1);
     std::string set_arrivee(uint32_t epoch);

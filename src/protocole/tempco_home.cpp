@@ -369,6 +369,7 @@ int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode) {
 uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,
                       bool weekend) {
     if (prog == 2) return 0x02;
+    if (prog == 3) return 0x01;
     if (prog != 1 || minute < 0) return 0xff;
     uint16_t a = weekend ? wstart : start, b = weekend ? wend : end;
     bool confort = a <= b ? (minute >= a && minute < b) : (minute >= a || minute < b);

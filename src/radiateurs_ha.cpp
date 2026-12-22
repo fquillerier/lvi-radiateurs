@@ -18,7 +18,7 @@ namespace lvi {
 static const char* const PRESETS[] = {"Confort", "Éco", "Hors gel"};
 static const uint8_t PRESET_MODES[] = {0x00, 0x03, 0x02};
 static const size_t NPRESETS = 3;
-static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Je suis absent"};
+static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Je suis absent", "Arrêt"};
 
 static std::string q(const std::string& s) { return json_str(s); }
 
@@ -92,12 +92,13 @@ void Radiateurs::ha_decouverte_(size_t etape) {
         m.decouverte("button", pi + "boost", "");  // boost retiré (inutile sur un bain d'huile)
         return;
     }
-    // Toute la maison : Je suis là / Je suis absent (Manuel : aucun programme).
-    m.decouverte("select", "maison",
-                 "{\"name\":\"Maison\",\"uniq_id\":" + q(std::string(nom) + "_maison") +
-                     ",\"stat_t\":" + q(m.sujet("maison")) + ",\"cmd_t\":" + q(m.sujet("maison/set")) +
-                     ",\"options\":[\"Manuel\",\"Je suis là\",\"Je suis absent\"],\"ic\":\"mdi:home-account\"" + dispo +
-                     ",\"dev\":" + dev + "}");
+    // Toute la maison : Je suis là / Je suis absent (hors gel) / Arrêt (Manuel : aucun programme).
+    m.decouverte(
+        "select", "maison",
+        "{\"name\":\"Maison\",\"uniq_id\":" + q(std::string(nom) + "_maison") + ",\"stat_t\":" + q(m.sujet("maison")) +
+            ",\"cmd_t\":" + q(m.sujet("maison/set")) +
+            ",\"options\":[\"Manuel\",\"Je suis là\",\"Je suis absent\",\"Arrêt\"],\"ic\":\"mdi:home-account\"" +
+            dispo + ",\"dev\":" + dev + "}");
     // Module : signal Wi-Fi et mise à jour (comme la version ESPHome).
     m.decouverte("sensor", "wifi",
                  "{\"name\":\"Signal Wi-Fi\",\"uniq_id\":" + q(std::string(nom) + "_wifi") +
@@ -158,7 +159,7 @@ void Radiateurs::ha_tick_() {
                     });
                 }
             m.abonner(m.sujet("maison/set"), [this](const std::string&, const std::string& msg) {
-                for (uint8_t k = 0; k < 3; k++)
+                for (uint8_t k = 0; k <= PROG_ARRET; k++)
                     if (msg == PROGRAMMES[k]) {
                         std::string e = this->set_programme(k);
                         if (!e.empty()) JOURNAL_R(TAG, "Home Assistant, maison : %s", e.c_str());
@@ -220,7 +221,7 @@ void Radiateurs::ha_tick_() {
                          "}";
         m.publier(m.sujet(("piece/" + std::to_string(i)).c_str()), st, true);
     }
-    m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= 2 ? this->maison_.prog : 0], true);
+    m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= PROG_ARRET ? this->maison_.prog : 0], true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();
     std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");
