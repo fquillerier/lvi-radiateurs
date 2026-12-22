@@ -326,7 +326,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     </section>
     <section class="card form">
       <div class="label">Températures de la maison</div>
-      <p class="note" style="margin:0 0 8px">Remises à tous les radiateurs à chaque appui sur « Je suis là » ou « Je suis absent ».</p>
+      <p class="note" style="margin:0 0 8px">Remises à tous les radiateurs à chaque appui sur « Je suis là » ou « Je suis absent ». Hors gel vaut toujours pour toute la maison.</p>
       <div class="row" style="flex-wrap:nowrap;gap:8px"><label style="flex:1"><b>Confort</b><input type="number" id="df-c" min="5.5" max="30" step="0.5"></label><label style="flex:1"><b>Éco</b><input type="number" id="df-e" min="5.5" max="19" step="0.5"></label><label style="flex:1"><b>Hors gel</b><input type="number" id="df-h" min="5" max="10" step="0.5"></label></div>
       <div class="row"><button class="btn p" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
     </section>
@@ -591,8 +591,8 @@ function renderRoom(){
     const pill=pend?"Envoi…":s.mute?"Non confirmé":r.mode!=null?"Confirmé":"";
     ctl='<section class="card"><div class="chead"><div class="label" style="margin:0">Réglage</div><span class="mpill'+(pend||s.mute?" pendtx":"")+'">'+pill+"</span></div>"+
       '<div class="seg f4" id="shm">'+[[0,"Confort"],[3,"Éco"],[2,"Hors gel"],[1,"Arrêt"]].map(x=>'<button data-m="'+x[0]+'"'+(cm===x[0]?' class="sel"':"")+">"+x[1]+"</button>").join("")+"</div>"+
-      '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin" aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl" aria-label="Monter">+</button></div>'+
-      '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div>"+(r.aut&&(S.st.maison||{}).prog?'<div class="small">Réglé à part : gardé jusqu\'au prochain appui sur « Je suis là » ou « Je suis absent ».</div>':"")+"</section>"}
+      '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin"'+(L?"":" disabled")+' aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl"'+(L?"":" disabled")+' aria-label="Monter">+</button></div>'+
+      '<div class="sub">'+(L?L.txt(r):cm===2?"Hors gel : même température pour toute la maison, réglée dans Plus › Maison.":"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div>"+(r.aut&&(S.st.maison||{}).prog?'<div class="small">Réglé à part : gardé jusqu\'au prochain appui sur « Je suis là » ou « Je suis absent ».</div>':"")+"</section>"}
   else ctl='<section class="card"><p class="small" style="margin:0">Appairez le radiateur de cette pièce pour le piloter (Configurer le radiateur).</p></section>';
   const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
   poser($("room-body"),warn+fm+hero+ctl+
@@ -607,10 +607,9 @@ function renderRoom(){
   if($("shq"))$("shq").onclick=()=>{S.pollRoom=sheetRoom;act("interroger_piece="+sheetRoom,"Interrogation envoyée")};
 }
 // Order sent and not yet confirmed by the radiator: shown instead of its state.
-// Remote's rules: confort 5,5-30 ; eco 5,5-19 and at most confort - 0,5 ; hors gel 5-10.
+// Remote's rules: confort 5,5-30 ; eco 5,5-19 and at most confort - 0,5. Hors gel : réglé pour toute la maison (Plus › Maison).
 const LIM={0:{lo:5.5,hi:r=>r.max!=null?r.max:30,txt:r=>"Confort : 5,5 à "+f1(r.max!=null?r.max:30)+" °C"+(r.max!=null&&r.max<30?" (température max de la pièce).":".")},
-  3:{lo:5.5,hi:r=>Math.min(19,(r.tc!=null?r.tc:19)-0.5),txt:r=>"Éco : 5,5 à "+f1(Math.min(19,(r.tc!=null?r.tc:19)-0.5))+" °C (au plus confort − 0,5 °C)."},
-  2:{lo:5,hi:()=>10,txt:()=>"Hors gel : 5 à 10 °C."}};
+  3:{lo:5.5,hi:r=>Math.min(19,(r.tc!=null?r.tc:19)-0.5),txt:r=>"Éco : 5,5 à "+f1(Math.min(19,(r.tc!=null?r.tc:19)-0.5))+" °C (au plus confort − 0,5 °C)."}};
 function stored(r,m){return m===0?r.tc:m===3?r.te:r.th}
 function windowOpen(r){return r.mode===2&&(r.ordre===0||r.ordre===3)}
 function want(r){const i=S.st.rooms.indexOf(r),p=S.pend[i];if(p&&Date.now()-p.t<240000&&!(r.set===p.c&&r.mode===p.m))return p;
@@ -877,7 +876,7 @@ $("pr-ok").onclick=()=>{const d=minOf($("pr-deb").value),f=minOf($("pr-fin").val
   if(d==null||f==null||d===f||wd==null||wf==null||wd===wf)return toast("Heures invalides");act("debut="+d+"&fin="+f+"&wdebut="+wd+"&wfin="+wf,"Heures enregistrées")};
 $("pr-av-ok").onclick=()=>act("avance="+(+$("pr-av").value||48)+"&prix="+(+$("pr-px").value||0),"Enregistré");
 const dfQ=()=>"def_c="+$("df-c").value+"&def_e="+$("df-e").value+"&def_h="+$("df-h").value;
-$("df-ok").onclick=()=>act(dfQ(),"Températures par défaut enregistrées");
+$("df-ok").onclick=()=>act(dfQ(),"Températures enregistrées");
 $("df-tous").onclick=()=>demander("Donner ces températures à tous les radiateurs ? Ceux en confort, éco ou hors gel les reçoivent tout de suite.",()=>act(dfQ()+"&tous=1","Envoyé à tous les radiateurs"));
 // ---------- navigation : celle du socle, avec les vues de l'appareil
 SOCLE.ajouterVue("room","home");SOCLE.vuesCommande.push("room");
