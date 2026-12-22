@@ -1,5 +1,10 @@
 # Versions
 
+## 2.2.20 — retour sur l'appli plus fiable
+
+- Au retour sur la page (par exemple depuis l'icône de l'écran d'accueil de l'iPhone), le module est réinterrogé tout de suite.
+- Socle 0.26.1 : après 30 s hors ligne, un bandeau indique quoi faire (⟳, ou fermer puis rouvrir l'appli de l'icône).
+
 ## 2.2.19 — revue du code
 
 - Le module ne calcule plus, à chaque rafraîchissement de la page, l'énergie des 30 derniers jours de chaque pièce : la page ne l'affiche plus depuis la 2.2.2.

@@ -417,6 +417,7 @@ async function tick(){
   renderAll();
 }
 setInterval(tick,SOCLE.demo?4000:2500);
+SOCLE.surReprise(tick);// retour au premier plan (icône de l'écran d'accueil) : lecture immédiate
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 
 // ---------- rendering: common
