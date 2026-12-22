@@ -1,5 +1,9 @@
 # Versions
 
+## 2.4.2 — calendrier commun
+
+- Le calendrier de « J'arrive le… » vient maintenant du socle commun : le spa utilise exactement le même. Rien ne change à l'écran.
+
 ## 2.4.1 — hors gel réglé pour toute la maison
 
 - La température hors gel se règle seulement dans Plus › Maison. Sur la page d'un radiateur en hors gel, elle est affichée grisée et ne se modifie plus ; Home Assistant ne peut plus la changer pièce par pièce.
