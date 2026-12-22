@@ -1,5 +1,9 @@
 # Versions
 
+## 2.3.1 — calendrier pour l'arrivée
+
+- « J'arrive le… » : le jour se choisit dans un calendrier du mois, en français, et l'heure reste en 24 h.
+
 ## 2.3.0 — « Je suis là » aligne tous les radiateurs, page plus claire
 
 - « Je suis là » et « Je suis absent » remettent à tous les radiateurs les températures de la maison (Plus › Maison), même si le bouton est déjà choisi. Les températures réglées pièce par pièce sont remplacées. Les exceptions par radiateur (« Toujours éco », « Toujours hors gel », « Hors programme ») sont supprimées : ces pièces suivent aussi la maison, dès la mise à jour.

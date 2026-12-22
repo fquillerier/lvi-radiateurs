@@ -216,7 +216,14 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .arr{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
 .arr svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .arr .t{flex:1;min-width:0}.arr .t b{display:block;font-weight:600}
-.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf select{flex:1;min-width:120px;min-height:44px}
+.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf select{min-height:44px;min-width:110px}
+#arr-cal{flex:1 0 100%}.arrh{flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.calh{display:flex;align-items:center;justify-content:space-between}.calh b::first-letter{text-transform:uppercase}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.calg span{font-size:12px;color:var(--muted);padding:4px 0}
+#arr-cal button{min-height:44px;border:0;border-radius:12px;background:none;color:var(--text);font:inherit;font-size:16px;cursor:pointer;padding:0}
+#arr-cal .calh button{width:44px;font-size:24px;color:var(--accent)}
+#arr-cal button.auj{font-weight:800;color:var(--accent)}#arr-cal button.sel{background:var(--accent);color:var(--on-acc);font-weight:700}
+#arr-cal button:disabled{opacity:.3;cursor:default}
 
 <!--/STYLE-->
 <!--VUES-->
@@ -511,8 +518,20 @@ const hhmm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
 const HEURES=Array.from({length:96},(_,k)=>"<option>"+hhmm(k*15)+"</option>").join("");
 function poserHeure(s,v){if(!s.options.length)s.innerHTML=HEURES;if(![...s.options].some(o=>o.value===v)){const o=new Option(v,v);s.add(o,[...s.options].findIndex(x=>x.value>v))}s.value=v}
 const jourVal=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-const joursOpts=n=>Array.from({length:n+1},(_,k)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);
-  return'<option value="'+jourVal(d)+'">'+(k===0?"aujourd'hui":k===1?"demain":d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+"</option>"}).join("");
+// Calendrier du mois : lundi en premier, en français, d'aujourd'hui à 59 jours (le module en accepte 60).
+const CAL_MAX=59;
+const jourDe=k=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);return d};
+function calHtml(){const[a,m]=S.arrM,min=jourVal(jourDe(0)),max=jourVal(jourDe(CAL_MAX)),n=new Date(a,m+1,0).getDate(),vide=(new Date(a,m,1).getDay()+6)%7;
+  const v=k=>jourVal(new Date(a,m,k,12)),nom=new Date(a,m,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  let h='<div class="calh"><button type="button" data-mois="-1" aria-label="Mois précédent"'+(v(1)<=min?" disabled":"")+'>‹</button><b aria-live="polite">'+nom+'</b><button type="button" data-mois="1" aria-label="Mois suivant"'+(v(n)>=max?" disabled":"")+'>›</button></div><div class="calg">'+
+    ["lu","ma","me","je","ve","sa","di"].map(x=>'<span aria-hidden="true">'+x+"</span>").join("")+"<i></i>".repeat(vide);
+  for(let k=1;k<=n;k++){const j=v(k),sel=j===S.arrJ;
+    h+='<button type="button" data-jour="'+j+'"'+(j<min||j>max?" disabled":"")+' class="'+(sel?"sel":"")+(j===min?" auj":"")+'" aria-pressed="'+sel+'" aria-label="'+new Date(a,m,k,12).toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+'">'+k+"</button>"}
+  return h+"</div>"}
+function calClic(e){const b=e.target.closest("button");if(!b)return;const c=$("arr-cal");
+  if(b.dataset.mois){const d=new Date(S.arrM[0],S.arrM[1]+ +b.dataset.mois,1);S.arrM=[d.getFullYear(),d.getMonth()];c.innerHTML=calHtml();
+    (c.querySelector('[data-mois="'+b.dataset.mois+'"]:not(:disabled)')||c.querySelector("[data-mois]:not(:disabled)")).focus()}
+  else{S.arrJ=b.dataset.jour;c.innerHTML=calHtml();c.querySelector(".sel").focus()}}
 // Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
 // éco sinon. Je suis absent : hors gel. Chaque appui aligne toutes les pièces sur la maison, aussi sur le bouton déjà
 // choisi ; une pièce réglée ensuite à la main garde son réglage jusqu'à l'appui suivant.
@@ -533,8 +552,8 @@ const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 const quandTxt=e=>{const d=new Date(e*1000);return JOURS[d.getDay()]+" "+d.getDate()+" à "+pad(d.getHours())+":"+pad(d.getMinutes())};
 function renderArrivee(){const st=S.st,M=st.maison||{},w=$("arrw");if(!w)return;
   if(M.prog===1||!st.rooms.some(r=>r.rx)){poser(w,"");return}
-  if(S.arrEdit){if(!w.querySelector("#arr-j")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);if(!M.arrivee)d.setMinutes(0,0,0);
-      poser(w,'<div class="arrf"><select id="arr-j" aria-label="Jour d\'arrivée">'+joursOpts(59)+'</select><select id="arr-h" aria-label="Heure d\'arrivée"></select><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button>'+(M.arrivee?'<button class="btn d" id="arr-sup">Supprimer l\'arrivée</button>':"")+"</div>");$("arr-j").value=jourVal(d);poserHeure($("arr-h"),hhmm(d.getHours()*60+d.getMinutes()))}
+  if(S.arrEdit){if(!w.querySelector("#arr-cal")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);if(!M.arrivee)d.setMinutes(0,0,0);
+      poser(w,'<div class="arrf"><div id="arr-cal"></div><label class="arrh"><b>Heure</b><select id="arr-h" aria-label="Heure d\'arrivée"></select></label><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button>'+(M.arrivee?'<button class="btn d" id="arr-sup">Supprimer l\'arrivée</button>':"")+"</div>");S.arrJ=jourVal(d);S.arrM=[d.getFullYear(),d.getMonth()];$("arr-cal").innerHTML=calHtml();$("arr-cal").onclick=calClic;poserHeure($("arr-h"),hhmm(d.getHours()*60+d.getMinutes()))}
     return}
   if(!M.arrivee){poser(w,'<button class="btn wide" id="arr-set" style="margin-top:10px">'+SVG_CAL.replace("<svg",'<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8"')+" J'arrive le…</button>");return}
   const ds=(M.departs||[]).map((t,i)=>({t,n:st.rooms[i]&&st.rooms[i].name})).filter(x=>x.t&&x.n).sort((a,b)=>a.t-b.t);
@@ -544,7 +563,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mo
   if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;renderArrivee();return}
   if(t.id==="arr-no"){S.arrEdit=false;renderArrivee();return}
   if(t.id==="arr-sup"){demander("Supprimer l'arrivée prévue ?",()=>{S.arrEdit=false;act("arrivee=0","Arrivée supprimée")});return}
-  const v=$("arr-j").value,e2=v?Math.round(new Date(v+"T"+$("arr-h").value+":00").getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
+  const v=S.arrJ,e2=v?Math.round(new Date(v+"T"+$("arr-h").value+":00").getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
   S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
 $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
   act("programme="+p,M.prog===p?"Toutes les pièces suivent à nouveau la maison":p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
