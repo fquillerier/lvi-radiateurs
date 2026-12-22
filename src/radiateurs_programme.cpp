@@ -3,6 +3,7 @@
 #include <LittleFS.h>
 #include <Socle.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -13,8 +14,9 @@
 namespace lvi {
 // ---------------------------------------------------------------------------
 // Toute la maison : « Je suis là » suit l'horaire du jour (confort de debut à fin, éco sinon), « Je suis
-// absent » met tout en hors gel. Le programme n'envoie un ordre qu'au changement (activation, 8 h, 22 h) :
-// une pièce réglée à la main garde son réglage jusqu'au changement suivant.
+// absent » met tout en hors gel. Un appui sur l'un des deux aligne toutes les pièces sur les températures de la
+// maison (Plus › Maison). Une pièce réglée à la main garde ensuite son réglage, même au changement d'horaire,
+// jusqu'à l'appui suivant.
 
 uint8_t Radiateurs::programme_voulu_() {
     struct tm t;
@@ -28,9 +30,28 @@ uint8_t Radiateurs::programme_voulu_() {
 // « J'arrive le… » : heure de départ de la relance de la pièce (epoch), 0 sans arrivée prévue.
 uint32_t Radiateurs::depart_relance_(size_t i) const {
     if (!this->maison2_.arrivee || i >= 12 || this->pieces2_.regle[i] == 3) return 0;
-    float cible = mode_temp(this->temps_, i, 0x00) / 10.0f;
+    // La relance aligne la pièce : sa cible est le confort de la maison.
+    float cible = std::min(this->maison_.def_c10[SLOT_CONFORT], this->max_of_(i)) / 10.0f;
     return preheat_start(this->maison2_.arrivee, this->temp_piece_(i), cible, this->pieces2_.vitesse[i],
                          this->maison2_.avance_h);
+}
+
+void Radiateurs::aligner_piece_(size_t i) {
+    align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
+    this->temps_pref_.save(&this->temps_);
+}
+
+// Toutes les pièces reprennent les réglages de la maison, sauf celles hors programme.
+void Radiateurs::aligner_maison_() {
+    for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
+        if (this->pieces2_.regle[i] == 3) continue;
+        align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
+        this->aligner_[i] = true;
+    }
+    this->temps_pref_.save(&this->temps_);
+    this->autonomes_ = 0;
+    this->autonomes_pref_.save(&this->autonomes_);
+    this->prog_a_renvoyer_();
 }
 
 void Radiateurs::programme_tick_() {
@@ -46,7 +67,7 @@ void Radiateurs::programme_tick_() {
         this->maison_.prog = PROG_PRESENT;
         this->maison_pref_.save(&this->maison_);
         memset(this->rel_, 0, sizeof(this->rel_));
-        this->prog_a_renvoyer_();
+        this->aligner_maison_();
         JOURNAL_R(TAG, "Arrivée : la maison passe en « Je suis là »");
         this->ha_relire_ = true;
     }
@@ -60,6 +81,13 @@ void Radiateurs::programme_tick_() {
                 this->rel_[i] = true;
                 this->rel_t0_[i] = maintenant;
                 this->rel_c0_[i] = this->temp_piece_(i);
+                this->aligner_[i] = true;
+                this->prog_applique_[i] = 0xff;
+                if (this->autonome_(i)) {
+                    this->autonomes_ &= (uint16_t) ~(1u << i);
+                    this->autonomes_pref_.save(&this->autonomes_);
+                }
+                this->aligner_piece_(i);
                 JOURNAL_R(TAG, "J'arrive : relance de %s (%.1f °C/h)", this->rooms_.rooms[i].name,
                           this->pieces2_.vitesse[i]);
             }
@@ -77,7 +105,8 @@ void Radiateurs::programme_tick_() {
             }
             this->rel_c0_[i] = NAN;  // une mesure par relance
         }
-        if (voulu == 0xff || voulu == this->prog_applique_[i]) continue;
+        if (voulu == 0xff || voulu == this->prog_applique_[i] || this->autonome_(i)) continue;
+        if (this->aligner_[i]) this->aligner_piece_(i);
         std::string err = this->room_command(i, voulu);
         this->prog_applique_[i] = voulu;
         if (!err.empty()) JOURNAL_R(TAG, "Maison, %s : %s", this->rooms_.rooms[i].name, err.c_str());
@@ -126,7 +155,14 @@ std::string Radiateurs::set_programme(uint8_t prog) {
     if (prog > PROG_ABSENT) return "programme inconnu";
     this->maison_.prog = prog;
     this->maison_pref_.save(&this->maison_);
-    this->prog_a_renvoyer_();  // appliqué tout de suite
+    if (prog != PROG_AUCUN) {
+        this->aligner_maison_();  // appliqué tout de suite, aussi quand le programme était déjà actif
+    } else {
+        this->autonomes_ = 0;
+        this->autonomes_pref_.save(&this->autonomes_);
+        memset(this->aligner_, 0, sizeof(this->aligner_));
+        this->prog_a_renvoyer_();
+    }
     this->ha_relire_ = true;
     return "";
 }
@@ -181,6 +217,10 @@ std::string Radiateurs::set_avance_prix(int avance_h, float prix) {
 void Radiateurs::set_room_regle(size_t room, uint8_t regle, bool fenetre_module) {
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (room >= 12 || regle > 3) return;
+    if (this->pieces2_.regle[room] != regle && this->autonome_(room)) {
+        this->autonomes_ &= (uint16_t) ~(1u << room);
+        this->autonomes_pref_.save(&this->autonomes_);
+    }
     this->pieces2_.regle[room] = regle;
     this->pieces2_.fen_module[room] = fenetre_module ? 1 : 0;
     this->pieces2_pref_.save(&this->pieces2_);
@@ -199,9 +239,7 @@ std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
     this->maison_pref_.save(&this->maison_);
     if (!tous) return "";
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
-        set_mode_temp(this->temps_, i, 0x00, c10, this->max_of_(i));
-        set_mode_temp(this->temps_, i, 0x03, e10, this->max_of_(i));
-        set_mode_temp(this->temps_, i, 0x02, h10, this->max_of_(i));
+        align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
     }
     this->temps_pref_.save(&this->temps_);
     // Les radiateurs reçoivent la température de leur mode actuel.

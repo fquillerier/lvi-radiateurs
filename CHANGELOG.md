@@ -1,5 +1,15 @@
 # Versions
 
+## 2.3.0 — « Je suis là » aligne tous les radiateurs, page plus claire
+
+- « Je suis là » et « Je suis absent » remettent à tous les radiateurs les températures de la maison (Plus › Maison), même si le bouton est déjà choisi. Les températures réglées pièce par pièce sont remplacées. Les pièces « Toujours éco », « Toujours hors gel » et « Hors programme » gardent leur règle.
+- Un radiateur réglé à la main garde son réglage, même au changement d'horaire et après un redémarrage, jusqu'au prochain appui sur l'un des deux boutons (ou jusqu'à la relance d'une arrivée prévue). L'accueil indique lesquels sont réglés à part.
+- « Arrêter le programme » est maintenant un lien sous les boutons.
+- « J'arrive le… » : Annuler ferme la saisie ; « Supprimer l'arrivée » est un bouton à part.
+- L'écran n'est plus reconstruit à chaque rafraîchissement : un appui n'est plus perdu.
+- Module injoignable : valeurs grisées avec leur heure, commandes en pause (socle 0.27.0).
+- Clavier et lecteurs d'écran : onglets, menus, tuiles et fenêtres utilisables sans souris ; contrastes renforcés.
+
 ## 2.2.20 — retour sur l'appli plus fiable
 
 - Au retour sur la page (par exemple depuis l'icône de l'écran d'accueil de l'iPhone), le module est réinterrogé tout de suite.

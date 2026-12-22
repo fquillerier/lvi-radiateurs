@@ -82,6 +82,7 @@ void Radiateurs::demarrer() {
     if (!this->maison_pref_.load(&this->maison_) || this->maison_.prog > PROG_ABSENT) this->maison_ = Maison{};
     if (!this->maison2_pref_.load(&this->maison2_)) this->maison2_ = Maison2{};
     if (!this->pieces2_pref_.load(&this->pieces2_)) this->pieces2_ = Pieces2{};
+    if (!this->autonomes_pref_.load(&this->autonomes_)) this->autonomes_ = 0;
     this->prog_a_renvoyer_();
     if (LittleFS.begin(true)) {
         File e = LittleFS.open("/energie.bin", "r");
@@ -431,6 +432,19 @@ std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c
     return "";
 }
 
+std::string Radiateurs::room_command_main(size_t room, uint8_t mode, float setpoint_c) {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    std::string err = this->room_command(room, mode, setpoint_c);
+    if (!err.empty()) return err;
+    this->aligner_[room] = false;
+    if (this->maison_.prog != PROG_AUCUN && this->pieces2_.regle[room] != 3 && !this->autonome_(room)) {
+        this->autonomes_ |= (uint16_t)(1u << room);
+        this->autonomes_pref_.save(&this->autonomes_);
+        JOURNAL_R(TAG, "%s : réglée à la main, ne suit plus la maison", this->rooms_.rooms[room].name);
+    }
+    return "";
+}
+
 void Radiateurs::queue_order_(size_t room, uint8_t mode, float setpoint_c) {
     const RoomCfg& r = this->rooms_.rooms[room];
     float room_c = 20.0f;
@@ -469,7 +483,7 @@ std::string Radiateurs::house_command(uint8_t mode) {
     size_t n = 0;
     for (size_t i = 0; i < this->rooms_.n; i++) {
         if (this->rooms_.rooms[i].rx_id == 0) continue;
-        err = this->room_command(i, mode);
+        err = this->room_command_main(i, mode);
         if (!err.empty()) return err;
         n++;
     }
@@ -485,6 +499,12 @@ void Radiateurs::sync_temps_(const std::vector<uint8_t>& p) {
         if (this->rooms_.rooms[i].rx_id != d.from) continue;
         if (d.mode == 2 && this->last_order_[i] != 2) continue;
         int16_t v = (int16_t)lroundf(d.setpoint_c * 10.0f);
+        // Réalignement en cours : un rapport d'avant l'ordre ne doit pas ramener l'ancienne température.
+        if (this->aligner_[i]) {
+            bool confirme = d.mode == this->last_order_[i] && mode_temp(this->temps_, i, d.mode) == v;
+            if (this->prog_applique_[i] == 0xff || (!confirme && millis() - this->last_tx_ms_[i] < 60000)) continue;
+            this->aligner_[i] = false;
+        }
         if (mode_temp(this->temps_, i, d.mode) != v) {
             set_mode_temp(this->temps_, i, d.mode, v, this->max_of_(i));
             changed = true;
@@ -761,6 +781,7 @@ bool Radiateurs::delete_room(size_t index) {
         this->pieces2_.regle[i] = this->pieces2_.regle[i + 1];
         this->pieces2_.fen_module[i] = this->pieces2_.fen_module[i + 1];
         this->pieces2_.vitesse[i] = this->pieces2_.vitesse[i + 1];
+        this->aligner_[i] = this->aligner_[i + 1];
     }
     if (index < 12) {
         RoomTemps def;
@@ -773,6 +794,12 @@ bool Radiateurs::delete_room(size_t index) {
         this->link_[11] = LinkWatch{};
         this->energy_.wh[11] = 0;
         this->energy_seen_s_[11] = 0;
+    }
+    if (index < 12) {
+        uint16_t avant = this->autonomes_ & (uint16_t)((1u << index) - 1);
+        this->autonomes_ = avant | (uint16_t)((this->autonomes_ >> (index + 1)) << index);
+        this->autonomes_pref_.save(&this->autonomes_);
+        this->aligner_[11] = false;
     }
     this->temps_pref_.save(&this->temps_);
     this->opts_pref_.save(&this->opts_);

@@ -55,8 +55,8 @@ void Radiateurs::routes_() {
                                          (float)atof(arg("def_h").c_str()), arg("tous") == "1");
         if (w.a("piece_cmd")) {
             std::string c = arg("c");
-            err = this->room_command((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
-                                     c.empty() ? -1.0f : (float)atof(c.c_str()));
+            err = this->room_command_main((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
+                                          c.empty() ? -1.0f : (float)atof(c.c_str()));
         }
         if (w.a("maison")) err = this->house_command((uint8_t)atoi(arg("maison").c_str()));
         if (w.a("appairer")) {

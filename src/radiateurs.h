@@ -59,6 +59,9 @@ class Radiateurs {
     void on_packet(const std::vector<uint8_t>& packet, float freq_offset, float rssi, uint8_t lqi);
     void start_poll();
     std::string room_command(size_t room, uint8_t mode, float setpoint_c = -1.0f);
+    // Réglage fait par quelqu'un (appli, Home Assistant) : la pièce ne suit plus la maison jusqu'au prochain
+    // appui sur « Je suis là » ou « Je suis absent ».
+    std::string room_command_main(size_t room, uint8_t mode, float setpoint_c = -1.0f);
     std::string house_command(uint8_t mode);
     std::string room_poll(size_t room);
     void set_room_caps(size_t room, bool window, bool power, float offset_c, bool energy_limit);
@@ -222,6 +225,13 @@ class Radiateurs {
     // Mode déjà envoyé par le programme à chaque pièce (0 confort, 3 éco, 2 hors gel ; 0xff : à renvoyer).
     uint8_t prog_applique_[12];
     void prog_a_renvoyer_() { memset(this->prog_applique_, 0xff, sizeof(this->prog_applique_)); }
+    // Pièces réglées à la main (un bit par pièce) : elles gardent leur réglage jusqu'au prochain appui.
+    uint16_t autonomes_{0};
+    Pref autonomes_pref_{"autonomes"};
+    bool aligner_[12]{};  // reprend les températures de la maison, pas encore confirmé par le radiateur
+    void aligner_maison_();
+    void aligner_piece_(size_t i);
+    bool autonome_(size_t i) const { return i < 12 && (this->autonomes_ >> i & 1); }
     // Semaine / week-end, « J'arrive le… », prix du kWh.
     struct Maison2 {
         uint16_t wdebut{8 * 60 + 30};

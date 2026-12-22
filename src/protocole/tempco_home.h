@@ -80,6 +80,8 @@ int mode_slot(uint8_t mode);
 // `max_c10`: the room's maximum temperature (caps confort, and eco below it).
 int16_t set_mode_temp(RoomTemps& rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10 = 300);
 int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode);
+// La pièce reprend les températures de la maison (confort, éco, hors gel), dans la limite de son maximum.
+void align_room_temps(RoomTemps& rt, size_t room, const int16_t def_c10[3], int16_t max_c10);
 
 // Settings per room. The radiator's functions (caps) say what it supports:
 // open-window detection and power limit (55, 70 or 100 %) go to it in each

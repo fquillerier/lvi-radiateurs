@@ -129,10 +129,11 @@ void Radiateurs::json_state(socle::Web::Flux& j, bool complet) {
                 j += ",\"ordre\":null";
             else
                 j.f(",\"ordre\":%u", (unsigned)this->last_order_[i]);
-            j.f(",\"cw\":%s,\"cp\":%s,\"ce\":%s,\"kwh\":%s,\"regle\":%u,\"fm\":%s",
+            j.f(",\"cw\":%s,\"cp\":%s,\"ce\":%s,\"kwh\":%s,\"regle\":%u,\"aut\":%s,\"fm\":%s",
                 (o.caps & CAP_WINDOW) ? "true" : "false", (o.caps & CAP_POWER) ? "true" : "false",
                 (o.caps & CAP_ENERGY_LIMIT) ? "true" : "false", n1(a, true, (float)this->energie_kwh(i)),
-                (unsigned)this->pieces2_.regle[i], this->pieces2_.fen_module[i] ? "true" : "false");
+                (unsigned)this->pieces2_.regle[i], this->autonome_(i) ? "true" : "false",
+                this->pieces2_.fen_module[i] ? "true" : "false");
             if (this->fw_jusqua_[i])
                 j.f(",\"fma\":%d", (int)((int32_t)(this->fw_jusqua_[i] - millis()) / 1000));
             else
