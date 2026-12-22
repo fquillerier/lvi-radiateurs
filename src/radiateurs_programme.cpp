@@ -84,7 +84,7 @@ void Radiateurs::programme_tick_() {
                 this->aligner_[i] = true;
                 this->prog_applique_[i] = 0xff;
                 if (this->autonome_(i)) {
-                    this->autonomes_ &= (uint16_t) ~(1u << i);
+                    this->autonomes_ ^= (uint16_t)(1u << i);  // le bit est à 1 ici
                     this->autonomes_pref_.save(&this->autonomes_);
                 }
                 this->aligner_piece_(i);
@@ -218,7 +218,7 @@ void Radiateurs::set_room_regle(size_t room, uint8_t regle, bool fenetre_module)
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     if (room >= 12 || regle > 3) return;
     if (this->pieces2_.regle[room] != regle && this->autonome_(room)) {
-        this->autonomes_ &= (uint16_t) ~(1u << room);
+        this->autonomes_ ^= (uint16_t)(1u << room);  // le bit est à 1 ici
         this->autonomes_pref_.save(&this->autonomes_);
     }
     this->pieces2_.regle[room] = regle;
