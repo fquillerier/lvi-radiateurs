@@ -55,8 +55,8 @@ void Radiateurs::routes_() {
                                          (float)atof(arg("def_h").c_str()), arg("tous") == "1");
         if (w.a("piece_cmd")) {
             std::string c = arg("c");
-            err = this->room_command((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
-                                     c.empty() ? -1.0f : (float)atof(c.c_str()));
+            err = this->room_command_main((size_t)atoi(arg("piece_cmd").c_str()), (uint8_t)atoi(arg("m").c_str()),
+                                          c.empty() ? -1.0f : (float)atof(c.c_str()));
         }
         if (w.a("maison")) err = this->house_command((uint8_t)atoi(arg("maison").c_str()));
         if (w.a("appairer")) {
@@ -82,9 +82,8 @@ void Radiateurs::routes_() {
             else
                 this->set_room_caps(index < 0 ? this->room_count() - 1 : (size_t)index, arg("p_cw") == "1",
                                     arg("p_cp") == "1", (float)atof(arg("p_off").c_str()), arg("p_ce") == "1");
-            if (err.empty() && w.a("p_regle"))
-                this->set_room_regle(index < 0 ? this->room_count() - 1 : (size_t)index,
-                                     (uint8_t)atoi(arg("p_regle").c_str()), arg("p_fm") == "1");
+            if (err.empty() && w.a("p_fm"))
+                this->set_room_fenetre(index < 0 ? this->room_count() - 1 : (size_t)index, arg("p_fm") == "1");
         }
         if (w.a("suppr_piece")) this->delete_room((size_t)atoi(arg("suppr_piece").c_str()));
         if (w.a("releve")) this->set_sample_interval((uint16_t)atoi(arg("releve").c_str()));

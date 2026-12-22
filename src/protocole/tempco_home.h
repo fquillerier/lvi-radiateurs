@@ -80,6 +80,8 @@ int mode_slot(uint8_t mode);
 // `max_c10`: the room's maximum temperature (caps confort, and eco below it).
 int16_t set_mode_temp(RoomTemps& rt, size_t room, uint8_t mode, int16_t tenths, int16_t max_c10 = 300);
 int16_t mode_temp(const RoomTemps& rt, size_t room, uint8_t mode);
+// La pièce reprend les températures de la maison (confort, éco, hors gel), dans la limite de son maximum.
+void align_room_temps(RoomTemps& rt, size_t room, const int16_t def_c10[3], int16_t max_c10);
 
 // Settings per room. The radiator's functions (caps) say what it supports:
 // open-window detection and power limit (55, 70 or 100 %) go to it in each
@@ -168,9 +170,6 @@ class HistoryDevice {
 // Saturday and Sunday (`weekend`) use their own window (`wstart`, `wend`).
 uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstart, uint16_t wend, int minute,
                       bool weekend);
-// A room's own rule against the house program: 0 follows the house, 1 always eco, 2 always frost, 3 out of
-// the program (set by hand). "Je suis absent" puts every room of the program in frost.
-uint8_t room_rule_mode(uint8_t house_mode, uint8_t rule);
 // "J'arrive le…": when to start heating a room so it reaches `target_c` at `arrival` (epoch s), heating at
 // `rate_c_h` (°C per hour), never earlier than `max_h` hours before; temperature unknown (NAN): `max_h`.
 uint32_t preheat_start(uint32_t arrival, float temp_c, float target_c, float rate_c_h, float max_h);

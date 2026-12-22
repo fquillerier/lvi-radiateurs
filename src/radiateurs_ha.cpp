@@ -123,17 +123,17 @@ void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::stri
     }
     if (quoi == "mode") {
         if (v == "off")
-            err = this->room_command(i, 0x01);
+            err = this->room_command_main(i, 0x01);
         else if (v == "heat")
-            err = this->room_command(i, ordre == 0x01 || ordre == 0xff || mode_slot(ordre) < 0 ? 0x00 : ordre);
+            err = this->room_command_main(i, ordre == 0x01 || ordre == 0xff || mode_slot(ordre) < 0 ? 0x00 : ordre);
     } else if (quoi == "preset") {
         for (size_t k = 0; k < NPRESETS; k++)
-            if (v == PRESETS[k]) err = this->room_command(i, PRESET_MODES[k]);
+            if (v == PRESETS[k]) err = this->room_command_main(i, PRESET_MODES[k]);
     } else if (quoi == "consigne") {
         float c = strtof(v.c_str(), nullptr);
         // La consigne de Home Assistant devient celle du mode en cours (confort s'il est à l'arrêt).
         uint8_t mode = ordre == 0x03 || ordre == 0x02 ? ordre : 0x00;
-        err = this->room_command(i, mode, c);
+        err = this->room_command_main(i, mode, c);
     }
     if (!err.empty()) JOURNAL_R(TAG, "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
     this->counts_dirty_ = true;

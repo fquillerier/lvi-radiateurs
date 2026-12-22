@@ -56,7 +56,7 @@ details.adv summary .m{margin-left:auto;font-weight:400;color:var(--muted);font-
 .facts b{color:var(--text)}
 .step{display:flex;align-items:center;gap:10px;margin:12px 0 4px}
 .step button{width:48px;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:24px}
-.step button.pl{background:var(--accent);border-color:var(--accent);color:#fff}
+.step button.pl{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
 .step b{font-size:24px;min-width:90px;text-align:center}
 .step.off{opacity:.45;pointer-events:none}
 .lnk{display:flex;justify-content:space-between;align-items:center;padding:12px 2px 0;color:var(--accent);font-weight:600;font-size:15px;cursor:pointer}
@@ -86,7 +86,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .list a span{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upd.av{border:2px solid var(--accent)}
 .uicon{width:64px;height:64px;border-radius:50%;background:var(--accent-bg);color:var(--accent);font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:4px auto 10px}
-.upd.av .uicon{background:var(--accent);color:#fff}
+.upd.av .uicon{background:var(--accent);color:var(--on-acc)}
 .upd h3{margin:0 0 4px;font-size:19px}
 .uver{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .unotes{text-align:left;font-size:14px;color:var(--text);border-top:1px solid var(--line);margin:12px 0;padding-top:10px;max-height:260px;overflow:auto}
@@ -115,7 +115,7 @@ input.id{font-family:var(--mono);text-transform:uppercase}
 .tools button.on{color:var(--warm)}
 .filters{padding:8px 10px;gap:6px;display:flex;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
 .chipb{border:1px solid var(--line);background:var(--seg);color:var(--text);border-radius:14px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:inherit}
-.chipb.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chipb.on{background:var(--accent);border-color:var(--accent);color:var(--on-acc)}
 label.tg{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-left:auto}
 .fr{padding:5px 10px;border-bottom:1px solid var(--line)}
 .fmini .fr{padding:4px 0 4px 8px}.fmini .fr:last-child{border-bottom:0}
@@ -216,7 +216,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
 .arr{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px}
 .arr svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .arr .t{flex:1;min-width:0}.arr .t b{display:block;font-weight:600}
-.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf input{flex:1;min-width:180px}
+.arrf{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.arrf select{flex:1;min-width:120px;min-height:44px}
 
 <!--/STYLE-->
 <!--VUES-->
@@ -227,6 +227,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div id="hmodew"><div class="chead" style="margin-top:14px"><div class="label" style="margin:0">Toute la maison</div><span class="mpill" id="hm-st"></span></div>
       <div class="hprog" id="hprog"><button data-p="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Je suis là</button><button data-p="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6v16h8"/><path d="M10 12h10"/><path d="m17 9 3 3-3 3"/></svg>Je suis absent</button></div>
       <div class="sub" id="hm-txt"></div>
+      <a class="lnk" id="hm-stop" style="display:none;margin-left:0;padding:10px 0;justify-content:flex-start;font-size:14px">Arrêter le programme</a>
       <div id="arrw"></div></div>
     </section>
     <div class="rgrid" id="rooms"></div>
@@ -253,7 +254,7 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Radiateurs</h2></div>
     <div class="card"><div class="lbl">Radiateurs <span class="m" id="nrooms"></span></div><div id="plist"></div>
       <div class="row" style="margin-top:12px"><button class="btn p" id="addroom">Ajouter un radiateur</button></div></div>
-    <p class="note" style="margin:0 6px">Un radiateur par pièce. Son récepteur est relié au module par l'appairage (Dépannage › Tests). La puissance sert au calcul de l'énergie.</p>
+    <p class="note" style="margin:0 6px">Un radiateur par pièce. Son récepteur est relié au module par l'appairage (Ajouter ou Modifier un radiateur). La puissance sert au calcul de l'énergie.</p>
   </section>
 
 <section class="view" id="v-piece">
@@ -274,8 +275,6 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <details class="adv" id="pe-adv"><summary>Réglages avancés</summary>
       <label><b>Température maximale (°C)</b><input type="number" id="pe-max" min="5.5" max="30" step="0.5" placeholder="30"></label>
       <p class="note" style="margin:0">Plafond de la consigne confort, appliqué par le module.</p>
-      <label><b>Programme de la maison</b><select id="pe-regle"><option value="0">Suit la maison</option><option value="1">Toujours éco</option><option value="2">Toujours hors gel</option><option value="3">Hors programme (réglage à la main)</option></select></label>
-      <p class="note" style="margin:0">Appliqué à chaque changement de « Je suis là » ou de « Je suis absent » (absent : hors gel, sauf hors programme).</p>
       <label><b>Détection fenêtre ouverte</b><select id="pe-win"><option value="n">Désactivée</option><option value="m">Par le module (chute de température)</option><option value="1">Par le radiateur</option><option value="0">Par le radiateur, désactivée</option></select></label>
       <p class="note" style="margin:0">Fenêtre ouverte détectée : hors gel le temps de l'aération, puis retour au mode précédent. Par le module : une baisse d'1 °C en 10 min, hors gel 30 min (il faut 6 min au moins pour la voir).</p>
       <label><b>Limitation de puissance</b><select id="pe-pw"><option value="n">Non prise en charge par ce radiateur</option><option value="55">55 %</option><option value="70">70 %</option><option value="100">100 % (sans limite)</option></select></label>
@@ -298,9 +297,9 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div class="small">Flèches pour changer l'ordre ; désactivez une pièce pour la masquer de l'accueil.</div>
       <div id="af-rooms" style="margin-top:6px"></div>
       <div class="label" style="margin-top:14px">Éléments</div>
-      <div class="ord"><span class="n">Résumé de la maison</span><label class="sw"><input type="checkbox" id="af-e0"><span></span></label></div>
-      <div class="ord"><span class="n">Je suis là / Je suis absent</span><label class="sw"><input type="checkbox" id="af-e1"><span></span></label></div>
-      <div class="ord"><span class="n">Bandeau des alertes</span><label class="sw"><input type="checkbox" id="af-e2"><span></span></label></div>
+      <div class="ord"><span class="n">Résumé de la maison</span><label class="sw"><input type="checkbox" id="af-e0" aria-label="Résumé de la maison"><span></span></label></div>
+      <div class="ord"><span class="n">Je suis là / Je suis absent</span><label class="sw"><input type="checkbox" id="af-e1" aria-label="Je suis là / Je suis absent"><span></span></label></div>
+      <div class="ord"><span class="n">Bandeau des alertes</span><label class="sw"><input type="checkbox" id="af-e2" aria-label="Bandeau des alertes"><span></span></label></div>
       <button class="btn primary" id="af-save">Enregistrer</button>
       <p class="small">Les réglages sont enregistrés dans le module et s'appliquent à tous les téléphones.</p>
     </section>
@@ -313,20 +312,20 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <section class="card form">
       <div class="label">Je suis là</div>
       <p class="note" style="margin:0 0 8px">Confort entre ces heures, éco le reste du temps (toutes les pièces).</p>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><input type="time" id="pr-deb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-fin" step="900"></label></div>
-      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><input type="time" id="pr-wdeb" step="900"></label><label style="flex:1"><b>Éco à</b><input type="time" id="pr-wfin" step="900"></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Semaine : confort à</b><select id="pr-deb" style="width:100%"></select></label><label style="flex:1"><b>Éco à</b><select id="pr-fin" style="width:100%"></select></label></div>
+      <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Week-end : confort à</b><select id="pr-wdeb" style="width:100%"></select></label><label style="flex:1"><b>Éco à</b><select id="pr-wfin" style="width:100%"></select></label></div>
       <button class="btn p" id="pr-ok">Enregistrer les heures</button>
     </section>
     <section class="card form">
-      <div class="label">Températures par défaut</div>
-      <p class="note" style="margin:0 0 8px">Données à chaque nouveau radiateur. Je suis absent met tout en hors gel.</p>
+      <div class="label">Températures de la maison</div>
+      <p class="note" style="margin:0 0 8px">Remises à tous les radiateurs à chaque appui sur « Je suis là » ou « Je suis absent ».</p>
       <div class="row" style="flex-wrap:nowrap;gap:8px"><label style="flex:1"><b>Confort</b><input type="number" id="df-c" min="5.5" max="30" step="0.5"></label><label style="flex:1"><b>Éco</b><input type="number" id="df-e" min="5.5" max="19" step="0.5"></label><label style="flex:1"><b>Hors gel</b><input type="number" id="df-h" min="5" max="10" step="0.5"></label></div>
       <div class="row"><button class="btn p" id="df-ok">Enregistrer</button><button class="btn" id="df-tous">Appliquer à tous les radiateurs</button></div>
     </section>
     <section class="card form">
       <div class="label">J'arrive le… et énergie</div>
       <div class="row" style="flex-wrap:nowrap;gap:10px"><label style="flex:1"><b>Avance maximale (h)</b><input type="number" id="pr-av" min="1" max="96" step="1"></label><label style="flex:1"><b>Prix du kWh (€)</b><input type="number" id="pr-px" min="0" max="2" step="0.001"></label></div>
-      <p class="note" style="margin:0 0 8px">L'avance borne la relance avant ton arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
+      <p class="note" style="margin:0 0 8px">L'avance borne la relance avant votre arrivée : chaque pièce démarre selon sa vitesse de chauffe, apprise à chaque relance (0,5 °C/h au départ). Le prix sert au coût affiché de l'énergie.</p>
       <button class="btn p" id="pr-av-ok">Enregistrer</button>
     </section>
   </section>
@@ -335,18 +334,18 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
     <div class="phead"><a class="back" data-go="plus" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a><h2>Surveillance</h2></div>
     <div class="card">
       <div class="lbl">Température basse <span id="al-v">—</span></div>
-      <input type="range" min="0" max="15" step="0.5" id="al-c">
+      <input type="range" min="0" max="15" step="0.5" id="al-c" aria-label="Seuil de température basse">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>0 °C</span><span>5</span><span>10</span><span>15 °C</span></div>
       <p class="note">Alerte quand une pièce descend sous ce seuil (risque de gel). « Radiateur muet » : aucune nouvelle d'un radiateur depuis 10 min. Les alertes s'affichent sur l'Accueil et, si MQTT est activé, dans Home Assistant, avec « module hors ligne ».</p>
     </div>
     <div class="card"><div class="lbl">Alertes en cours</div><div id="al-list"></div></div>
     <div class="card"><div class="lbl">Rappel aux radiateurs</div>
-      <div class="row" style="justify-content:space-between"><span>Nouvelles envoyées toutes les</span><select id="keepalive"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">jamais</option></select></div>
+      <div class="row" style="justify-content:space-between"><span>Nouvelles envoyées toutes les</span><select id="keepalive" aria-label="Rappel aux radiateurs toutes les"><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="0">jamais</option></select></div>
       <p class="note" style="margin:8px 0 0">Le module rappelle son état à chaque radiateur (2 fois, à 0,5 s d'intervalle), sans rien changer à son réglage. Sans nouvelles pendant environ une heure, le récepteur clignote vite (liaison perdue) tout en gardant son dernier réglage. « Jamais » sert seulement à mesurer ce délai.</p>
 </div>
     <div class="card">
       <div class="label">Relevés des températures</div><div class="row" style="justify-content:space-between;margin:0 0 4px"><span>Toutes les pièces, toutes les</span><b id="relv">—</b></div>
-      <input type="range" min="1" max="30" step="1" id="rel">
+      <input type="range" min="1" max="30" step="1" id="rel" aria-label="Minutes entre deux relevés">
       <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>1 min</span><span>10</span><span>20</span><span>30 min</span></div>
       <p class="note" id="relnote"></p>
     </div>
@@ -377,8 +376,8 @@ details.adv>label,details.adv>p,details.adv>div{margin-top:8px}
       <div class="row" style="justify-content:space-between;margin:0 0 6px"><div class="label" style="margin:0">Espion radio</div><a class="lnk" data-go="espion">Tout voir</a></div>
       <dl class="kv" style="margin:0 0 8px"><dt>Identifiant radio du module</dt><dd id="pa-ctrl">—</dd><dt>Correction de fréquence</dt><dd id="pa-corr">—</dd></dl>
       <div class="row" style="justify-content:space-between"><span class="small">868,35 MHz · 38,4 kBd</span><label class="tg" style="margin:0"><input type="checkbox" id="crc"> Filtre CRC</label></div>
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Puissance d'émission <span class="small">(à baisser seulement si le radiateur est tout près)</span></span><select id="txpw" style="width:auto"><option value="10">+10 dBm (maximum)</option><option value="7">+7 dBm</option><option value="5">+5 dBm</option><option value="0">0 dBm</option><option value="-6">−6 dBm</option><option value="-10">−10 dBm</option><option value="-15">−15 dBm</option><option value="-20">−20 dBm</option><option value="-30">−30 dBm</option></select></div>
-      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Espion du module <span class="small">(50 trames au plus, 4 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute"><span></span></label></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Puissance d'émission <span class="small">(à baisser seulement si le radiateur est tout près)</span></span><select id="txpw" aria-label="Puissance d'émission" style="width:auto"><option value="10">+10 dBm (maximum)</option><option value="7">+7 dBm</option><option value="5">+5 dBm</option><option value="0">0 dBm</option><option value="-6">−6 dBm</option><option value="-10">−10 dBm</option><option value="-15">−15 dBm</option><option value="-20">−20 dBm</option><option value="-30">−30 dBm</option></select></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap;margin-top:8px"><span>Espion du module <span class="small">(50 trames au plus, 4 Ko)</span></span><label class="sw"><input type="checkbox" id="ecoute" aria-label="Espion du module"><span></span></label></div>
       <div class="stats esp-stats"><div><b id="sv">0</b><span>reconnues</span></div><div><b id="so">0</b><span>autre format</span></div><div><b id="sb">0</b><span>dans le module</span></div><div><b id="swn">0</b><span>sur ce téléphone</span></div></div>
       <div id="mo-esp" class="fmini"></div>
     </section>
@@ -396,9 +395,7 @@ function agoTxt(ms){const s=Math.max(0,Math.round((Date.now()-at(ms))/1000));ret
 
 // ---------- API
 // Confirmation dans la page (fenêtre du socle 0.23.2), sans boîte du navigateur : fn s'exécute sur « Confirmer ».
-function demander(msg,fn){$("cf-txt").textContent=msg;$("cf-ov").classList.add("v");
-  $("cf-non").onclick=()=>$("cf-ov").classList.remove("v");
-  $("cf-form").onsubmit=e=>{e.preventDefault();$("cf-ov").classList.remove("v");fn()}}
+const demander=SOCLE.demander;
 async function act(q,okMsg){try{const r=await api("/api/action?"+q,{method:"POST"});if(r.ok===false){toast(r.error||"refusé");return false}if(okMsg)toast(okMsg);setTimeout(tick,350);return true}catch(e){toast("Module injoignable");return false}}
 async function tick(){
   if(document.hidden&&!SOCLE.demo)return;// page cachée : pas d'interrogation du module
@@ -417,6 +414,7 @@ async function tick(){
   renderAll();
 }
 setInterval(tick,SOCLE.demo?4000:2500);
+SOCLE.surReprise(tick);// retour au premier plan (icône de l'écran d'accueil) : lecture immédiate
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
 
 // ---------- rendering: common
@@ -437,6 +435,19 @@ function renderAll(){
 // Bandeau du mot de passe : « Plus tard » le retire sur ce téléphone ; Plus › Sécurité affiche toujours « À définir ».
 function mdpPlusTard(){try{return localStorage.getItem("lvi.mdp.plustard")==="1"}catch(e){return false}}
 document.addEventListener("click",e=>{if(e.target.closest("[data-plustard]")){e.stopPropagation();e.preventDefault();try{localStorage.setItem("lvi.mdp.plustard","1")}catch(x){}renderAll()}},true);
+// Remplace le contenu d'un élément sans recréer ce qui n'a pas changé : l'écran est redessiné toutes les 2,5 s, et un
+// appui commencé sur un bouton recréé entre-temps serait perdu (le focus du clavier aussi). Une même structure est mise
+// à jour sur place ; seules les parties différentes sont remplacées.
+function poser(e,html){const t=document.createElement("template");t.innerHTML=html;fusionner(e,t.content)}
+function fusionner(a,b){const A=[...a.childNodes],B=[...b.childNodes];
+  B.forEach((n,i)=>{const o=A[i];
+    if(!o)a.appendChild(n);
+    else if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||(o.id||"")!==(n.id||""))o.replaceWith(n);
+    else if(o.nodeType!==1){if(o.data!==n.data)o.data=n.data}
+    else{for(const x of [...o.attributes])if(!n.hasAttribute(x.name)&&!/^(tabindex|role|aria-pressed)$/.test(x.name))o.removeAttribute(x.name);
+      for(const x of n.attributes)if(o.getAttribute(x.name)!==x.value)o.setAttribute(x.name,x.value);
+      fusionner(o,n)}});
+  A.slice(B.length).forEach(o=>o.remove())}
 // ---------- Accueil
 function alertList(){const st=S.st,out=[];
   st.rooms.forEach(r=>{const s=roomState(r);
@@ -481,7 +492,7 @@ function renderHome(){
   const avg=live.length?live.reduce((a,r)=>a+r.temp,0)/live.length:null;
   const known=rooms.filter(r=>r.power!=null&&!roomState(r).mute),nh=known.filter(r=>roomState(r).heat).length;
   const kw=known.reduce((a,r)=>a+r.power/100*r.watts,0)/1000;
-  $("hring").innerHTML=ringHtml(avg==null?"—":f1(avg),"moyenne",avg==null?0:(avg-10)/12,"acc");
+  poser($("hring"),ringHtml(avg==null?"—":f1(avg),"moyenne",avg==null?0:(avg-10)/12,"acc"));
   $("heating").textContent=!known.length?"Pas encore de nouvelles":nh?plural(nh,"radiateur")+(nh>1?" chauffent":" chauffe"):"Aucun radiateur ne chauffe";
   const wins=rooms.filter(windowOpen).map(r=>r.name),mutes=rooms.filter(r=>roomState(r).mute).length;
   $("hstat").textContent=wins.length?wins.join(", ")+" : fenêtre ouverte":mutes?plural(mutes,"radiateur")+" sans nouvelles":"";
@@ -490,44 +501,54 @@ function renderHome(){
   const al=alertList();
   let ban=elemOn(2)?al.slice(0,4).map(a=>'<div class="ban'+(a.o?" o":"")+'">⚠ <div>'+a.t+"</div></div>").join(""):"";
   if(SOCLE.module&&!SOCLE.module.auth&&!mdpPlusTard())ban='<div class="ban info" data-go="secu">🔒 <div><b>Définissez un mot de passe</b> pour protéger l\'application : Plus › Sécurité. <a class="lnk" data-plustard="1">Plus tard</a></div></div>'+ban;
-  $("alerts").innerHTML=ban;
-  if(!rooms.length){$("rooms").innerHTML='<div class="rtile add" data-go="pieces" style="grid-column:1/-1;min-height:150px">＋<br><b style="color:var(--text)">Aucune pièce configurée</b><br>Plus › Radiateurs</div>';return}
-  $("rooms").innerHTML=homeOrder(false).map(i=>tileHtml(rooms[i],i)).join("");
+  poser($("alerts"),ban);
+  if(!rooms.length){poser($("rooms"),'<div class="rtile add" data-go="pieces" style="grid-column:1/-1;min-height:150px">＋<br><b style="color:var(--text)">Aucune pièce configurée</b><br>Plus › Radiateurs</div>');return}
+  poser($("rooms"),homeOrder(false).map(i=>tileHtml(rooms[i],i)).join(""));
   renderHouse();
 }
 const hhmm=m=>pad(Math.floor(m/60))+":"+pad(m%60);
+// Listes d'heures (au quart d'heure) et de jours : les champs heure et date du navigateur suivent sa langue (AM/PM).
+const HEURES=Array.from({length:96},(_,k)=>"<option>"+hhmm(k*15)+"</option>").join("");
+function poserHeure(s,v){if(!s.options.length)s.innerHTML=HEURES;if(![...s.options].some(o=>o.value===v)){const o=new Option(v,v);s.add(o,[...s.options].findIndex(x=>x.value>v))}s.value=v}
+const jourVal=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const joursOpts=n=>Array.from({length:n+1},(_,k)=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);
+  return'<option value="'+jourVal(d)+'">'+(k===0?"aujourd'hui":k===1?"demain":d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}))+"</option>"}).join("");
 // Toute la maison, comme le spa : deux boutons. Je suis là : confort aux heures choisies (Plus › Maison),
-// éco sinon. Je suis absent : hors gel. Toucher le bouton déjà choisi arrête le programme (réglage pièce par pièce).
+// éco sinon. Je suis absent : hors gel. Chaque appui aligne toutes les pièces sur la maison, aussi sur le bouton déjà
+// choisi ; une pièce réglée ensuite à la main garde son réglage jusqu'à l'appui suivant.
 function renderHouse(){const st=S.st,M=st.maison||{prog:0,debut:480,fin:1320};renderArrivee();
   [...$("hprog").children].forEach(b=>b.classList.toggle("sel",+b.dataset.p===M.prog));
   $("hprog").classList.toggle("off",!st.rooms.some(r=>r.rx));
   $("hm-st").textContent=st.pending?"Envoi…":"";$("hm-st").classList.toggle("pendtx",!!st.pending);
   $("hm-txt").textContent=
     M.prog===1?"Confort de "+hhmm(M.debut)+" à "+hhmm(M.fin)+(M.wdebut!=null&&(M.wdebut!==M.debut||M.wfin!==M.fin)?" (week-end "+hhmm(M.wdebut)+" à "+hhmm(M.wfin)+")":"")+", éco le reste du temps"+(M.voulu===0?" · en ce moment : confort":M.voulu===3?" · en ce moment : éco":" · en attente de l'heure"):
-    M.prog===2?"Hors gel dans toutes les pièces.":"Aucun programme : chaque pièce garde son réglage.";}
+    M.prog===2?"Hors gel dans toutes les pièces.":"Aucun programme : chaque pièce garde son réglage.";
+  const aut=M.prog?st.rooms.filter(r=>r.rx&&r.aut).map(r=>r.name):[];
+  if(aut.length)$("hm-txt").textContent=$("hm-txt").textContent.replace(/\.?$/,". ")+"Réglé à part : "+aut.join(", ")+".";
+  $("hm-stop").style.display=M.prog?"":"none"}
 // « J'arrive le… » (absent ou sans programme) : chaque pièce démarre à son heure, au plus tôt l'avance maximale
 // avant l'arrivée ; à l'heure d'arrivée, la maison passe en « Je suis là ».
 const SVG_CAL='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 const JOURS=["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
 const quandTxt=e=>{const d=new Date(e*1000);return JOURS[d.getDay()]+" "+d.getDate()+" à "+pad(d.getHours())+":"+pad(d.getMinutes())};
 function renderArrivee(){const st=S.st,M=st.maison||{},w=$("arrw");if(!w)return;
-  if(M.prog===1||!st.rooms.some(r=>r.rx)){w.innerHTML="";return}
-  if(S.arrEdit){if(!w.querySelector("#arr-in")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);d.setMinutes(0,0,0);
-      const v=d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":00";
-      w.innerHTML='<div class="arrf"><input type="datetime-local" id="arr-in" value="'+v+'"><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button></div>'}
+  if(M.prog===1||!st.rooms.some(r=>r.rx)){poser(w,"");return}
+  if(S.arrEdit){if(!w.querySelector("#arr-j")){const d=new Date(((M.arrivee||0)*1000)||Date.now()+86400000);if(!M.arrivee)d.setMinutes(0,0,0);
+      poser(w,'<div class="arrf"><select id="arr-j" aria-label="Jour d\'arrivée">'+joursOpts(59)+'</select><select id="arr-h" aria-label="Heure d\'arrivée"></select><button class="btn p" id="arr-ok">Valider</button><button class="btn" id="arr-no">Annuler</button>'+(M.arrivee?'<button class="btn d" id="arr-sup">Supprimer l\'arrivée</button>':"")+"</div>");$("arr-j").value=jourVal(d);poserHeure($("arr-h"),hhmm(d.getHours()*60+d.getMinutes()))}
     return}
-  if(!M.arrivee){w.innerHTML='<button class="btn wide" id="arr-set" style="margin-top:10px">'+SVG_CAL.replace("<svg",'<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8"')+" J'arrive le…</button>";return}
+  if(!M.arrivee){poser(w,'<button class="btn wide" id="arr-set" style="margin-top:10px">'+SVG_CAL.replace("<svg",'<svg style="width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.8"')+" J'arrive le…</button>");return}
   const ds=(M.departs||[]).map((t,i)=>({t,n:st.rooms[i]&&st.rooms[i].name})).filter(x=>x.t&&x.n).sort((a,b)=>a.t-b.t);
   const now=Date.now()/1000,dt=ds.length?(ds[0].t<=now?"Chauffe en cours : "+ds.filter(x=>x.t<=now).map(x=>esc(x.n)).join(", "):"Chauffe dès "+ds.map(x=>quandTxt(x.t)+" ("+esc(x.n)+")").slice(0,3).join(", ")):"";
-  w.innerHTML='<div class="arr">'+SVG_CAL+'<div class="t"><b>J\'arrive '+quandTxt(M.arrivee)+"</b><span class=\"small\">"+dt+'</span></div><a class="lnk" id="arr-mod">Modifier</a></div>'}
-document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mod,#arr-ok,#arr-no");if(!t)return;
-  if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;$("arrw").innerHTML="";renderArrivee();return}
-  if(t.id==="arr-no"){S.arrEdit=false;if((S.st.maison||{}).arrivee)demander("Annuler l'arrivée prévue ?",()=>act("arrivee=0","Arrivée annulée"));renderArrivee();return}
-  const v=$("arr-in").value,e2=v?Math.round(new Date(v).getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
+  poser(w,'<div class="arr">'+SVG_CAL+'<div class="t"><b>J\'arrive '+quandTxt(M.arrivee)+"</b><span class=\"small\">"+dt+'</span></div><a class="lnk" id="arr-mod">Modifier</a></div>')}
+document.addEventListener("click",e=>{const t=e.target.closest("#arr-set,#arr-mod,#arr-ok,#arr-no,#arr-sup");if(!t)return;
+  if(t.id==="arr-set"||t.id==="arr-mod"){S.arrEdit=true;renderArrivee();return}
+  if(t.id==="arr-no"){S.arrEdit=false;renderArrivee();return}
+  if(t.id==="arr-sup"){demander("Supprimer l'arrivée prévue ?",()=>{S.arrEdit=false;act("arrivee=0","Arrivée supprimée")});return}
+  const v=$("arr-j").value,e2=v?Math.round(new Date(v+"T"+$("arr-h").value+":00").getTime()/1000):0;if(!e2||e2<=Date.now()/1000)return toast("Choisissez une date à venir");
   S.arrEdit=false;act("arrivee="+e2,"Arrivée enregistrée : le module relancera le chauffage à temps")});
 $("hprog").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=+b.dataset.p,M=S.st.maison||{};
-  if(M.prog===p){demander("Arrêter le programme « "+b.textContent+" » ? Chaque pièce garde son réglage actuel.",()=>act("programme=0","Programme arrêté"));return}
-  act("programme="+p,p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
+  act("programme="+p,M.prog===p?"Toutes les pièces suivent à nouveau la maison":p===1?"Je suis là : confort aux heures choisies":"Je suis absent : hors gel partout")};
+$("hm-stop").onclick=()=>demander("Arrêter le programme de la maison ? Chaque pièce garde son réglage actuel.",()=>act("programme=0","Programme arrêté"));
 $("rooms").onclick=e=>{const d=e.target.closest("[data-room]");if(d)openRoom(+d.dataset.room)};
 let sheetRoom=null;
 function openRoom(i){sheetRoom=i;S.advOpen=false;S.pollRoom=null;show("room")}
@@ -549,12 +570,12 @@ function renderRoom(){
     ctl='<section class="card"><div class="chead"><div class="label" style="margin:0">Réglage</div><span class="mpill'+(pend||s.mute?" pendtx":"")+'">'+pill+"</span></div>"+
       '<div class="seg f4" id="shm">'+[[0,"Confort"],[3,"Éco"],[2,"Hors gel"],[1,"Arrêt"]].map(x=>'<button data-m="'+x[0]+'"'+(cm===x[0]?' class="sel"':"")+">"+x[1]+"</button>").join("")+"</div>"+
       '<div class="tbig'+(L?"":" off")+'" style="'+(L?"":"opacity:.45;pointer-events:none")+'"><button class="round tstep" id="shmin" aria-label="Baisser">&minus;</button><div class="tmid"><span class="tval" id="shset">'+(cm===1?"Arrêt":f1(want(r).c))+'</span><span class="tsub">'+(cm===1?"radiateur arrêté":"consigne "+(modeOf(cm)||["?"])[0])+'</span></div><button class="round tstep" id="shpl" aria-label="Monter">+</button></div>'+
-      '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div></section>"}
+      '<div class="sub">'+(L?L.txt(r):"")+'</div><div class="small" id="shnote">'+sheetNote(r)+"</div>"+(r.aut&&(S.st.maison||{}).prog?'<div class="small">Réglé à part : gardé jusqu\'au prochain appui sur « Je suis là » ou « Je suis absent ».</div>':"")+"</section>"}
   else ctl='<section class="card"><p class="small" style="margin:0">Appairez le radiateur de cette pièce pour le piloter (Configurer le radiateur).</p></section>';
   const fm=r.fma!=null?'<div class="wcard o"><b>'+SVG_WIN("open")+"Fenêtre ouverte (vue par le module)</b>Hors gel encore "+Math.max(1,Math.ceil(r.fma/60))+" min, puis retour au mode d'avant.</div>":"";
-  $("room-body").innerHTML=warn+fm+hero+ctl+
+  poser($("room-body"),warn+fm+hero+ctl+
     '<div class="list"><a id="shh"><span class="lt">Voir l\'historique</span><span class="chev">›</span></a><a id="she"><span class="lt">Configurer le radiateur</span><span class="chev">›</span></a>'+(r.rx?'<a id="shq"><span class="lt">Interroger le radiateur</span><span class="chev">›</span></a>':'')+'</div>'+
-    (S.pollRoom===sheetRoom?'<section class="card"><div class="label">Interrogation</div><p class="small" style="margin:0">'+esc(S.st.testing?"Interrogation en cours…":(S.st.result||"").replace(/^Interrogation réussie/,"Réponse reçue"))+'</p></section>':'');
+    (S.pollRoom===sheetRoom?'<section class="card"><div class="label">Interrogation</div><p class="small" style="margin:0">'+esc(S.st.testing?"Interrogation en cours…":(S.st.result||"").replace(/^Interrogation réussie/,"Réponse reçue"))+'</p></section>':''));
   if($("rpoll"))$("rpoll").onclick=()=>{S.pollRoom=sheetRoom;act("interroger_piece="+sheetRoom,"Interrogation envoyée")};
   if(r.rx){$("shm").onclick=e=>{const b=e.target.closest("[data-m]");if(!b)return;const m=+b.dataset.m;sendRoom(sheetRoom,stored(r,m),m,false)};
     const stp=d=>{const w=want(r),L=LIM[w.m];if(!L)return;const c=Math.min(L.hi(r),Math.max(L.lo,Math.round((w.c+d)*2)/2));S.pend[sheetRoom]={c,m:w.m,t:Date.now()};
@@ -662,7 +683,7 @@ $("al-c").onchange=e=>act("seuil="+e.target.value,"Seuil : "+f1(+e.target.value)
 function afInit(){const st=S.st;if(!st)return;$("af-title").value=st.title;const L=st.layout||{};
   S.af={order:homeOrder(true),hidden:L.hidden||0};for(let b=0;b<3;b++)$("af-e"+b).checked=elemOn(b);afRender()}
 function afRender(){const st=S.st,o=S.af.order;
-  $("af-rooms").innerHTML=o.length?o.map((i,k)=>'<div class="ord"><button data-up="'+k+'"'+(k?"":" disabled")+' aria-label="Monter">↑</button><button data-dn="'+k+'"'+(k<o.length-1?"":" disabled")+' aria-label="Descendre">↓</button><span class="n">'+esc(st.rooms[i].name)+'</span><label class="sw"><input type="checkbox" data-vis="'+i+'"'+((S.af.hidden>>i&1)?"":" checked")+"><span></span></label></div>").join(""):'<p class="small">Aucune pièce.</p>'}
+  $("af-rooms").innerHTML=o.length?o.map((i,k)=>'<div class="ord"><button data-up="'+k+'"'+(k?"":" disabled")+' aria-label="Monter">↑</button><button data-dn="'+k+'"'+(k<o.length-1?"":" disabled")+' aria-label="Descendre">↓</button><span class="n">'+esc(st.rooms[i].name)+'</span><label class="sw"><input type="checkbox" data-vis="'+i+'" aria-label="Afficher '+esc(st.rooms[i].name)+'"'+((S.af.hidden>>i&1)?"":" checked")+"><span></span></label></div>").join(""):'<p class="small">Aucune pièce.</p>'}
 $("af-rooms").onclick=e=>{const b=e.target.closest("button");if(!b)return;const o=S.af.order;
   if(b.dataset.up!=null){const k=+b.dataset.up;[o[k-1],o[k]]=[o[k],o[k-1]]}else{const k=+b.dataset.dn;[o[k+1],o[k]]=[o[k],o[k+1]]}afRender()};
 $("af-rooms").onchange=e=>{const v=e.target.dataset.vis;if(v==null)return;S.af.hidden^=1<<+v};
@@ -672,7 +693,7 @@ $("af-save").onclick=async()=>{let el=0;for(let b=0;b<3;b++)if($("af-e"+b).check
   if(await act("accueil=1&ordre="+S.af.order.join(",")+"&masque="+S.af.hidden+"&elems="+el,"Affichage enregistré"))show("plus")};
 // ---------- Pièces
 function renderPieces(){const st=S.st;$("nrooms").textContent=st.rooms.length+" sur 12";
-  $("plist").innerHTML=st.rooms.length?st.rooms.map((r,i)=>'<div class="dev"><div class="icn" style="color:'+COLORS[i%COLORS.length]+'">●</div><div class="mn"><div class="nm">'+esc(r.name)+'</div><div class="sub">'+(r.watts?r.watts+" W · ":"")+(r.rx?"récepteur "+r.rx+(r.ms==null?" · pas encore entendu":""):"à appairer")+'</div></div><button class="sbtn" data-edit="'+i+'">Modifier</button></div>').join(""):'<div class="empty">Aucun radiateur.</div>';
+  poser($("plist"),st.rooms.length?st.rooms.map((r,i)=>'<div class="dev"><div class="icn" style="color:'+COLORS[i%COLORS.length]+'">●</div><div class="mn"><div class="nm">'+esc(r.name)+'</div><div class="sub">'+(r.watts?r.watts+" W · ":"")+(r.rx?"récepteur "+r.rx+(r.ms==null?" · pas encore entendu":""):"à appairer")+'</div></div><button class="sbtn" data-edit="'+i+'">Modifier</button></div>').join(""):'<div class="empty">Aucun radiateur.</div>');
   $("addroom").disabled=st.rooms.length>=12}
 $("plist").onclick=e=>{const b=e.target.closest("[data-edit]");if(b)editRoom(+b.dataset.edit)};
 $("addroom").onclick=()=>editRoom(-1);
@@ -681,7 +702,7 @@ function devOptions(sel,want,current){const st=S.st;const list=st.devices.filter
   sel.innerHTML='<option value="">— choisir parmi les appareils entendus —</option>'+list.map(d=>'<option value="'+d.id+'"'+(d.id===current?" selected":"")+">"+d.id+(d.name?" · "+esc(d.name):"")+"</option>").join("")}
 // Retour et enregistrement : vers la pièce si on vient de sa page, sinon vers la liste des radiateurs.
 function editRoom(i,pre){S.editIdx=i;S.peVers=S.peRetour&&i>=0?"room":"pieces";S.peRetour=false;$("pe-back").dataset.go=S.peVers;const r=i>=0?S.st.rooms[i]:Object.assign({name:"",watts:"",rx:""},pre||{});
-  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-regle").value=String(r.regle||0);$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
+  $("pe-t").textContent=i>=0?"Modifier le radiateur":"Nouveau radiateur";$("pe-nom").value=r.name;$("pe-w").value=r.watts||"";$("pe-rx").value=r.rx;$("pe-max").value=r.max!=null?r.max:30;$("pe-win").value=r.fm?"m":r.cw?(r.win?"1":"0"):"n";$("pe-pw").value=r.cp?String(r.pw||100):"n";$("pe-ce").checked=!!r.ce;$("pe-cew").style.display=r.cp?"":"none";$("pe-off").value=r.off?r.off:"";
   devOptions($("pe-rx-s"),"rx",r.rx);$("pe-del").style.display=i>=0?"":"none";
   // Nouveau radiateur sans récepteur connu : on commence par l'appairage (étape 1), puis la fiche (étape 2).
   const etape1=i<0&&!r.rx;S.peStep=etape1?1:2;
@@ -704,7 +725,7 @@ $("pe-pw").onchange=e=>$("pe-cew").style.display=e.target.value==="n"?"none":"";
 $("pe-save").onclick=async()=>{const n=$("pe-nom").value.trim();if(!n){toast("Nom de pièce manquant");return}
   const win=$("pe-win").value,pw=$("pe-pw").value,mx=Math.min(30,Math.max(5.5,Math.round((+$("pe-max").value||30)*2)/2));
   const idx=S.editIdx>=0?S.editIdx:S.st.rooms.length;
-  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win==="1"||win==="0"?1:0)+"&p_regle="+$("pe-regle").value+"&p_fm="+(win==="m"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
+  const ok=await act("piece="+S.editIdx+"&p_nom="+encodeURIComponent(n)+"&p_w="+(+$("pe-w").value||0)+"&p_rx="+encodeURIComponent($("pe-rx").value.trim())+"&p_cw="+(win==="1"||win==="0"?1:0)+"&p_fm="+(win==="m"?1:0)+"&p_cp="+(pw!=="n"?1:0)+"&p_ce="+($("pe-ce").checked?1:0)+"&p_off="+(Math.max(-3,Math.min(3,+$("pe-off").value||0))),null);
   if(!ok)return;
   // Puis les réglages envoyés au radiateur (maximum, fenêtre, limite) : la fiche enregistrée est la dernière si elle est nouvelle.
   if(await act("piece_opts="+idx+"&max="+mx+"&pw="+(pw==="n"?100:pw)+"&win="+(win==="1"?1:0),"Radiateur enregistré"))show(S.peVers||"pieces")};
@@ -805,7 +826,7 @@ function demo(path){
     if(q.has("tx"))D.tx=q.get("tx")==="1";if(q.has("preset"))D.preset=+q.get("preset");if(q.has("crc"))D.crc=q.get("crc")==="1";
     if(q.has("reprendre")){D.e="D03A8B6C";D.r="D0E06571"}if(q.has("appairer")){D.pairing=q.get("appairer")==="1"?1:0;if(D.pairing){D.result="Appairage en cours (2 min) en tant que D03A3A7C : mettez le radiateur en mode appairage.";setTimeout(()=>{D.pairing=0;D.paired="F1300001";D.result="Appairage réussi : premier rapport de F1300001 reçu. F1300001 -> D03A3A7C rapport d'état [df] : pièce 18,9 °C, consigne 7,0 °C (auto, période confort)"},6000)}}if(q.has("interroger"))D.result="Interrogation réussie (412 ms, -57 dBm) : D0E06571 -> D03A8B6C rapport d'état [df] : pièce 20,8 °C, consigne 21,0 °C (confort)";
     if(q.has("accueil"))D.layout={order:(q.get("ordre")||"").split(",").filter(x=>x!=="").map(Number),hidden:+q.get("masque"),elems:+q.get("elems")};if(q.has("titre"))D.title=q.get("titre");if(q.has("piece")){const r={name:q.get("p_nom"),watts:+q.get("p_w"),rx:q.get("p_rx").toUpperCase()};const i=+q.get("piece");if(i<0)D.rooms.push(r);else D.rooms[i]=r}
-    if(q.has("programme"))D.maison.prog=+q.get("programme");if(q.has("arrivee"))D.maison.arrivee=+q.get("arrivee");if(q.has("avance"))D.maison.avance=+q.get("avance");if(q.has("prix"))D.maison.prix=+q.get("prix");if(q.has("wdebut")){D.maison.wdebut=+q.get("wdebut");D.maison.wfin=+q.get("wfin")}if(q.has("debut")){D.maison.debut=+q.get("debut");D.maison.fin=+q.get("fin")}
+    if(q.has("programme")){D.maison.prog=+q.get("programme");D.aut={}}if(q.has("piece_cmd")&&D.maison.prog)(D.aut=D.aut||{})[D.rooms[+q.get("piece_cmd")].name]=1;if(q.has("arrivee"))D.maison.arrivee=+q.get("arrivee");if(q.has("avance"))D.maison.avance=+q.get("avance");if(q.has("prix"))D.maison.prix=+q.get("prix");if(q.has("wdebut")){D.maison.wdebut=+q.get("wdebut");D.maison.wfin=+q.get("wfin")}if(q.has("debut")){D.maison.debut=+q.get("debut");D.maison.fin=+q.get("fin")}
     if(q.has("def_c"))Object.assign(D.maison,{dc:+q.get("def_c"),de:+q.get("def_e"),dh:+q.get("def_h")});if(q.has("ecoute"))D.ecoute=q.get("ecoute")==="1";
     if(q.has("mdp"))D.auth=true;if(q.has("seuil"))D.cold=+q.get("seuil");if(q.has("mq_host"))D.mq=q.get("mq_on")==="1"?q.get("mq_host"):"";if(q.has("suppr_piece"))D.rooms.splice(+q.get("suppr_piece"),1);if(q.has("titre"))D.title=q.get("titre");if(q.has("releve"))D.interval=+q.get("releve");
     return Promise.resolve({ok:true})}
@@ -817,7 +838,7 @@ function demo(path){
       const ts=s.map(p=>p[1]),hrs=s.reduce((a,p)=>a+p[3]/100,0)/6;return{i,stats:{min:ts.length?Math.min(...ts):null,max:ts.length?Math.max(...ts):null,hours:+hrs.toFixed(1),share:s.length?Math.round(s.filter(p=>p[3]>0).length/s.length*100):0,kwh:+(hrs*r.watts/1000).toFixed(1)},s}})})}
   const ms=dms(),dev=(id,to,c,r,cmds,room,set,mode,power,ago)=>({id,to,name:(D.rooms.find(x=>x.rx===id)?"Radiateur "+D.rooms.find(x=>x.rx===id).name:""),count:c,rssi:r,foff:12.1,cmds,room,set,mode,power,ms:ms-ago*1000});
   const devices=[dev("D0E06571","D03A8B6C",14,-56,["df","01"],20.8,21,8,100,40),dev("D03A8B6C","D0E06571",3,-62,["45"],20.4,21,8,0,300),dev("F12207B4","D03A9C21",9,-79,["df","01"],15.2,7,2,0,95),dev("D03A9C21","F12207B4",2,-74,["45"],19.1,17,3,0,1200)];
-  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},regle:0,fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
+  const room=r=>{const d=devices.find(x=>x.id===r.rx);return Object.assign({},r,{ej:{j:Array.from({length:30},(_,k)=>+(2+3*Math.abs(Math.sin(k/3+r.watts))).toFixed(2)),m:63.4},aut:!!(D.aut||{})[r.name],fm:r.name==="Bureau",fma:r.name==="Chambre 2"?1260:null,temp:d?d.room:null,set:d?d.set:null,mode:d?d.mode:null,power:d?d.power:null,ms:d?d.ms:null,rssi:d?d.rssi:null,tc:21,te:17,th:7,max:30,pw:100,win:true,lost:false,cw:r.name==="Salon",cp:false,off:0,boost:r.name==="Salon"?1380:null,ordre:r.name==="Chambre 2"?0:null,silent:!d&&!!r.rx,cold:!!d&&d.room<(D.cold||5)})};
   return Promise.resolve({now:ms,version:"0.13.0",module_id:"D04F3A7C",pending:0,keepalive:20,layout:D.layout||{order:[],hidden:0,elems:7},title:D.title,interval:D.interval,maison:D.maison,ecoute:D.ecoute,preset:D.preset,presets:["E3 : 868,35 MHz, 38,4 kBd","868,30 MHz, 38,4 kBd","868,35 MHz, 19,2 kBd","868,30 MHz, 9,6 kBd","868,30 MHz, 4,8 kBd"],crc:D.crc,tx:D.tx,emitter:D.e,target:D.r,result:D.result,testing:false,auth:D.auth||false,cold:D.cold||5,time_ok:true,mqtt:{enabled:!!D.mq,host:D.mq||"",port:8883,user:"chauffage",has_pass:!!D.mq,connected:!!D.mq},ctrl:"D03A3A7C",pairing:D.pairing||0,pair_left:97,paired:D.paired||"",corr:46.2,valid:D.seq-1,other:1,buffered:D.seq,capacity:50,last:D.seq,hist_used:420,hist_capacity:750,
     devices,rooms:D.rooms.map(room),module:{name:"lvi",uptime:108000,heap:118000,wifi:{ssid:"Maison",rssi:-58,ip:"192.168.1.43"},mac:"A0:B7:65:12:34:56",ha:false,maj:{etat:2,actuelle:"0.6.2",derniere:"0.7.0",resume:"Pilotage depuis l'Accueil",lien:"",progression:0,depot:"fquillerier/esphome-clevertouch-radio",choix:true,erreur:""}}})}
 function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480,fin:1320,dc:19,de:17,dh:5};
@@ -825,8 +846,8 @@ function renderAppli(){const st=S.st;if(!st)return;const M=st.maison||{debut:480
   const rooms=st.rooms,days=rooms.length?st.hist_capacity/rooms.length*st.interval/1440:0;
   $("relnote").textContent=rooms.length?"Le module garde environ "+(days>=2?Math.round(days)+" jours":Math.round(days*24)+" heures")+" d'historique ("+plural(rooms.length,"pièce")+").":"";
   const fm=document.activeElement;
-  if(fm!==$("pr-deb"))$("pr-deb").value=hhmm(M.debut);if(fm!==$("pr-fin"))$("pr-fin").value=hhmm(M.fin);
-  if(fm!==$("pr-wdeb"))$("pr-wdeb").value=hhmm(M.wdebut!=null?M.wdebut:510);if(fm!==$("pr-wfin"))$("pr-wfin").value=hhmm(M.wfin!=null?M.wfin:1380);
+  if(fm!==$("pr-deb"))poserHeure($("pr-deb"),hhmm(M.debut));if(fm!==$("pr-fin"))poserHeure($("pr-fin"),hhmm(M.fin));
+  if(fm!==$("pr-wdeb"))poserHeure($("pr-wdeb"),hhmm(M.wdebut!=null?M.wdebut:510));if(fm!==$("pr-wfin"))poserHeure($("pr-wfin"),hhmm(M.wfin!=null?M.wfin:1380));
   if(fm!==$("pr-av"))$("pr-av").value=M.avance||48;if(fm!==$("pr-px"))$("pr-px").value=M.prix!=null?M.prix:0.2;
   if(fm!==$("df-c"))$("df-c").value=M.dc;if(fm!==$("df-e"))$("df-e").value=M.de;if(fm!==$("df-h"))$("df-h").value=M.dh}
 const minOf=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||"");return m?+m[1]*60+ +m[2]:null};
@@ -837,7 +858,9 @@ const dfQ=()=>"def_c="+$("df-c").value+"&def_e="+$("df-e").value+"&def_h="+$("df
 $("df-ok").onclick=()=>act(dfQ(),"Températures par défaut enregistrées");
 $("df-tous").onclick=()=>demander("Donner ces températures à tous les radiateurs ? Ceux en confort, éco ou hors gel les reçoivent tout de suite.",()=>act(dfQ()+"&tous=1","Envoyé à tous les radiateurs"));
 // ---------- navigation : celle du socle, avec les vues de l'appareil
-SOCLE.ajouterVue("room","home");SOCLE.ajouterVue("hist","hist",()=>loadHist(true));
+SOCLE.ajouterVue("room","home");SOCLE.vuesCommande.push("room");
+SOCLE.cliquables+=",.mini[data-r]";SOCLE.choix+=",.chips button,.hprog button";SOCLE.accessible($("main"));
+SOCLE.ajouterVue("hist","hist",()=>loadHist(true));
 ["pieces","piece","surv","maison"].forEach(v=>SOCLE.ajouterVue(v,"plus"));SOCLE.ajouterVue("affichage","plus",afInit);SOCLE.surVue=SOCLE.surVue||{};
 // Espion : page à part (Plus › État du module › Espion radio › Tout voir), résumé dans État du module.
 SOCLE.ajouterVue("espion","plus",()=>renderWin());

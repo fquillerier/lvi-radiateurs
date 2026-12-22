@@ -141,6 +141,25 @@ int main() {
         CHECK(set_mode_temp(rt, 0, 8, 200) == 0 && set_mode_temp(rt, 12, 0, 200) == 0, "invalid");
     }
 
+    // « Je suis là » / « Je suis absent » : la pièce reprend les températures de la maison.
+    {
+        RoomTemps rt;
+        temps_default(rt);
+        const int16_t def[3] = {190, 170, 50};
+        set_mode_temp(rt, 2, 0, 225);
+        set_mode_temp(rt, 2, 3, 180);
+        set_mode_temp(rt, 2, 2, 90);
+        set_mode_temp(rt, 3, 0, 225);
+        align_room_temps(rt, 2, def, 300);
+        CHECK(mode_temp(rt, 2, 0) == 190 && mode_temp(rt, 2, 3) == 170 && mode_temp(rt, 2, 2) == 50, "pièce alignée");
+        CHECK(mode_temp(rt, 3, 0) == 225, "les autres pièces ne changent pas");
+        align_room_temps(rt, 2, def, 160);
+        CHECK(mode_temp(rt, 2, 0) == 160 && mode_temp(rt, 2, 3) == 155, "alignée dans la limite de son maximum");
+        set_mode_temp(rt, 2, 0, 100);
+        align_room_temps(rt, 2, def, 300);
+        CHECK(mode_temp(rt, 2, 0) == 190 && mode_temp(rt, 2, 3) == 170, "éco remonte avec le confort");
+    }
+
     // Maximum temperature and power limit (advanced settings of the remote).
     {
         RoomTemps rt;
@@ -276,9 +295,6 @@ int main() {
     }
 
     {
-        CHECK(room_rule_mode(0x00, 0) == 0x00 && room_rule_mode(0x00, 1) == 0x03 && room_rule_mode(0x03, 2) == 0x02 &&
-                  room_rule_mode(0x00, 3) == 0xff && room_rule_mode(0x02, 1) == 0x02 && room_rule_mode(0xff, 0) == 0xff,
-              "règle de la pièce");
         // De 5 à 19 °C à 0,5 °C/h : 28 h, bornées à 48 h ; déjà chaude : à l'heure d'arrivée ; inconnue : 48 h.
         uint32_t arr = 1000000;
         CHECK(preheat_start(arr, 5.0f, 19.0f, 0.5f, 48) == arr - 28 * 3600 &&

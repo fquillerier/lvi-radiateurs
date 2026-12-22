@@ -375,11 +375,10 @@ uint8_t house_mode_at(uint8_t prog, uint16_t start, uint16_t end, uint16_t wstar
     return confort ? 0x00 : 0x03;
 }
 
-uint8_t room_rule_mode(uint8_t house_mode, uint8_t rule) {
-    if (house_mode == 0xff || rule == 3) return 0xff;
-    if (house_mode == 0x02 || rule == 2) return 0x02;
-    if (rule == 1) return 0x03;
-    return house_mode;
+void align_room_temps(RoomTemps& rt, size_t room, const int16_t def_c10[3], int16_t max_c10) {
+    set_mode_temp(rt, room, 0x00, def_c10[SLOT_CONFORT], max_c10);
+    set_mode_temp(rt, room, 0x03, def_c10[SLOT_ECO], max_c10);
+    set_mode_temp(rt, room, 0x02, def_c10[SLOT_HORS_GEL], max_c10);
 }
 
 uint32_t preheat_start(uint32_t arrival, float temp_c, float target_c, float rate_c_h, float max_h) {
