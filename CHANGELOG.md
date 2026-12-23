@@ -1,5 +1,13 @@
 # Versions
 
+## 2.5.0 — boucle principale surveillée étape par étape
+
+- **Boucle principale** (socle 0.29.0) : le module exécute maintenant une liste d'étapes (réseau, page web, MQTT, radio, chauffage…) et mesure chacune. Une étape de plus de 0,5 s est notée au journal : « Boucle : étape « page web » longue ».
+- **Chien de garde** : il n'est réarmé que si toutes les étapes ont tourné. S'il redémarre le module, le journal dit quelle étape était en cours. Le démarrage est surveillé aussi (3 min).
+- **Envoi manuel d'un fichier** : un envoi de plus de 30 s ne redémarre plus le module en plein transfert. Il est abandonné s'il n'avance plus, ou au bout de 3 min.
+- **Page lente** : une réponse qu'un appareil lit trop lentement est abandonnée après 15 s.
+- Le bilan de 6 h indique l'étape la plus longue.
+
 ## 2.4.2 — fin des redémarrages pour un ping perdu
 
 - **Contrôle réseau** (socle 0.28.1) : le module envoie 5 pings à la box au lieu d'un, et une seule réponse suffit. Après un échec, il réessaie toutes les 2 min et relance le Wi-Fi au 3e ; il ne redémarre qu'après environ 30 min sans aucune réponse. Dans la nuit du 23/12, deux pings perdus de suite avaient suffi à le redémarrer, deux fois.
