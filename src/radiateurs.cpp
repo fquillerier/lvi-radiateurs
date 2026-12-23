@@ -124,18 +124,23 @@ void Radiateurs::demarrer() {
         this->save_history_now();
         if (this->energy_dirty_) this->energy_pref_.save(&this->energy_);
     });
-    socle::noyau().chaque(250, [this]() {
-        this->test_tick_();
-        this->cmd_tick_();
-        this->keepalive_tick_();
-        this->sample_tick_();
-        this->pairing_tick_();
-        this->energy_tick_();
-        this->programme_tick_();
-        this->fenetres_tick_();
-        this->ha_tick_();
-        if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
-    });
+    // Étapes de la boucle : les trames reçues à chaque tour, le reste quatre fois par seconde.
+    socle::etape("radio", [this]() { this->boucle(); });
+    socle::etape(
+        "chauffage",
+        [this]() {
+            this->test_tick_();
+            this->cmd_tick_();
+            this->keepalive_tick_();
+            this->sample_tick_();
+            this->pairing_tick_();
+            this->energy_tick_();
+            this->programme_tick_();
+            this->fenetres_tick_();
+            this->ha_tick_();
+            if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
+        },
+        250);
 }
 
 void Radiateurs::boucle() { radio().boucle(); }
@@ -232,6 +237,7 @@ void Radiateurs::load_history_() {
 }
 
 void Radiateurs::save_history_now() {
+    socle::automate().detail("écriture de l'historique");
     this->last_hist_save_ms_ = millis();
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     this->hist_dirty_ = false;

@@ -18,6 +18,5 @@ void setup() {
 }
 
 void loop() {
-    socle::boucle();
-    lvi::radiateurs().boucle();
+    socle::boucle();  // l'automate : étapes du socle, puis celles ajoutées par Radiateurs::demarrer()
 }
