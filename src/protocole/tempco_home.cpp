@@ -1,5 +1,6 @@
 #include "tempco_home.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -174,12 +175,15 @@ bool FlashHistory::flush() {
     // On failure nothing moves: the header still describes the file, the samples stay waiting.
     const uint32_t head = this->head_, count = this->count_;
     bool ok = true;
-    for (const Sample& s : this->pending_) {
-        uint8_t q[12];
-        pack_sample(s, q);
-        ok &= this->dev_->write(16 + (size_t)this->head_ * 12, q, sizeof(q));
-        this->head_ = (uint32_t)((this->head_ + 1) % this->capacity_);
-        if (this->count_ < this->capacity_) this->count_++;
+    // By pieces of 32 samples at most, cut at the end of the file.
+    uint8_t b[12 * 32];
+    for (size_t k = 0; ok && k < this->pending_.size();) {
+        size_t n = std::min({this->pending_.size() - k, (size_t)32, this->capacity_ - (size_t)this->head_});
+        for (size_t j = 0; j < n; j++) pack_sample(this->pending_[k + j], b + j * 12);
+        ok = this->dev_->write(16 + (size_t)this->head_ * 12, b, n * 12);
+        this->head_ = (uint32_t)((this->head_ + n) % this->capacity_);
+        this->count_ = (uint32_t)std::min((size_t)this->count_ + n, this->capacity_);
+        k += n;
     }
     ok = ok && this->write_header_();
     if (ok) {
@@ -223,6 +227,16 @@ std::vector<Sample> FlashHistory::query(int room, uint32_t from_minute) const {
     std::vector<Sample> out;
     auto keep = [&](const Sample& s) {
         if (s.room != ROOM_DELETED && (room < 0 || s.room == room) && s.minute >= from_minute) out.push_back(s);
+    };
+    this->each_([&](Sample& s, bool&) { keep(s); }, false);
+    for (const Sample& s : this->pending_) keep(s);
+    return out;
+}
+
+std::vector<std::vector<Sample>> FlashHistory::query_rooms(size_t n, uint32_t from_minute) const {
+    std::vector<std::vector<Sample>> out(n);
+    auto keep = [&](const Sample& s) {
+        if (s.room < n && s.minute >= from_minute) out[s.room].push_back(s);
     };
     this->each_([&](Sample& s, bool&) { keep(s); }, false);
     for (const Sample& s : this->pending_) keep(s);

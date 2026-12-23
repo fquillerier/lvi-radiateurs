@@ -18,6 +18,7 @@ static int g_failed = 0, g_checks = 0;
 // Fichier d'historique en mémoire, pour FlashHistory.
 struct Mem : HistoryDevice {
     std::vector<uint8_t> d;
+    int ecritures{0};
     bool refuse{false};  // écriture refusée (partition pleine)
     bool read(size_t o, void* p, size_t n) override {
         if (o + n > d.size()) return false;
@@ -26,6 +27,7 @@ struct Mem : HistoryDevice {
     }
     bool write(size_t o, const void* p, size_t n) override {
         if (refuse) return false;
+        ecritures++;
         if (o + n > d.size()) d.resize(o + n);
         memcpy(d.data() + o, p, n);
         return true;
@@ -238,6 +240,37 @@ int main() {
         for (auto& s : d) none0 &= s.room == 0 || s.room == ROOM_OUTDOOR;
         CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(ROOM_OUTDOOR, 0).size() == 3 && none0,
               "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
+    }
+    {
+        // Écriture par blocs, avec passage par la fin du fichier, et lecture de toutes les pièces en une fois.
+        Mem mem;
+        FlashHistory h(100);
+        bool fresh = false;
+        h.open(&mem, fresh);
+        for (uint32_t m = 1; m <= 150; m++) {
+            Sample s;
+            s.minute = m;
+            s.room = (uint8_t)(m % 5);
+            h.add(s);
+            if (m == 60 || m == 90) h.flush();
+        }
+        mem.ecritures = 0;
+        CHECK(h.pending() == 60 && h.flush() && mem.ecritures == 4, "60 samples in 3 pieces and the header: %d",
+              mem.ecritures);
+        FlashHistory back(100);
+        CHECK(back.open(&mem, fresh) && !fresh && back.size() == 100, "reopened after the wrap");
+        auto all = back.query(-1, 0);
+        bool suite = all.size() == 100;
+        for (size_t k = 0; suite && k < all.size(); k++) suite = all[k].minute == 51 + k;
+        CHECK(suite, "all samples in order after the wrap");
+        auto parPiece = back.query_rooms(4, 60);  // room 4 left out
+        bool pareil = parPiece.size() == 4;
+        for (int r = 0; pareil && r < 4; r++) {
+            auto une = back.query(r, 60);
+            pareil = !une.empty() && une.size() == parPiece[r].size();
+            for (size_t k = 0; pareil && k < une.size(); k++) pareil = une[k].minute == parPiece[r][k].minute;
+        }
+        CHECK(pareil, "one pass gives the same as one query per room");
     }
     {
         // Écriture refusée : rien n'avance, la file reste petite, et tout repart quand l'écriture revient.

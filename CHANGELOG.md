@@ -1,5 +1,11 @@
 # Versions
 
+## 2.6.0 — accès aux fichiers groupés
+
+- **Courbes** : le fichier d'historique est lu une fois pour toutes les pièces, au lieu d'une fois par pièce. La réception radio n'attend plus pendant qu'un appareil lit la réponse.
+- **Changement de programme** : les températures des pièces sont écrites en une fois, au lieu d'une écriture par pièce.
+- **Historique** : relevés écrits et anciens fichiers relus par blocs. Le format du fichier ne change pas.
+
 ## 2.5.0 — boucle principale surveillée étape par étape
 
 - **Boucle principale** (socle 0.29.0) : le module exécute maintenant une liste d'étapes (réseau, page web, MQTT, radio, chauffage…) et mesure chacune. Une étape de plus de 0,5 s est notée au journal : « Boucle : étape « page web » longue ».
