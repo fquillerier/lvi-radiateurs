@@ -38,7 +38,7 @@ uint32_t Radiateurs::depart_relance_(size_t i) const {
 
 void Radiateurs::aligner_piece_(size_t i) {
     align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
-    this->temps_pref_.save(&this->temps_);
+    this->temps_a_ecrire_ = true;
 }
 
 // Toutes les pièces reprennent les réglages de la maison.
@@ -47,9 +47,9 @@ void Radiateurs::aligner_maison_() {
         align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
         this->aligner_[i] = true;
     }
-    this->temps_pref_.save(&this->temps_);
+    this->temps_a_ecrire_ = true;
     this->autonomes_ = 0;
-    this->autonomes_pref_.save(&this->autonomes_);
+    this->autonomes_a_ecrire_ = true;
     this->prog_a_renvoyer_();
 }
 
@@ -84,7 +84,7 @@ void Radiateurs::programme_tick_() {
                 this->prog_applique_[i] = 0xff;
                 if (this->autonome_(i)) {
                     this->autonomes_ ^= (uint16_t)(1u << i);  // le bit est à 1 ici
-                    this->autonomes_pref_.save(&this->autonomes_);
+                    this->autonomes_a_ecrire_ = true;
                 }
                 this->aligner_piece_(i);
                 JOURNAL_R(TAG, "J'arrive : relance de %s (%.1f °C/h)", this->rooms_.rooms[i].name,
@@ -158,7 +158,7 @@ std::string Radiateurs::set_programme(uint8_t prog) {
         this->aligner_maison_();  // appliqué tout de suite, aussi quand le programme était déjà actif
     } else {
         this->autonomes_ = 0;
-        this->autonomes_pref_.save(&this->autonomes_);
+        this->autonomes_a_ecrire_ = true;
         memset(this->aligner_, 0, sizeof(this->aligner_));
         this->prog_a_renvoyer_();
     }
@@ -236,7 +236,7 @@ std::string Radiateurs::set_temps_defaut(float c, float e, float h, bool tous) {
         else
             set_mode_temp(this->temps_, i, 0x02, h10);  // hors gel : toujours celui de la maison
     }
-    this->temps_pref_.save(&this->temps_);
+    this->temps_a_ecrire_ = true;
     // Les radiateurs reçoivent la température de leur mode actuel (hors gel seulement, sans « tous »).
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         uint8_t o = this->last_order_[i];

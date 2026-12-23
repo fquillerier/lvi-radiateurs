@@ -266,6 +266,10 @@ class Radiateurs {
     void programme_tick_();
     uint8_t programme_voulu_();
     bool hist_dirty_{false};
+    // Réglages modifiés : écrits en une fois à la fin de l'étape « chauffage » (0,25 s au plus tard) et avant un
+    // redémarrage. Un changement de programme les écrivait pièce par pièce.
+    bool temps_a_ecrire_{false}, autonomes_a_ecrire_{false};
+    void ecrire_reglages_();
     uint32_t last_hist_save_ms_{0};
     uint32_t last_sample_ms_{0};
     std::string result_;

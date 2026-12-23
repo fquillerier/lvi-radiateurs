@@ -1,5 +1,14 @@
 # Versions
 
+## 2.6.0 — accès aux fichiers groupés, liaison Wi-Fi
+
+- **Wi-Fi** (socle 0.29.1) : la radio ne se met plus en veille. C'est une piste pour le module devenu injoignable le 23/12, pas une cause prouvée. Le Wi-Fi est aussi relancé quand la majorité des pings vers la box se perd, au plus toutes les 30 min.
+- **Démarrage** : un démarrage de plus de 30 s (Wi-Fi introuvable) ne risque plus de redémarrer en boucle.
+- **Heure** : plus de date fausse (2085) au premier démarrage après une mise à jour.
+- **Courbes** : le fichier d'historique est lu une fois pour toutes les pièces, au lieu d'une fois par pièce. La réception radio n'attend plus pendant qu'un appareil lit la réponse.
+- **Changement de programme** : les températures des pièces sont écrites en une fois, au lieu d'une écriture par pièce.
+- **Historique** : relevés écrits et anciens fichiers relus par blocs. Le format du fichier ne change pas.
+
 ## 2.5.0 — boucle principale surveillée étape par étape
 
 - **Boucle principale** (socle 0.29.0) : le module exécute maintenant une liste d'étapes (réseau, page web, MQTT, radio, chauffage…) et mesure chacune. Une étape de plus de 0,5 s est notée au journal : « Boucle : étape « page web » longue ».

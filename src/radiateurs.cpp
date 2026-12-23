@@ -121,6 +121,7 @@ void Radiateurs::demarrer() {
     this->routes_();
     socle::mqtt().quandConnecte([this]() { this->ha_relire_ = true; });
     socle::noyau().avantRedemarrage([this]() {
+        this->ecrire_reglages_();
         this->save_history_now();
         if (this->energy_dirty_) this->energy_pref_.save(&this->energy_);
     });
@@ -139,11 +140,19 @@ void Radiateurs::demarrer() {
             this->fenetres_tick_();
             this->ha_tick_();
             if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
+            this->ecrire_reglages_();
         },
         250);
 }
 
 void Radiateurs::boucle() { radio().boucle(); }
+
+void Radiateurs::ecrire_reglages_() {
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    if (this->temps_a_ecrire_) this->temps_pref_.save(&this->temps_);
+    if (this->autonomes_a_ecrire_) this->autonomes_pref_.save(&this->autonomes_);
+    this->temps_a_ecrire_ = this->autonomes_a_ecrire_ = false;
+}
 
 uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
@@ -194,10 +203,11 @@ void Radiateurs::load_history_() {
             if (n > capNeuve) n = capNeuve;  // les plus récents
             if (cap > 0 && cap <= 8000 && tete < cap && n <= cap && n > 0 && (anciens = (uint8_t*)malloc(n * 12))) {
                 uint32_t debut = (tete + cap - n) % cap;  // le plus ancien gardé
-                for (uint32_t i = 0; i < n; i++) {
-                    o.seek(16 + ((debut + i) % cap) * 12);
-                    if (o.read(anciens + nAnciens * 12, 12) == 12) nAnciens++;
-                }
+                // Deux blocs au plus : jusqu'à la fin de l'anneau, puis depuis son début.
+                uint32_t premier = std::min(n, cap - debut);
+                if (o.seek(16 + debut * 12)) nAnciens = o.read(anciens, premier * 12) / 12;
+                if (nAnciens == premier && n > premier && o.seek(16))
+                    nAnciens += o.read(anciens + premier * 12, (n - premier) * 12) / 12;
             }
         }
         if (o) o.close();
@@ -436,7 +446,7 @@ std::string Radiateurs::room_command(size_t room, uint8_t mode, float setpoint_c
     } else if (setpoint_c >= 0.0f) {
         int16_t before = mode_temp(this->temps_, room, mode);
         set_mode_temp(this->temps_, room, mode, (int16_t)lroundf(setpoint_c * 10.0f), this->max_of_(room));
-        if (before != mode_temp(this->temps_, room, mode) || mode == 0) this->temps_pref_.save(&this->temps_);
+        if (before != mode_temp(this->temps_, room, mode) || mode == 0) this->temps_a_ecrire_ = true;
     }
     setpoint_c = mode_temp(this->temps_, room, mode) / 10.0f;
     this->queue_order_(room, mode, setpoint_c);
@@ -450,7 +460,7 @@ std::string Radiateurs::room_command_main(size_t room, uint8_t mode, float setpo
     this->aligner_[room] = false;
     if (this->maison_.prog != PROG_AUCUN && !this->autonome_(room)) {
         this->autonomes_ |= (uint16_t)(1u << room);
-        this->autonomes_pref_.save(&this->autonomes_);
+        this->autonomes_a_ecrire_ = true;
         JOURNAL_R(TAG, "%s : réglée à la main, ne suit plus la maison", this->rooms_.rooms[room].name);
     }
     return "";
@@ -520,7 +530,7 @@ void Radiateurs::sync_temps_(const std::vector<uint8_t>& p) {
             changed = true;
         }
     }
-    if (changed) this->temps_pref_.save(&this->temps_);
+    if (changed) this->temps_a_ecrire_ = true;
 }
 
 std::vector<uint8_t> Radiateurs::report_(size_t i, uint32_t rx, float room_c, float set_c, uint8_t mode, bool ask) {
@@ -546,7 +556,7 @@ std::string Radiateurs::set_room_opts(size_t room, float max_c, int power, bool 
     o.window = window ? 1 : 0;
     this->opts_pref_.save(&this->opts_);
     bool capped = conf != this->temps_.t[room][SLOT_CONFORT];
-    if (capped) this->temps_pref_.save(&this->temps_);
+    if (capped) this->temps_a_ecrire_ = true;
     // Tell the radiator now: its last order again (capped if needed), else its own
     // state through the keep-alive.
     if (radio || (capped && this->last_order_[room] == 0x00)) {
@@ -763,7 +773,7 @@ bool Radiateurs::save_room(int index, const std::string& name, uint16_t watts, u
     size_t k = this->rooms_.n - 1;
     if (nouveau && k < 12) {
         for (int s = 0; s < 3; s++) this->temps_.t[k][s] = this->maison_.def_c10[s];
-        this->temps_pref_.save(&this->temps_);
+        this->temps_a_ecrire_ = true;
         this->prog_a_renvoyer_();  // le programme de la maison s'applique aussi à lui
     }
     this->save_rooms_();
@@ -807,10 +817,10 @@ bool Radiateurs::delete_room(size_t index) {
     if (index < 12) {
         uint16_t avant = this->autonomes_ & (uint16_t)((1u << index) - 1);
         this->autonomes_ = avant | (uint16_t)((this->autonomes_ >> (index + 1)) << index);
-        this->autonomes_pref_.save(&this->autonomes_);
+        this->autonomes_a_ecrire_ = true;
         this->aligner_[11] = false;
     }
-    this->temps_pref_.save(&this->temps_);
+    this->temps_a_ecrire_ = true;
     this->opts_pref_.save(&this->opts_);
     this->energy_pref_.save(&this->energy_);
     // The home layout follows too.
