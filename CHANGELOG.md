@@ -1,8 +1,14 @@
 # Versions
 
-## 2.4.2 — calendrier commun
+## 2.4.3 — calendrier commun
 
 - Le calendrier de « J'arrive le… » vient maintenant du socle commun : le spa utilise exactement le même. Rien ne change à l'écran.
+
+## 2.4.2 — fin des redémarrages pour un ping perdu
+
+- **Contrôle réseau** (socle 0.28.1) : le module envoie 5 pings à la box au lieu d'un, et une seule réponse suffit. Après un échec, il réessaie toutes les 2 min et relance le Wi-Fi au 3e ; il ne redémarre qu'après environ 30 min sans aucune réponse. Dans la nuit du 23/12, deux pings perdus de suite avaient suffi à le redémarrer, deux fois.
+- Le journal indique toutes les 6 h combien de pings ont abouti, pour juger la liaison avec la box.
+- **Journal** (socle 0.28.2) : « Envoi abandonné » n'affiche plus une fausse adresse quand l'appareil a déjà coupé.
 
 ## 2.4.1 — hors gel réglé pour toute la maison
 
