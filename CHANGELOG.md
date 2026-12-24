@@ -5,6 +5,7 @@
 - **Home Assistant** (socle 0.35.0) : la 2.10.0 épuisait la mémoire et plantait une fois connectée au tunnel. La connexion chiffrée est maintenant plus légère, avec le certificat toujours vérifié.
 - **Protection** : la liaison attend, ou se coupe 5 min, quand la mémoire manque. Après un plantage, elle reste en pause 1 h ; « Enregistrer » la reprend tout de suite. Le chauffage continue.
 - **Journal** : les échecs de connexion, la mémoire et la pile de la liaison y sont écrits.
+- **À savoir** : essayée sur ordinateur, pas encore sur un vrai module. En cas de souci, désactiver Home Assistant ou revenir à la 2.9.2.
 
 ## 2.10.0 — Home Assistant par internet, sans ouvrir la box
 
