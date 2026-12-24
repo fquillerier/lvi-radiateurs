@@ -1,5 +1,12 @@
 # Versions
 
+## 2.11.0 — mode installation
+
+- **Mise à jour en ligne** (socle 0.36.0) : le module redémarre en « mode installation », où seuls le Wi-Fi, la page et le journal tournent. Home Assistant, la radio, le chauffage, l'historique et la météo sont arrêtés, pour laisser un maximum de mémoire.
+- **Pendant l'installation**, 1 à 2 minutes : les radiateurs gardent leur dernière consigne, et les commandes sont refusées. Un changement prévu à ce moment-là est appliqué au redémarrage.
+- **En cas d'échec, de plantage ou après 10 minutes** : le module revient à la version en place, en marche normale, et affiche « Installation échouée » avec la cause.
+- **À savoir** : ce mode sert à partir de la mise à jour suivante. Pour installer cette version, désactiver Home Assistant puis redémarrer le module. Testé sur ordinateur, pas encore sur un vrai module.
+
 ## 2.10.1 — Home Assistant sans épuiser la mémoire
 
 - **Home Assistant** (socle 0.35.0) : la 2.10.0 épuisait la mémoire et plantait une fois connectée au tunnel. La connexion chiffrée est maintenant plus légère, avec le certificat toujours vérifié.

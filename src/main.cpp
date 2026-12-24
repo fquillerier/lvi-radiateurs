@@ -14,7 +14,8 @@ static const socle::Identite ID = {"lvi",       "Chauffage maison", LVI_VERSION,
 
 void setup() {
     socle::demarrer(ID, "1.0.0", WEBUI_GZ, sizeof(WEBUI_GZ));
-    lvi::radiateurs().demarrer();
+    // Mise à jour en cours : ni radio, ni chauffage, ni historique, toute la mémoire pour elle.
+    if (!socle::maj().enInstallation()) lvi::radiateurs().demarrer();
 }
 
 void loop() {
