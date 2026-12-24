@@ -1,5 +1,9 @@
 # Versions
 
+## 2.9.1 — Wi-Fi : sécurité par défaut
+
+- **Wi-Fi** (socle 0.32.1) : le module ne force plus le WPA2, qui n'avait pas réduit les pertes. Il reprend le choix par défaut de la puce : WPA3 si la box le propose, WPA2 sinon. Le mode simplifié automatique ne change pas.
+
 ## 2.9.0 — Wi-Fi adapté aux box récentes
 
 - **Wi-Fi** (socle 0.32.0) : si des réponses de la box se perdent encore après la connexion, le module passe seul en mode simplifié (802.11g), plus lent mais suffisant ici. Il garde ce mode pour ce réseau, même après un redémarrage. Si la box le refuse, il revient au mode normal.
