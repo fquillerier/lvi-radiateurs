@@ -1,5 +1,11 @@
 # Versions
 
+## 2.9.0 — Wi-Fi adapté aux box récentes
+
+- **Wi-Fi** (socle 0.32.0) : si des réponses de la box se perdent encore après la connexion, le module passe seul en mode simplifié (802.11g), plus lent mais suffisant ici. Il garde ce mode pour ce réseau, même après un redémarrage. Si la box le refuse, il revient au mode normal.
+- **Wi-Fi** : bibliothèque d'Espressif de février 2024 au lieu de janvier 2023 (Arduino 2.0.17, ESP-IDF 4.4.7). C'est une piste pour les pertes sur une box Wi-Fi 6, pas une cause prouvée.
+- **Journal** : à chaque connexion, une ligne donne le mode Wi-Fi et la bibliothèque. Après 4 contrôles (7 à 10 min), une autre donne le nombre de réponses de la box.
+
 ## 2.8.0 — changer de Wi-Fi malgré les coupures, boutons plus visibles
 
 - **Changer de réseau** (socle 0.31.0) : le mot de passe se saisit même si le module est injoignable, et il n'est plus effacé. « Connecter » réessaie seul pendant 2 min ; la recherche reprend après une coupure.
