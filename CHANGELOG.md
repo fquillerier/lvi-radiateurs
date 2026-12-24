@@ -1,5 +1,12 @@
 # Versions
 
+## 2.7.0 — Wi-Fi en WPA2, installation plus économe en mémoire
+
+- **Wi-Fi** (socle 0.30.0) : sur une box en WPA2/WPA3 mixte, le module se connecte maintenant en WPA2. Si la box refuse, il revient seul au choix automatique. C'est une piste pour les réponses perdues entre la box et le module (48 sur 150 en 6 h dans la nuit du 24/12), pas une cause prouvée.
+- **Wi-Fi** : canal de 20 MHz au lieu de 40, moins sensible aux réseaux voisins.
+- **Journal** : une ligne indique à chaque connexion le canal, sa largeur et si le WPA3 est utilisé. « Liaison rétablie » n'apparaît plus qu'à 5 réponses sur 5.
+- **Installation en ligne** : la page ouverte fait moins de demandes pendant le téléchargement, et la mémoire est notée à chaque étape. Le module ne redémarre avant d'installer que si la mémoire est insuffisante ou après un échec.
+
 ## 2.6.0 — accès aux fichiers groupés, liaison Wi-Fi
 
 - **Wi-Fi** (socle 0.29.1) : la radio ne se met plus en veille. C'est une piste pour le module devenu injoignable le 23/12, pas une cause prouvée. Le Wi-Fi est aussi relancé quand la majorité des pings vers la box se perd, au plus toutes les 30 min.
