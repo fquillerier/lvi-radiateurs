@@ -1,3 +1,3 @@
 #pragma once
 // Version du firmware : la CI la lit ici pour publier la version (étiquette v<version>, manifeste).
-#define LVI_VERSION "2.8.0"
+#define LVI_VERSION "2.9.0"
