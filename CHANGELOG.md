@@ -1,5 +1,10 @@
 # Versions
 
+## 2.7.1 — retour à la connexion Wi-Fi d'avant
+
+- **Wi-Fi** (socle 0.30.1) : le module ne force plus le WPA2 ni le canal de 20 MHz. Cette modification de la 2.7.0 n'a pas réduit les pertes entre la box et le module, déjà présentes en 2.6.0.
+- Les corrections de mémoire pendant l'installation et la ligne du journal sur la connexion restent.
+
 ## 2.7.0 — Wi-Fi en WPA2, installation plus économe en mémoire
 
 - **Wi-Fi** (socle 0.30.0) : sur une box en WPA2/WPA3 mixte, le module se connecte maintenant en WPA2. Si la box refuse, il revient seul au choix automatique. C'est une piste pour les réponses perdues entre la box et le module (48 sur 150 en 6 h dans la nuit du 24/12), pas une cause prouvée.
