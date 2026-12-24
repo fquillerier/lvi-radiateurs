@@ -1,8 +1,48 @@
 # Versions
 
-## 2.4.3 — calendrier commun
+## 2.9.2 — calendrier commun
 
 - Le calendrier de « J'arrive le… » vient maintenant du socle commun : le spa utilise exactement le même. Rien ne change à l'écran.
+
+## 2.9.1 — Wi-Fi : sécurité par défaut
+
+- **Wi-Fi** (socle 0.32.1) : le module ne force plus le WPA2, qui n'avait pas réduit les pertes. Il reprend le choix par défaut de la puce : WPA3 si la box le propose, WPA2 sinon. Le mode simplifié automatique ne change pas.
+
+## 2.9.0 — Wi-Fi adapté aux box récentes
+
+- **Wi-Fi** (socle 0.32.0) : si des réponses de la box se perdent encore après la connexion, le module passe seul en mode simplifié (802.11g), plus lent mais suffisant ici. Il garde ce mode pour ce réseau, même après un redémarrage. Si la box le refuse, il revient au mode normal.
+- **Wi-Fi** : bibliothèque d'Espressif de février 2024 au lieu de janvier 2023 (Arduino 2.0.17, ESP-IDF 4.4.7). C'est une piste pour les pertes sur une box Wi-Fi 6, pas une cause prouvée.
+- **Journal** : à chaque connexion, une ligne donne le mode Wi-Fi et la bibliothèque. Après 4 contrôles (7 à 10 min), une autre donne le nombre de réponses de la box.
+
+## 2.8.0 — changer de Wi-Fi malgré les coupures, boutons plus visibles
+
+- **Changer de réseau** (socle 0.31.0) : le mot de passe se saisit même si le module est injoignable, et il n'est plus effacé. « Connecter » réessaie seul pendant 2 min ; la recherche reprend après une coupure.
+- **Changer de réseau** : « Autre réseau : saisir son nom » évite la recherche. Les erreurs disent quoi faire.
+- **Boutons** : les boutons secondaires ont un contour et un texte verts, les actions à risque un contour rouge.
+
+## 2.7.0 — Wi-Fi en WPA2, installation plus économe en mémoire
+
+- **Wi-Fi** (socle 0.30.0) : sur une box en WPA2/WPA3 mixte, le module se connecte maintenant en WPA2. Si la box refuse, il revient seul au choix automatique. C'est une piste pour les réponses perdues entre la box et le module (48 sur 150 en 6 h dans la nuit du 24/12), pas une cause prouvée.
+- **Wi-Fi** : canal de 20 MHz au lieu de 40, moins sensible aux réseaux voisins.
+- **Journal** : une ligne indique à chaque connexion le canal, sa largeur et si le WPA3 est utilisé. « Liaison rétablie » n'apparaît plus qu'à 5 réponses sur 5.
+- **Installation en ligne** : la page ouverte fait moins de demandes pendant le téléchargement, et la mémoire est notée à chaque étape. Le module ne redémarre avant d'installer que si la mémoire est insuffisante ou après un échec.
+
+## 2.6.0 — accès aux fichiers groupés, liaison Wi-Fi
+
+- **Wi-Fi** (socle 0.29.1) : la radio ne se met plus en veille. C'est une piste pour le module devenu injoignable le 23/12, pas une cause prouvée. Le Wi-Fi est aussi relancé quand la majorité des pings vers la box se perd, au plus toutes les 30 min.
+- **Démarrage** : un démarrage de plus de 30 s (Wi-Fi introuvable) ne risque plus de redémarrer en boucle.
+- **Heure** : plus de date fausse (2085) au premier démarrage après une mise à jour.
+- **Courbes** : le fichier d'historique est lu une fois pour toutes les pièces, au lieu d'une fois par pièce. La réception radio n'attend plus pendant qu'un appareil lit la réponse.
+- **Changement de programme** : les températures des pièces sont écrites en une fois, au lieu d'une écriture par pièce.
+- **Historique** : relevés écrits et anciens fichiers relus par blocs. Le format du fichier ne change pas.
+
+## 2.5.0 — boucle principale surveillée étape par étape
+
+- **Boucle principale** (socle 0.29.0) : le module exécute maintenant une liste d'étapes (réseau, page web, MQTT, radio, chauffage…) et mesure chacune. Une étape de plus de 0,5 s est notée au journal : « Boucle : étape « page web » longue ».
+- **Chien de garde** : il n'est réarmé que si toutes les étapes ont tourné. S'il redémarre le module, le journal dit quelle étape était en cours. Le démarrage est surveillé aussi (3 min).
+- **Envoi manuel d'un fichier** : un envoi de plus de 30 s ne redémarre plus le module en plein transfert. Il est abandonné s'il n'avance plus, ou au bout de 3 min.
+- **Page lente** : une réponse qu'un appareil lit trop lentement est abandonnée après 15 s.
+- Le bilan de 6 h indique l'étape la plus longue.
 
 ## 2.4.2 — fin des redémarrages pour un ping perdu
 

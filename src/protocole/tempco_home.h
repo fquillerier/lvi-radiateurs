@@ -221,6 +221,8 @@ class FlashHistory {
     bool flush();
     size_t pending() const { return this->pending_.size(); }
     std::vector<Sample> query(int room, uint32_t from_minute) const;
+    // Same, for rooms 0 to n - 1 in one pass over the file: one list per room.
+    std::vector<std::vector<Sample>> query_rooms(size_t n, uint32_t from_minute) const;
     size_t size() const { return this->count_ + this->pending_.size(); }
     size_t capacity() const { return this->capacity_; }
     void drop_room(uint8_t room);

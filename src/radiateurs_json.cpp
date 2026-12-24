@@ -172,16 +172,30 @@ void Radiateurs::json_frames(socle::Web::Flux& j, uint32_t after) {
 }
 
 void Radiateurs::json_history(socle::Web::Flux& j, int room, uint32_t hours) {
-    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    // Copie prise en une seule lecture du fichier, sous le verrou ; l'envoi se fait ensuite sans lui, pour ne pas
+    // retenir la réception radio pendant qu'un appareil lit la réponse.
+    std::unique_lock<std::recursive_mutex> lock(this->mu_);
     uint32_t now_min = this->epoch_min_();
     uint32_t from = now_min > hours * 60 ? now_min - hours * 60 : 0;
+    const uint16_t interval = this->settings_.interval_min;
+    std::vector<uint16_t> watts;
+    for (size_t i = 0; i < this->rooms_.n; i++) watts.push_back(this->rooms_.rooms[i].watts);
+    std::vector<std::vector<Sample>> parPiece;
+    if (room < 0)
+        parPiece = this->history_.query_rooms(watts.size(), from);
+    else if ((size_t)room < watts.size()) {
+        parPiece.resize(watts.size());
+        parPiece[room] = this->history_.query(room, from);
+    }
+    lock.unlock();
+
     j += "{\"time_ok\":" + std::string(now_min ? "true" : "false") + ",\"now_min\":" + std::to_string(now_min) +
-         ",\"interval\":" + std::to_string(this->settings_.interval_min) + ",\"rooms\":[";
+         ",\"interval\":" + std::to_string(interval) + ",\"rooms\":[";
     bool first = true;
-    for (size_t i = 0; i < this->rooms_.n; i++) {
+    for (size_t i = 0; i < parPiece.size(); i++) {
         if (room >= 0 && (size_t)room != i) continue;
-        auto samples = this->history_.query((int)i, from);
-        Stats st = room_stats(samples, this->settings_.interval_min, this->rooms_.rooms[i].watts);
+        std::vector<Sample> samples = std::move(parPiece[i]);  // rendu à la mémoire pièce par pièce
+        Stats st = room_stats(samples, interval, watts[i]);
         j += first ? "{" : ",{";
         first = false;
         j += "\"i\":" + std::to_string(i) + ",\"stats\":{\"min\":" + num_or_null(st.has_temp, st.min_c) +
