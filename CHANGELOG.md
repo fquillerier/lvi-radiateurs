@@ -1,7 +1,8 @@
 # Versions
 
-## 2.9.2 — calendrier commun
+## 2.9.2 — installations plus sûres, calendrier commun
 
+- **Installation en ligne** (socle 0.33.0) : un téléchargement coupé reprend là où il s'est arrêté. La signature est vérifiée une fois la connexion fermée, avec plus de mémoire libre, et la vraie erreur est affichée.
 - Le calendrier de « J'arrive le… » vient maintenant du socle commun : le spa utilise exactement le même. Rien ne change à l'écran.
 
 ## 2.9.1 — Wi-Fi : sécurité par défaut
