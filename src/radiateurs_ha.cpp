@@ -174,8 +174,9 @@ void Radiateurs::ha_tick_() {
                       [](const std::string&, const std::string&) { socle::maj().installerDerniere("Home Assistant"); });
         }
     }
-    // Découverte : une étape par passage (toutes les 250 ms), pour que la file MQTT se vide entre deux.
+    // Découverte : une étape à la fois, quand la précédente est partie : elle ne s'empile pas en mémoire.
     if (this->ha_etape_ <= MAX_ROOMS) {
+        if (!m.fileVide()) return;
         {
             std::lock_guard<std::recursive_mutex> lock(this->mu_);
             this->ha_decouverte_(this->ha_etape_);

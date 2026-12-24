@@ -1,5 +1,11 @@
 # Versions
 
+## 2.10.1 — Home Assistant sans épuiser la mémoire
+
+- **Home Assistant** (socle 0.35.0) : la 2.10.0 épuisait la mémoire et plantait une fois connectée au tunnel. La connexion chiffrée est maintenant plus légère, avec le certificat toujours vérifié.
+- **Protection** : la liaison attend, ou se coupe 5 min, quand la mémoire manque. Après un plantage, elle reste en pause 1 h ; « Enregistrer » la reprend tout de suite. Le chauffage continue.
+- **Journal** : les échecs de connexion, la mémoire et la pile de la liaison y sont écrits.
+
 ## 2.10.0 — Home Assistant par internet, sans ouvrir la box
 
 - **Home Assistant** (socle 0.34.0) : sur le port 443 avec le chiffrement, le module passe par un tunnel Cloudflare. Aucun port n'est à ouvrir dans la box du serveur. Le module vérifie le certificat : il refuse un serveur qui ne porte pas le bon nom.
