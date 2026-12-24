@@ -189,6 +189,7 @@ std::string Radiateurs::set_arrivee(uint32_t epoch) {
     if (epoch && !now) return "heure du module pas encore connue";
     if (epoch && (epoch <= now || epoch > now + 60UL * 86400)) return "arrivée à choisir dans les 60 jours";
     this->maison2_.arrivee = epoch;
+    this->counts_dirty_ = true;  // Home Assistant voit le changement tout de suite
     this->maison2_pref_.save(&this->maison2_);
     memset(this->rel_, 0, sizeof(this->rel_));
     this->prog_a_renvoyer_();

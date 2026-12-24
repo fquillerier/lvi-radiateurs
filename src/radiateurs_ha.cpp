@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <ctime>
 
 #include "radiateurs.h"
 #include "radiateurs_interne.h"
@@ -12,17 +13,28 @@
 
 namespace lvi {
 // ---------------------------------------------------------------------------
-// Home Assistant (MQTT du socle) : un appareil « le module » avec, par pièce, un thermostat pilotable et ses
-// capteurs. États dans lvi/piece/<i> (mêmes identifiants que la version ESPHome : lvi_p<i>_temp…).
+// Home Assistant (MQTT du socle) : un appareil par pièce (thermostat pilotable et capteurs), et l'appareil du
+// module pour toute la maison. États dans lvi/piece/<i> (mêmes identifiants que la version ESPHome :
+// lvi_p<i>_temp…, l'historique de Home Assistant suit donc quand une entité change d'appareil).
 
 static const char* const PRESETS[] = {"Confort", "Éco", "Hors gel"};
 static const uint8_t PRESET_MODES[] = {0x00, 0x03, 0x02};
 static const size_t NPRESETS = 3;
-static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Je suis absent", "Arrêt"};
+static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Absent, hors gel", "Absent, arrêt"};
+
+// Liaison radio d'une pièce, dans l'ordre des cas testés par ha_tick_.
+static const char* const LIAISON[] = {"OK", "Radiateur muet", "N'entend plus le module", "Aucun radiateur associé"};
 
 static std::string q(const std::string& s) { return json_str(s); }
 
-// Découverte par étapes (2.0.1) : une pièce par appel (au plus 11 messages), puis la maison et le module. Avant,
+template <size_t N>
+static std::string json_liste(const char* const (&noms)[N]) {
+    std::string j = "[";
+    for (size_t k = 0; k < N; k++) j += (k ? "," : "") + q(noms[k]);
+    return j + "]";
+}
+
+// Découverte par étapes (2.0.1) : une pièce par appel (au plus 17 messages), puis la maison et le module. Avant,
 // les 136 messages des 12 emplacements partaient d'un coup à chaque connexion : la file MQTT (64) débordait
 // (messages perdus sans le dire) et prenait 30 à 40 Ko de mémoire en petits morceaux.
 void Radiateurs::ha_decouverte_(size_t etape) {
@@ -33,19 +45,21 @@ void Radiateurs::ha_decouverte_(size_t etape) {
         const char *comp, *key, *label, *extra;
     };
     static const Ent ENTS[] = {
-        {"sensor", "temp", "température",
+        {"sensor", "temp", "Température",
          ",\"unit_of_meas\":\"°C\",\"dev_cla\":\"temperature\",\"stat_cla\":\"measurement\""},
-        {"sensor", "set", "consigne", ",\"unit_of_meas\":\"°C\",\"dev_cla\":\"temperature\""},
-        {"sensor", "power", "taux de chauffe",
-         ",\"unit_of_meas\":\"%\",\"stat_cla\":\"measurement\",\"ic\":\"mdi:radiator\""},
-        {"sensor", "w", "puissance moyenne",
-         ",\"unit_of_meas\":\"W\",\"dev_cla\":\"power\",\"stat_cla\":\"measurement\""},
-        {"sensor", "kwh", "énergie",
+        {"sensor", "kwh", "Énergie",
          ",\"unit_of_meas\":\"kWh\",\"dev_cla\":\"energy\",\"stat_cla\":\"total_increasing\",\"sug_dsp_prc\":2"},
-        {"binary_sensor", "heating", "en chauffe", ",\"dev_cla\":\"heat\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
-        {"binary_sensor", "silent", "radiateur muet", ",\"dev_cla\":\"problem\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
-        {"binary_sensor", "cold", "température basse", ",\"dev_cla\":\"cold\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
-        {"binary_sensor", "lost", "liaison perdue", ",\"dev_cla\":\"problem\",\"pl_on\":\"ON\",\"pl_off\":\"OFF\""},
+        {"binary_sensor", "cold", "Température basse", ",\"dev_cla\":\"cold\""},
+        {"binary_sensor", "fenetre", "Fenêtre", ",\"dev_cla\":\"window\""},
+        {"sensor", "signal", "Signal du radiateur",
+         ",\"unit_of_meas\":\"dBm\",\"dev_cla\":\"signal_strength\",\"stat_cla\":\"measurement\","
+         "\"ent_cat\":\"diagnostic\""},
+        {"sensor", "liaison", "Liaison radio", ",\"ic\":\"mdi:radio-tower\",\"dev_cla\":\"enum\",\"ops\":"},
+    };
+    // Entités des versions précédentes : configuration vide, Home Assistant les retire.
+    static const char* const RETIREES[][2] = {
+        {"sensor", "set"},           {"sensor", "power"},       {"sensor", "w"},     {"binary_sensor", "heating"},
+        {"binary_sensor", "silent"}, {"binary_sensor", "lost"}, {"button", "boost"},
     };
     const char* nom = socle::noyau().identite().nom;
     if (etape < MAX_ROOMS) {
@@ -55,50 +69,67 @@ void Radiateurs::ha_decouverte_(size_t etape) {
         std::string room = existe
                                ? std::string(this->rooms_.rooms[i].name, strnlen(this->rooms_.rooms[i].name, NAME_LEN))
                                : std::string();
-        for (const Ent& e : ENTS) {
-            if (!existe) {
-                m.decouverte(e.comp, pi + e.key, "");  // une pièce supprimée disparaît de Home Assistant
-                continue;
-            }
-            std::string cfg = "{\"name\":" + q(room + " " + e.label) +
-                              ",\"uniq_id\":" + q(std::string(nom) + "_" + pi + e.key) + ",\"stat_t\":" + q(base) +
-                              ",\"val_tpl\":\"{{ value_json." + e.key + " }}\"" + dispo + e.extra +
-                              (strcmp(e.key, "temp") == 0 ? ",\"json_attr_t\":" + q(base) : std::string("")) +
-                              ",\"dev\":" + dev + "}";
-            m.decouverte(e.comp, pi + e.key, cfg);
-        }
-        if (!existe) {
+        for (const auto& e : RETIREES) m.decouverte(e[0], pi + e[1], "");
+        if (!existe) {  // une pièce supprimée disparaît de Home Assistant
+            for (const Ent& e : ENTS) m.decouverte(e.comp, pi + e.key, "");
             m.decouverte("climate", pi + "thermostat", "");
-            m.decouverte("button", pi + "boost", "");
             return;
         }
-        // Thermostat : chauffe / arrêt, préréglages Confort, Éco, Hors gel, Boost ; la consigne est celle du mode.
-        std::string pr = "[";
-        for (size_t k = 0; k < NPRESETS; k++) pr += (k ? "," : "") + q(PRESETS[k]);
-        pr += "]";
-        m.decouverte("climate", pi + "thermostat",
-                     "{\"name\":" + q(room) + ",\"uniq_id\":" + q(std::string(nom) + "_" + pi + "thermostat") +
-                         ",\"modes\":[\"heat\",\"off\"],\"mode_state_topic\":" + q(base) +
-                         ",\"mode_state_template\":\"{{ value_json.hvac }}\",\"mode_command_topic\":" +
-                         q(base + "/mode/set") + ",\"preset_modes\":" + pr + ",\"preset_mode_state_topic\":" + q(base) +
-                         ",\"preset_mode_value_template\":\"{{ value_json.preset }}\",\"preset_mode_command_topic\":" +
-                         q(base + "/preset/set") + ",\"temperature_state_topic\":" + q(base) +
-                         ",\"temperature_state_template\":\"{{ value_json.set }}\",\"temperature_command_topic\":" +
-                         q(base + "/consigne/set") + ",\"current_temperature_topic\":" + q(base) +
-                         ",\"current_temperature_template\":\"{{ value_json.temp }}\",\"action_topic\":" + q(base) +
-                         ",\"action_template\":\"{{ value_json.action }}\",\"min_temp\":5,\"max_temp\":30,"
-                         "\"temp_step\":0.5,\"precision\":0.1,\"temperature_unit\":\"C\"" +
-                         dispo + ",\"dev\":" + dev + "}");
-        m.decouverte("button", pi + "boost", "");  // boost retiré (inutile sur un bain d'huile)
+        dev = "{\"ids\":[" + q(std::string(nom) + "_p" + std::to_string(i)) + "],\"name\":" + q(room) +
+              ",\"mf\":\"LVI\",\"mdl\":\"Radiateur\",\"sa\":" + q(room) + ",\"via_device\":" + q(nom) + "}";
+        for (const Ent& e : ENTS) {
+            std::string cfg = "{\"name\":" + q(e.label) + ",\"uniq_id\":" + q(std::string(nom) + "_" + pi + e.key) +
+                              ",\"stat_t\":" + q(base) + ",\"val_tpl\":\"{{ value_json." + e.key + " }}\"" + dispo +
+                              e.extra;
+            if (strcmp(e.key, "liaison") == 0) cfg += json_liste(LIAISON);
+            if (strcmp(e.key, "temp") == 0) cfg += ",\"json_attr_t\":" + q(base);
+            m.decouverte(e.comp, pi + e.key, cfg + ",\"dev\":" + dev + "}");
+        }
+        // Thermostat : chauffe / arrêt, préréglages Confort, Éco, Hors gel ; la consigne est celle du mode.
+        m.decouverte(
+            "climate", pi + "thermostat",
+            "{\"name\":null,\"uniq_id\":" + q(std::string(nom) + "_" + pi + "thermostat") +
+                ",\"modes\":[\"heat\",\"off\"],\"mode_state_topic\":" + q(base) +
+                ",\"mode_state_template\":\"{{ value_json.hvac }}\",\"mode_command_topic\":" + q(base + "/mode/set") +
+                ",\"preset_modes\":" + json_liste(PRESETS) + ",\"preset_mode_state_topic\":" + q(base) +
+                ",\"preset_mode_value_template\":\"{{ value_json.preset }}\",\"preset_mode_command_topic\":" +
+                q(base + "/preset/set") + ",\"temperature_state_topic\":" + q(base) +
+                ",\"temperature_state_template\":\"{{ value_json.set }}\",\"temperature_command_topic\":" +
+                q(base + "/consigne/set") + ",\"current_temperature_topic\":" + q(base) +
+                ",\"current_temperature_template\":\"{{ value_json.temp }}\",\"action_topic\":" + q(base) +
+                ",\"action_template\":\"{{ value_json.action }}\",\"min_temp\":5,\"max_temp\":30,"
+                "\"temp_step\":0.5,\"precision\":0.1,\"temperature_unit\":\"C\"" +
+                dispo + ",\"dev\":" + dev + "}");
         return;
     }
-    // Toute la maison : Je suis là / Je suis absent (hors gel) / Arrêt (Manuel : aucun programme).
-    m.decouverte(
-        "select", "maison",
-        "{\"name\":\"Maison\",\"uniq_id\":" + q(std::string(nom) + "_maison") + ",\"stat_t\":" + q(m.sujet("maison")) +
-            ",\"cmd_t\":" + q(m.sujet("maison/set")) +
-            ",\"options\":[\"Manuel\",\"Je suis là\",\"Je suis absent\",\"Arrêt\"],\"ic\":\"mdi:home-account\"" +
-            dispo + ",\"dev\":" + dev + "}");
+    // Toute la maison : programme, arrivée prévue et résumé.
+    m.decouverte("select", "maison",
+                 "{\"name\":\"Maison\",\"uniq_id\":" + q(std::string(nom) + "_maison") +
+                     ",\"stat_t\":" + q(m.sujet("maison")) + ",\"cmd_t\":" + q(m.sujet("maison/set")) + ",\"ops\":" +
+                     json_liste(PROGRAMMES) + ",\"ic\":\"mdi:home-account\"" + dispo + ",\"dev\":" + dev + "}");
+    std::string resume = q(m.sujet("maison/etat")), arrivee = q(m.sujet("maison/arrivee/set"));
+    m.decouverte("sensor", "moyenne",
+                 "{\"name\":\"Température moyenne\",\"uniq_id\":" + q(std::string(nom) + "_moyenne") +
+                     ",\"stat_t\":" + resume +
+                     ",\"val_tpl\":\"{{ value_json.moyenne }}\",\"unit_of_meas\":\"°C\",\"dev_cla\":\"temperature\","
+                     "\"stat_cla\":\"measurement\"" +
+                     dispo + ",\"dev\":" + dev + "}");
+    m.decouverte("sensor", "chauffent",
+                 "{\"name\":\"Radiateurs en chauffe\",\"uniq_id\":" + q(std::string(nom) + "_chauffent") +
+                     ",\"stat_t\":" + resume +
+                     ",\"val_tpl\":\"{{ value_json.chauffent }}\",\"stat_cla\":\"measurement\","
+                     "\"ic\":\"mdi:radiator\"" +
+                     dispo + ",\"dev\":" + dev + "}");
+    // Home Assistant envoie l'heure en epoch (0 : annuler) ; une date refusée est remplacée par l'état du module.
+    m.decouverte("datetime", "arrivee",
+                 "{\"name\":\"J'arrive le\",\"uniq_id\":" + q(std::string(nom) + "_arrivee") + ",\"stat_t\":" + resume +
+                     ",\"val_tpl\":\"{{ value_json.arrivee }}\",\"cmd_t\":" + arrivee +
+                     ",\"cmd_tpl\":\"{{ value.timestamp() | int }}\",\"ic\":\"mdi:calendar-clock\"" + dispo +
+                     ",\"dev\":" + dev + "}");
+    m.decouverte("button", "arrivee_annuler",
+                 "{\"name\":\"Annuler l'arrivée\",\"uniq_id\":" + q(std::string(nom) + "_arrivee_annuler") +
+                     ",\"cmd_t\":" + arrivee + ",\"pl_prs\":\"0\",\"ic\":\"mdi:calendar-remove\"" + dispo +
+                     ",\"dev\":" + dev + "}");
     // Module : signal Wi-Fi et mise à jour (comme la version ESPHome).
     m.decouverte("sensor", "wifi",
                  "{\"name\":\"Signal Wi-Fi\",\"uniq_id\":" + q(std::string(nom) + "_wifi") +
@@ -168,6 +199,13 @@ void Radiateurs::ha_tick_() {
                     }
                 this->counts_dirty_ = true;
             });
+            m.abonner(m.sujet("maison/arrivee/set"), [this](const std::string&, const std::string& msg) {
+                char* fin = nullptr;
+                uint32_t epoch = (uint32_t)strtoul(msg.c_str(), &fin, 10);
+                std::string e = msg.empty() || *fin ? "date illisible" : this->set_arrivee(epoch);
+                if (!e.empty()) JOURNAL_R(TAG, "Home Assistant, arrivée : %s", e.c_str());
+                this->counts_dirty_ = true;
+            });
             // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
             // version publiée et installation si elle est plus récente.
             m.abonner(m.sujet("maj/installer"),
@@ -194,37 +232,63 @@ void Radiateurs::ha_tick_() {
     this->counts_dirty_ = false;
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
     const auto& devs = this->registry_.devices();
+    float somme = 0;
+    unsigned mesures = 0, connus = 0, chauffent = 0;
     for (size_t i = 0; i < this->rooms_.n; i++) {
         const RoomCfg& r = this->rooms_.rooms[i];
-        auto rx = devs.find(r.rx_id);
+        auto rx = r.rx_id ? devs.find(r.rx_id) : devs.end();
         bool fresh = rx != devs.end() && now - rx->second.last_ms < SILENT_MS;
         const Registry::Dev* d = fresh ? &rx->second : nullptr;
         RoomAlert al = this->alert_of_(i, now);
         // Mode : l'ordre du module s'il en a donné un, sinon ce que dit le radiateur.
-        int mode = i < 12 && this->last_order_[i] != 0xff ? this->last_order_[i] : d && d->has_setpoint ? d->mode : -1;
+        uint8_t ordre = this->last_order_[i];
+        int mode = !r.rx_id ? -1 : ordre != 0xff ? ordre : d && d->has_setpoint ? d->mode : -1;
         const char* hvac = mode < 0 ? "None" : mode == 0x01 ? "off" : "heat";
         const char* preset = "none";
         for (size_t k = 0; k < NPRESETS; k++)
             if (mode == PRESET_MODES[k]) preset = PRESETS[k];
         // En chauffe : le bit du rapport (immédiat), sinon la montée du compteur entre deux rapports.
         bool chauffe = d && (d->has_heating ? d->heating : d->has_rise && d->rose);
-        const char* action = mode == 0x01 ? "off" : !d ? "idle" : chauffe ? "heating" : "idle";
-        float w = d && d->has_power ? d->power * r.watts / 100.0f : 0;
+        const char* action = mode == 0x01 ? "off" : !d ? "None" : chauffe ? "heating" : "idle";
+        if (d && (d->has_heating || d->has_power)) connus++;
+        if (chauffe) chauffent++;
+        if (d && d->has_room) {
+            somme += this->shown_c_(i, d->room_c);
+            mesures++;
+        }
+        // Fenêtre : vue par le module (chute de température), ou radiateur passé seul en hors gel. Inconnue sans
+        // détection active ni nouvelles récentes.
+        bool ouverte =
+            this->fw_jusqua_[i] || (d && d->has_setpoint && d->mode == 0x02 && (ordre == 0x00 || ordre == 0x03));
+        bool surveillee = d && (this->pieces2_.fen_module[i] || this->opts_.r[i].window);
+        const char* fenetre = ouverte ? "ON" : surveillee ? "OFF" : "None";
+        const char* froid = al.cold ? "ON" : d && d->has_room ? "OFF" : "None";
+        const char* liaison = !r.rx_id    ? LIAISON[3]
+                              : al.silent ? LIAISON[1]
+                              : al.lost   ? LIAISON[2]
+                              : d         ? LIAISON[0]
+                                          : "None";
         std::string st = "{\"temp\":" + num_or_null(d && d->has_room, d ? this->shown_c_(i, d->room_c) : 0) +
                          ",\"set\":" + num_or_null(d && d->has_setpoint, d ? d->setpoint_c : 0) +
-                         ",\"power\":" + (d && d->has_power ? std::to_string(d->power) : std::string("null")) +
-                         ",\"w\":" + (d && d->has_power ? std::to_string((int)lroundf(w)) : std::string("null")) +
-                         ",\"kwh\":" + json_num3(this->energie_kwh(i)) + ",\"heating\":\"" + (chauffe ? "ON" : "OFF") +
-                         "\",\"silent\":\"" + (al.silent ? "ON" : "OFF") + "\",\"cold\":\"" + (al.cold ? "ON" : "OFF") +
-                         "\",\"lost\":\"" + (al.lost ? "ON" : "OFF") + "\",\"hvac\":\"" + hvac + "\",\"preset\":\"" +
-                         preset + "\",\"action\":\"" + action +
-                         "\",\"mode\":" + (d && d->has_setpoint ? std::to_string(d->mode) : std::string("null")) +
-                         ",\"watts\":" + std::to_string(r.watts) + ",\"heard_s\":" +
-                         (rx != devs.end() ? std::to_string((now - rx->second.last_ms) / 1000) : std::string("null")) +
-                         "}";
+                         ",\"kwh\":" + (r.rx_id ? json_num3(this->energie_kwh(i)) : std::string("null")) +
+                         ",\"cold\":\"" + froid + "\",\"fenetre\":\"" + fenetre +
+                         "\",\"signal\":" + (d ? std::to_string((int)lroundf(d->rssi)) : std::string("null")) +
+                         ",\"liaison\":" + q(liaison) + ",\"hvac\":\"" + hvac + "\",\"preset\":\"" + preset +
+                         "\",\"action\":\"" + action + "\"}";
         m.publier(m.sujet(("piece/" + std::to_string(i)).c_str()), st, true);
     }
     m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= PROG_ARRET ? this->maison_.prog : 0], true);
+    char arrivee[32] = "null";
+    if (this->maison2_.arrivee) {
+        time_t t = this->maison2_.arrivee;
+        struct tm utc;
+        gmtime_r(&t, &utc);
+        strftime(arrivee, sizeof(arrivee), "\"%Y-%m-%dT%H:%M:%S+00:00\"", &utc);
+    }
+    m.publier(m.sujet("maison/etat"),
+              "{\"moyenne\":" + num_or_null(mesures > 0, mesures ? somme / mesures : 0) + ",\"chauffent\":" +
+                  (connus ? std::to_string(chauffent) : std::string("null")) + ",\"arrivee\":" + arrivee + "}",
+              true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();
     std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");

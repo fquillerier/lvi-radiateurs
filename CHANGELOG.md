@@ -1,11 +1,17 @@
 # Versions
 
-## 2.11.0 — mode installation
+## 2.11.0 — mode installation, Home Assistant par pièce
 
+- **Home Assistant, un appareil par pièce** : chaque radiateur peut être rangé dans sa pièce. « Chauffage maison » reste à part, pour toute la maison. Les informations gardées conservent leur identifiant et leur historique.
+- **Ajouté par pièce** : fenêtre, signal du radiateur et « Liaison radio » (OK, radiateur muet, n'entend plus le module, aucun radiateur associé), qui remplace « radiateur muet » et « liaison perdue ».
+- **Ajouté pour la maison** : température moyenne, nombre de radiateurs en chauffe, « J'arrive le » modifiable et bouton pour annuler l'arrivée.
+- **Retiré** : taux de chauffe, puissance moyenne, consigne et « en chauffe » séparés, déjà dans le thermostat. Une automatisation qui les utilise est à corriger.
+- **Renommé dans Home Assistant** : « Je suis absent » devient « Absent, hors gel », et « Arrêt » devient « Absent, arrêt ». Une automatisation qui utilise les anciens noms est à corriger.
+- **Sans mesure récente ou sans radiateur**, les informations sont « inconnues » au lieu d'afficher « OK ».
 - **Mise à jour en ligne** (socle 0.36.0) : le module redémarre en « mode installation », où seuls le Wi-Fi, la page et le journal tournent. Home Assistant, la radio, le chauffage, l'historique et la météo sont arrêtés, pour laisser un maximum de mémoire.
 - **Pendant l'installation**, 1 à 2 minutes : les radiateurs gardent leur dernière consigne, et les commandes sont refusées. Un changement prévu à ce moment-là est appliqué au redémarrage.
 - **En cas d'échec, de plantage ou après 10 minutes** : le module revient à la version en place, en marche normale, et affiche « Installation échouée » avec la cause.
-- **À savoir** : ce mode sert à partir de la mise à jour suivante. Pour installer cette version, désactiver Home Assistant puis redémarrer le module. Testé sur ordinateur, pas encore sur un vrai module.
+- **À savoir** : ce mode sert à partir de la mise à jour suivante. Pour installer cette version, désactiver Home Assistant puis redémarrer le module. Testé sur ordinateur, avec un vrai Home Assistant 2026.12.3 pour les appareils, pas encore sur un vrai module.
 
 ## 2.10.1 — Home Assistant sans épuiser la mémoire
 
