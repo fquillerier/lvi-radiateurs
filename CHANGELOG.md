@@ -1,5 +1,11 @@
 # Versions
 
+## 2.8.0 — changer de Wi-Fi malgré les coupures, boutons plus visibles
+
+- **Changer de réseau** (socle 0.31.0) : le mot de passe se saisit même si le module est injoignable, et il n'est plus effacé. « Connecter » réessaie seul pendant 2 min ; la recherche reprend après une coupure.
+- **Changer de réseau** : « Autre réseau : saisir son nom » évite la recherche. Les erreurs disent quoi faire.
+- **Boutons** : les boutons secondaires ont un contour et un texte verts, les actions à risque un contour rouge.
+
 ## 2.7.0 — Wi-Fi en WPA2, installation plus économe en mémoire
 
 - **Wi-Fi** (socle 0.30.0) : sur une box en WPA2/WPA3 mixte, le module se connecte maintenant en WPA2. Si la box refuse, il revient seul au choix automatique. C'est une piste pour les réponses perdues entre la box et le module (48 sur 150 en 6 h dans la nuit du 24/12), pas une cause prouvée.
