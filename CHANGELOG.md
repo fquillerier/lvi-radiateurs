@@ -1,5 +1,10 @@
 # Versions
 
+## 2.9.2 — installations plus sûres, calendrier commun
+
+- **Installation en ligne** (socle 0.33.0) : un téléchargement coupé reprend là où il s'est arrêté. La signature est vérifiée une fois la connexion fermée, avec plus de mémoire libre, et la vraie erreur est affichée.
+- Le calendrier de « J'arrive le… » vient maintenant du socle commun : le spa utilise exactement le même. Rien ne change à l'écran.
+
 ## 2.9.1 — Wi-Fi : sécurité par défaut
 
 - **Wi-Fi** (socle 0.32.1) : le module ne force plus le WPA2, qui n'avait pas réduit les pertes. Il reprend le choix par défaut de la puce : WPA3 si la box le propose, WPA2 sinon. Le mode simplifié automatique ne change pas.
