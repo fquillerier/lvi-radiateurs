@@ -1,5 +1,11 @@
 # Versions
 
+## 2.10.0 — Home Assistant par internet, sans ouvrir la box
+
+- **Home Assistant** (socle 0.34.0) : sur le port 443 avec le chiffrement, le module passe par un tunnel Cloudflare. Aucun port n'est à ouvrir dans la box du serveur. Le module vérifie le certificat : il refuse un serveur qui ne porte pas le bon nom.
+- Une liaison directe à un serveur du même réseau fonctionne comme avant. Les pages ne changent pas.
+- En cas d'échec par le tunnel, l'erreur affichée dit ce qui bloque : nom introuvable, certificat refusé, tunnel sans réponse ou serveur MQTT arrêté.
+
 ## 2.9.2 — installations plus sûres, calendrier commun
 
 - **Installation en ligne** (socle 0.33.0) : un téléchargement coupé reprend là où il s'est arrêté. La signature est vérifiée une fois la connexion fermée, avec plus de mémoire libre, et la vraie erreur est affichée.
