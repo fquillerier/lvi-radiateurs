@@ -120,7 +120,7 @@ static void pack_sample(const Sample& s, uint8_t* q) {
     q[11] = (uint8_t)((uint16_t)s.set >> 8);
 }
 
-Sample unpack_sample(const uint8_t* q) {
+static Sample unpack_sample(const uint8_t* q) {
     Sample s;
     s.minute = (uint32_t)q[0] | (uint32_t)q[1] << 8 | (uint32_t)q[2] << 16 | (uint32_t)q[3] << 24;
     s.room = q[4];

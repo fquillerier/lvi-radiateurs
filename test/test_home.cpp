@@ -13,6 +13,8 @@
 
 using namespace lvi;
 
+static const uint8_t AUTRE_SERIE = 0xfe;  // hors des pièces : jamais décalée par une suppression
+
 static int g_failed = 0, g_checks = 0;
 
 // Fichier d'historique en mémoire, pour FlashHistory.
@@ -216,7 +218,7 @@ int main() {
         for (uint32_t m = 1; m <= 14; m++) {
             Sample s;
             s.minute = m;
-            s.room = (uint8_t)(m % 3 == 0 ? ROOM_OUTDOOR : m % 2);
+            s.room = (uint8_t)(m % 3 == 0 ? AUTRE_SERIE : m % 2);
             s.temp = (int16_t)(200 + m);
             h.add(s);
             if (m == 6) h.flush();
@@ -228,7 +230,7 @@ int main() {
         auto all = back.query(-1, 0);
         CHECK(all.size() == 10 && all.front().minute == 5 && all.back().minute == 14 && all.back().temp == 214,
               "oldest dropped after the wrap");
-        CHECK(back.query(1, 0).size() == 4 && back.query(ROOM_OUTDOOR, 0).size() == 3 && back.query(-1, 12).size() == 3,
+        CHECK(back.query(1, 0).size() == 4 && back.query(AUTRE_SERIE, 0).size() == 3 && back.query(-1, 12).size() == 3,
               "filters by room and time");
         Sample p;
         p.minute = 15;
@@ -237,8 +239,8 @@ int main() {
         back.drop_room(0);
         auto d = back.query(-1, 0);
         bool none0 = true;
-        for (auto& s : d) none0 &= s.room == 0 || s.room == ROOM_OUTDOOR;
-        CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(ROOM_OUTDOOR, 0).size() == 3 && none0,
+        for (auto& s : d) none0 &= s.room == 0 || s.room == AUTRE_SERIE;
+        CHECK(d.size() == 8 && back.query(0, 0).size() == 5 && back.query(AUTRE_SERIE, 0).size() == 3 && none0,
               "room dropped, higher rooms shifted, outdoor kept (%u)", (unsigned)d.size());
     }
     {
@@ -356,6 +358,12 @@ int main() {
               "énergie par jour et par mois");
         e.drop_room(0);
         CHECK(e.day(0, d1 + 1) == 20 && e.month(0, month_id(2026, 12)) == 20, "énergie : pièce supprimée");
+        float v[4] = {1, 2, 3, 4};
+        drop_slot(v, 1, 0.5f);
+        CHECK(v[0] == 1 && v[1] == 3 && v[2] == 4 && v[3] == 0.5f, "valeurs par pièce : pièce du milieu supprimée");
+        drop_slot(v, 3, 9.0f);
+        drop_slot(v, 4, 0.0f);
+        CHECK(v[2] == 4 && v[3] == 9, "valeurs par pièce : dernière place, puis hors limites");
     }
 
     printf("%d checks, %d failed\n", g_checks, g_failed);

@@ -135,14 +135,18 @@ void copy_name(char* dst, const std::string& src);
 // index < 0: add. Returns false when full or index out of range.
 bool set_room(RoomsStore& s, int index, const std::string& name, uint16_t watts, uint32_t rx, uint32_t tx);
 bool remove_room(RoomsStore& s, size_t index);
+// Les valeurs par pièce suivent leur pièce quand la pièce `index` est supprimée ; la dernière place prend `vide`.
+template <typename T, size_t N>
+void drop_slot(T (&v)[N], size_t index, const T& vide) {
+    if (index >= N) return;
+    for (size_t i = index; i + 1 < N; i++) v[i] = v[i + 1];
+    v[N - 1] = vide;
+}
 
 // ---------------------------------------------------------------------------
 // History: one sample per room every few minutes, in a shared ring.
 
 static const int16_t NO_TEMP = INT16_MIN;
-
-// Outdoor temperature series of the history files before 2.1.0 (no longer recorded; skipped when they are read).
-static const uint8_t ROOM_OUTDOOR = 0xfe;
 
 struct Sample {
     uint32_t minute{0};  // minutes since boot
@@ -208,9 +212,6 @@ uint16_t month_id(int year, int month);
 // Energy of `heat_s` seconds of heating at `watts`, in Wh; with the power limit counted when the room has
 // CAP_POWER and CAP_ENERGY_LIMIT (`power` is its setting, see power_step).
 double energy_wh(uint32_t heat_s, uint16_t watts, uint8_t caps, uint8_t power);
-
-// A 12-byte sample as saved (same layout in both history formats).
-Sample unpack_sample(const uint8_t* q);
 
 class FlashHistory {
   public:

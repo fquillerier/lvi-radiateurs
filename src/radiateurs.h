@@ -90,7 +90,6 @@ class Radiateurs {
     std::string set_avance_prix(int avance_h, float prix);
     // Températures données aux nouveaux radiateurs (et à tous si `tous`) : confort, éco, hors gel en °C.
     std::string set_temps_defaut(float c, float e, float h, bool tous);
-    void set_crc(bool on);
     void start_pairing();
     void cancel_pairing(const char* why);
     void set_cold_threshold(float c);
@@ -133,7 +132,6 @@ class Radiateurs {
     void routes_();
     void ha_tick_();
     void ha_connecte_();
-    void ha_alertes_();
     void ha_decouverte_(size_t etape);  // 0..MAX_ROOMS-1 : une pièce ; MAX_ROOMS : maison et module
     void ha_commande_(size_t room, const std::string& quoi, const std::string& valeur);
     void energy_tick_();
@@ -325,7 +323,7 @@ class Radiateurs {
     // n'est pas renvoyée à chaque reconnexion.
     static const uint32_t HA_A_DECRIRE = 0xFFFFFFFF;
     uint32_t ha_decrit_{HA_A_DECRIRE};
-    uint32_t ha_alerte_{0};  // dernière ligne du journal vue pour « Dernière alerte »
+    socle::HaModule ha_module_{"", true};
     uint32_t ha_etats_ms_{0};
     uint32_t ha_vu_ms_[MAX_ROOMS]{}, ha_vu_[MAX_ROOMS]{};  // dernier rapport : millis, et heure (epoch, 0 : inconnue)
 };

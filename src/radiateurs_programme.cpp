@@ -1,6 +1,5 @@
 // Radiateurs : programme de la maison, « J'arrive le… », fenêtre vue par le module, températures par défaut.
 #include <Arduino.h>
-#include <LittleFS.h>
 #include <Socle.h>
 
 #include <algorithm>

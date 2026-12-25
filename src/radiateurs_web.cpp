@@ -37,7 +37,7 @@ void Radiateurs::routes_() {
         auto arg = [&w](const char* n) { return std::string(w.arg(n).c_str()); };
         std::lock_guard<std::recursive_mutex> lock(this->mu_);
         std::string err;
-        if (w.a("crc")) this->set_crc(arg("crc") == "1");
+        if (w.a("crc")) this->set_crc_filter(arg("crc") == "1");
         if (w.a("ecoute")) this->set_listening(arg("ecoute") == "1");
         if (w.a("puissance") && !this->set_tx_power(atoi(arg("puissance").c_str())))
             err = "puissance d'émission non permise";

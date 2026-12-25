@@ -1,6 +1,5 @@
 // Radiateurs : état, trames et historique pour l'application (JSON, sous le verrou).
 #include <Arduino.h>
-#include <LittleFS.h>
 #include <Socle.h>
 
 #include <cmath>

@@ -96,11 +96,11 @@ jobs:
             exit 1
           fi
           VER=$(grep -oP '#define LVI_VERSION "\K[^"]+' src/version.h)
+          # Une version publiée ne change plus : sans nouveau numéro (carte, documentation), rien n'est publié.
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            echo "::notice::v$VER déjà publiée : rien à publier."
+            exit 0
+          fi
           awk -v v="## $VER" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md | sed '/^$/d' > notes.md || true
           if [ ! -s notes.md ]; then git log -1 --format=%B > notes.md; fi
-          if gh release view "v$VER" >/dev/null 2>&1; then
-            gh release upload "v$VER" out/* --clobber
-            gh release edit "v$VER" --notes-file notes.md
-          else
-            gh release create "v$VER" out/* --title "v$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest
-          fi
+          gh release create "v$VER" out/* --title "v$VER" --notes-file notes.md --target "$GITHUB_SHA" --latest

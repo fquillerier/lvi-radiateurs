@@ -161,17 +161,16 @@ uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
 // Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive), ouvert le temps de chaque accès :
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
-static const char* const FICHIER_HISTORIQUE_FLASH = "/historique5.bin";  // 750 relevés, radiateurs seuls (2.1.0)
-static const char* const FICHIER_HISTORIQUE_500 = "/historique4.bin";    // 500 relevés (2.0.1 et 2.0.2)
-static const char* const FICHIER_HISTORIQUE_6000 = "/historique3.bin";   // 6000 relevés (1.9.2 à 2.0.0)
-static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
+static const char* const FICHIER_HISTORIQUE = "/historique5.bin";  // 750 relevés
 class FichierHistorique : public HistoryDevice {
   public:
     bool read(size_t o, void* p, size_t n) override { return f_.lire(o, p, n); }
     bool write(size_t o, const void* p, size_t n) override { return f_.ecrire(o, p, n); }
 
+    bool create(size_t n) { return f_.vider(n); }
+
   private:
-    socle::StockageFichier f_{FICHIER_HISTORIQUE_FLASH};
+    socle::StockageFichier f_{FICHIER_HISTORIQUE};
 };
 static FichierHistorique g_fichier_hist;
 
@@ -180,68 +179,14 @@ void Radiateurs::load_history_() {
         socle::noyau().journal('E', "Historique : mémoire flash indisponible");
         return;
     }
-    // Anciens fichiers : leurs relevés les plus récents sont gardés en mémoire le temps de créer le nouveau (une
-    // fois, au démarrage, quand la mémoire est libre), puis les anciens sont supprimés pour faire la place.
-    //  - historique3.bin (6000 relevés, 72 Ko, 1.9.2 à 2.0.0) : trop gros pour la partition de 128 Ko. LittleFS
-    //    recopie un fichier de l'endroit modifié jusqu'à la fin à chaque écriture : il faut autant de place libre
-    //    que le fichier. D'où « Historique non enregistré » toutes les 30 min depuis la 1.9.3.
-    //  - historique2.bin (3000 relevés, 1.1 à 1.9.1).
-    //  - historique4.bin (500 relevés, 2.0.1 et 2.0.2), avec la température extérieure : elle n'est pas reprise.
-    static const char* const ANCIENS[] = {FICHIER_HISTORIQUE_500, FICHIER_HISTORIQUE_6000, FICHIER_HISTORIQUE_3000};
-    const uint32_t capNeuve = this->history_.capacity();
-    uint8_t* anciens = nullptr;
-    size_t nAnciens = 0;
-    for (const char* chemin : ANCIENS) {
-        if (!LittleFS.exists(chemin)) continue;
-        File o = LittleFS.open(chemin, "r");
-        uint8_t h[16];
-        if (!anciens && o && o.read(h, 16) == 16 && h[0] == 'H' && h[1] == 'F' && h[2] == '1') {
-            uint32_t v[3];
-            for (int k = 0; k < 3; k++)
-                v[k] = (uint32_t)h[4 + k * 4] | (uint32_t)h[5 + k * 4] << 8 | (uint32_t)h[6 + k * 4] << 16 |
-                       (uint32_t)h[7 + k * 4] << 24;
-            uint32_t cap = v[0], tete = v[1], n = v[2];
-            if (n > capNeuve) n = capNeuve;  // les plus récents
-            if (cap > 0 && cap <= 8000 && tete < cap && n <= cap && n > 0 && (anciens = (uint8_t*)malloc(n * 12))) {
-                uint32_t debut = (tete + cap - n) % cap;  // le plus ancien gardé
-                // Deux blocs au plus : jusqu'à la fin de l'anneau, puis depuis son début.
-                uint32_t premier = std::min(n, cap - debut);
-                if (o.seek(16 + debut * 12)) nAnciens = o.read(anciens, premier * 12) / 12;
-                if (nAnciens == premier && n > premier && o.seek(16))
-                    nAnciens += o.read(anciens + premier * 12, (n - premier) * 12) / 12;
-            }
-        }
-        if (o) o.close();
-        LittleFS.remove(chemin);
-        socle::noyau().journal('S', "Historique : ancien fichier %s supprimé", chemin);
-    }
     size_t taille = FlashHistory::file_size(this->history_.capacity());
-    File t = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r");
+    File t = LittleFS.open(FICHIER_HISTORIQUE, "r");
     bool bon = t && t.size() == taille;
     if (t) t.close();
-    if (!bon) {
-        // Fichier créé à sa taille finale (zéros), une fois.
-        File c = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "w");
-        uint8_t z[256] = {};
-        for (size_t k = 0; c && k < taille; k += sizeof(z)) c.write(z, taille - k < sizeof(z) ? taille - k : sizeof(z));
-        if (c) c.close();
-    }
     bool neuf = false;
-    if (!this->history_.open(&g_fichier_hist, neuf)) {
+    if ((!bon && !g_fichier_hist.create(taille)) || !this->history_.open(&g_fichier_hist, neuf)) {
         socle::noyau().journal('E', "Historique : fichier impossible à ouvrir");
         return;
-    }
-    if (anciens) {
-        // Par paquets de 500 : la liste des relevés en attente reste petite (pas 3000 d'un coup en mémoire).
-        for (size_t i = 0; i < nAnciens; i++) {
-            Sample s = unpack_sample(anciens + i * 12);
-            if (s.room != ROOM_OUTDOOR) this->history_.add(s);  // l'extérieur n'est plus enregistré (2.1.0)
-            if ((i + 1) % 500 == 0) this->history_.flush();
-        }
-        this->history_.flush();
-        free(anciens);
-        socle::noyau().journal('S', "Historique de %u relevés : %u relevés repris", (unsigned)this->history_.capacity(),
-                               (unsigned)nAnciens);
     }
     JOURNAL_R(TAG, "Historique : %u relevés en flash", (unsigned)this->history_.size());
 }
@@ -250,8 +195,8 @@ void Radiateurs::save_history_now() {
     socle::automate().detail("écriture de l'historique");
     this->last_hist_save_ms_ = millis();
     std::lock_guard<std::recursive_mutex> lock(this->mu_);
-    this->hist_dirty_ = false;
-    if (!this->history_.flush()) socle::noyau().journal('E', "Historique non enregistré");
+    this->hist_dirty_ = !this->history_.flush();  // en cas d'échec, nouvel essai dans 30 min
+    if (this->hist_dirty_) socle::noyau().journal('E', "Historique non enregistré");
 }
 
 // Énergie : chaque montée du compteur de chauffe du récepteur, multipliée par la puissance de la pièce (et par
@@ -754,8 +699,6 @@ void Radiateurs::set_result_(const std::string& msg) {
 // ---------------------------------------------------------------------------
 // Web app: settings saved on the module
 
-void Radiateurs::set_crc(bool on) { this->set_crc_filter(on); }
-
 std::string Radiateurs::device_name_(uint32_t id) const {
     for (size_t i = 0; i < this->rooms_.n; i++) {
         const RoomCfg& r = this->rooms_.rooms[i];
@@ -788,40 +731,40 @@ bool Radiateurs::delete_room(size_t index) {
     this->energie_log_.drop_room(index);
     this->energie_log_sale_ = true;
     this->hist_dirty_ = true;
-    // The per-room settings follow their room.
-    for (size_t i = index; i + 1 < 12; i++) {
-        memcpy(this->temps_.t[i], this->temps_.t[i + 1], sizeof(this->temps_.t[i]));
-        this->opts_.r[i] = this->opts_.r[i + 1];
-        this->last_order_[i] = this->last_order_[i + 1];
-        this->last_tx_ms_[i] = this->last_tx_ms_[i + 1];
-        this->asked_ms_[i] = this->asked_ms_[i + 1];
-        this->link_[i] = this->link_[i + 1];
-        this->energy_.wh[i] = this->energy_.wh[i + 1];
-        this->energy_seen_s_[i] = this->energy_seen_s_[i + 1];
-        this->pieces2_.fen_module[i] = this->pieces2_.fen_module[i + 1];
-        this->pieces2_.vitesse[i] = this->pieces2_.vitesse[i + 1];
-        this->aligner_[i] = this->aligner_[i + 1];
-    }
-    if (index < 12) {
-        RoomTemps def;
-        temps_default(def);
-        memcpy(this->temps_.t[11], def.t[11], sizeof(def.t[11]));
-        this->opts_.r[11] = RoomOpts{};
-        this->last_order_[11] = 0xff;
-        this->last_tx_ms_[11] = 0;
-        this->asked_ms_[11] = 0;
-        this->link_[11] = LinkWatch{};
-        this->energy_.wh[11] = 0;
-        this->energy_seen_s_[11] = 0;
-    }
+    // Réglages et états suivent leur pièce.
+    RoomTemps def;
+    temps_default(def);
+    for (size_t i = index; i + 1 < 12; i++) memcpy(this->temps_.t[i], this->temps_.t[i + 1], sizeof(def.t[i]));
+    memcpy(this->temps_.t[11], def.t[11], sizeof(def.t[11]));
+    drop_slot(this->opts_.r, index, RoomOpts{});
+    drop_slot(this->last_order_, index, (uint8_t)0xff);
+    drop_slot(this->last_tx_ms_, index, (uint32_t)0);
+    drop_slot(this->asked_ms_, index, (uint32_t)0);
+    drop_slot(this->link_, index, LinkWatch{});
+    drop_slot(this->energy_.wh, index, 0.0);
+    drop_slot(this->energy_seen_s_, index, (uint32_t)0);
+    drop_slot(this->pieces2_.fen_module, index, (uint8_t)0);
+    drop_slot(this->pieces2_.vitesse, index, 0.5f);
+    drop_slot(this->aligner_, index, false);
+    drop_slot(this->prog_applique_, index, (uint8_t)0xff);
+    drop_slot(this->rel_, index, false);
+    drop_slot(this->rel_t0_, index, (uint32_t)0);
+    drop_slot(this->rel_c0_, index, 0.0f);
+    drop_slot(this->fw_, index, WindowWatch{});
+    drop_slot(this->fw_vu_ms_, index, (uint32_t)0);
+    drop_slot(this->fw_jusqua_, index, (uint32_t)0);
+    drop_slot(this->fw_avant_, index, (uint8_t)0);
+    drop_slot(this->alertes_, index, PieceAlertes{});
+    drop_slot(this->ha_vu_ms_, index, (uint32_t)0);
+    drop_slot(this->ha_vu_, index, (uint32_t)0);
     if (index < 12) {
         uint16_t avant = this->autonomes_ & (uint16_t)((1u << index) - 1);
         this->autonomes_ = avant | (uint16_t)((this->autonomes_ >> (index + 1)) << index);
         this->autonomes_a_ecrire_ = true;
-        this->aligner_[11] = false;
     }
     this->temps_a_ecrire_ = true;
     this->opts_pref_.save(&this->opts_);
+    this->pieces2_pref_.save(&this->pieces2_);
     this->energy_pref_.save(&this->energy_);
     // The home layout follows too.
     HomeLayout l = this->layout_;
@@ -1053,8 +996,5 @@ void Radiateurs::set_cold_threshold(float c) {
     this->settings_.cold_c10 = (int16_t)lroundf(c * 10);
     this->save_settings_();
 }
-
-// Home Assistant discovery, one device "the module" with, per room, its
-// temperature, setpoint, heating and two alerts. States in <prefix>/piece/<i>.
 
 }  // namespace lvi

@@ -1,5 +1,12 @@
 # Versions
 
+## 2.13.0 — fonctions communes avec le spa
+
+- **Pièce supprimée** : la détection de fenêtre, la vitesse de chauffe apprise, l'aération en cours et les alertes suivent maintenant les pièces suivantes. Avant, elles pouvaient se retrouver sur la mauvaise pièce, et une aération en cours laisser une pièce en hors gel.
+- **Mémoire** : la coupure de la liaison Home Assistant et le redémarrage quand la mémoire s'épuise comptent la mémoire vraiment utilisable. Avant, ils ne pouvaient pas se déclencher.
+- **Socle 0.39.0** : « Dernière alerte », « Firmware », « Mode production » et la réserve du Wi-Fi viennent du socle, communs avec le spa. Rien ne change dans Home Assistant.
+- **Historique du module** : une écriture ratée est retentée 30 min plus tard, même sans nouveau relevé. Les fichiers des versions 1.1 à 2.0.2 ne sont plus repris.
+
 ## 2.12.4 — signée avec la clé commune
 
 - **Signature** : première version signée avec la clé commune aux radiateurs et au spa. En ligne, elle s'installe depuis la 2.12.3 seulement.

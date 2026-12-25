@@ -1,12 +1,10 @@
 // Radiateurs : Home Assistant (découverte MQTT, commandes, états).
 #include <Arduino.h>
-#include <LittleFS.h>
 #include <Socle.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <ctime>
 
 #include "radiateurs.h"
 #include "radiateurs_etat.h"
@@ -28,17 +26,6 @@ static const char* const PROGRAMMES[] = {"Manuel", "Je suis là", "Absent, hors 
 static const char* const LIAISON[] = {"OK", "Radiateur muet", "N'entend plus le module", "Aucun radiateur associé"};
 
 static std::string q(const std::string& s) { return json_str(s); }
-
-// Date pour Home Assistant, entre guillemets ; null si elle est inconnue.
-static std::string date_ha(uint32_t epoch) {
-    if (!epoch) return "null";
-    time_t t = epoch;
-    struct tm utc;
-    gmtime_r(&t, &utc);
-    char b[32];
-    strftime(b, sizeof(b), "\"%Y-%m-%dT%H:%M:%S+00:00\"", &utc);
-    return b;
-}
 
 template <size_t N>
 static std::string json_liste(const char* const (&noms)[N]) {
@@ -162,28 +149,13 @@ void Radiateurs::ha_decouverte_(size_t etape) {
                  "{\"name\":\"Annuler l'arrivée\",\"uniq_id\":" + q(std::string(nom) + "_arrivee_annuler") +
                      ",\"cmd_t\":" + arrivee + ",\"pl_prs\":\"0\",\"ic\":\"mdi:calendar-remove\"" + dispo +
                      ",\"dev\":" + dev + "}");
-    // Dernière alerte, d'une pièce ou du module. Sans sujet de disponibilité : lisible module déconnecté.
-    std::string alerte = q(m.sujet("alerte")), prod = m.sujet("production");
-    m.decouverte("sensor", "alerte",
-                 "{\"name\":\"Dernière alerte\",\"uniq_id\":" + q(std::string(nom) + "_alerte") +
-                     ",\"stat_t\":" + alerte + ",\"val_tpl\":\"{{ value_json.texte }}\",\"json_attr_t\":" + alerte +
-                     ",\"ic\":\"mdi:alert-circle-outline\",\"dev\":" + dev + "}");
-    m.decouverte("switch", "production",
-                 "{\"name\":\"Mode production\",\"uniq_id\":" + q(std::string(nom) + "_production") +
-                     ",\"stat_t\":" + q(prod) + ",\"cmd_t\":" + q(prod + "/set") +
-                     ",\"ent_cat\":\"config\",\"ic\":\"mdi:memory\"" + dispo + ",\"dev\":" + dev + "}");
-    // Module : signal Wi-Fi et mise à jour (comme la version ESPHome).
+    this->ha_module_.decouverte(dev);
     m.decouverte("sensor", "wifi",
                  "{\"name\":\"Signal Wi-Fi\",\"uniq_id\":" + q(std::string(nom) + "_wifi") +
                      ",\"stat_t\":" + q(m.sujet("wifi")) +
                      ",\"unit_of_meas\":\"dBm\",\"dev_cla\":\"signal_strength\",\"stat_cla\":\"measurement\","
                      "\"ent_cat\":\"diagnostic\"" +
                      dispo + ",\"dev\":" + dev + "}");
-    m.decouverte("update", "firmware",
-                 "{\"name\":\"Firmware\",\"uniq_id\":" + q(std::string(nom) + "_firmware") +
-                     ",\"stat_t\":" + q(m.sujet("maj")) + ",\"cmd_t\":" + q(m.sujet("maj/installer")) +
-                     ",\"pl_inst\":\"install\",\"dev_cla\":\"firmware\",\"ent_cat\":\"config\"" + dispo +
-                     ",\"dev\":" + dev + "}");
     // Entités de la version ESPHome remplacées par celles-ci (configuration vide : retirées).
     m.publier(std::string("homeassistant/sensor/") + nom + "/signal_wi-fi/config", "", true);
 }
@@ -224,25 +196,6 @@ void Radiateurs::ha_connecte_() {
     this->ha_etats_ms_ = 0;
 }
 
-// « Dernière alerte » : les erreurs et avertissements du journal depuis le démarrage, une ligne par appel, dans
-// l'ordre. Ceux d'une coupure partent donc à la reconnexion.
-void Radiateurs::ha_alertes_() {
-    socle::Noyau& n = socle::noyau();
-    std::string message;
-    n.verrouJournal(true);
-    const socle::Journal& j = n.journalBrut();
-    if (j.dernier() > socle::JOURNAL_LIGNES)  // la numérotation continue d'un démarrage à l'autre
-        this->ha_alerte_ = std::max<uint32_t>(this->ha_alerte_, j.dernier() - socle::JOURNAL_LIGNES);
-    while (this->ha_alerte_ < j.dernier() && message.empty()) {
-        const socle::LigneJournal* l = j.ligne(++this->ha_alerte_);
-        if (!l || l->demarrage != n.numeroDemarrage() || (l->type != 'E' && l->type != 'W')) continue;
-        message = "{\"texte\":" + q(l->texte) + ",\"quand\":" + date_ha(l->epoch) + ",\"niveau\":\"" +
-                  (l->type == 'E' ? "erreur" : "avertissement") + "\"}";
-    }
-    n.verrouJournal(false);
-    if (!message.empty() && !socle::mqtt().publier(socle::mqtt().sujet("alerte"), message, true)) this->ha_alerte_--;
-}
-
 void Radiateurs::ha_tick_() {
     socle::Mqtt& m = socle::mqtt();
     if (!m.connecte()) return;
@@ -250,7 +203,7 @@ void Radiateurs::ha_tick_() {
     if (this->ha_relire_) {
         this->ha_relire_ = false;
         this->ha_decrit_ = HA_A_DECRIRE;
-        this->ha_min_ko_ = esp_get_minimum_free_heap_size() / 1024;
+        this->ha_min_ko_ = socle::memoireMin() / 1024;
         this->ha_etape_ = 0;
         static bool abonne = false;
         if (!abonne) {
@@ -278,16 +231,7 @@ void Radiateurs::ha_tick_() {
                 if (!e.empty()) socle::noyau().journal('W', "Home Assistant, arrivée : %s", e.c_str());
                 this->counts_dirty_ = true;
             });
-            m.abonner(m.sujet("production/set"), [](const std::string&, const std::string& msg) {
-                socle::activerProduction(msg == "ON", "Home Assistant");
-                // Avant le redémarrage, pour que l'interrupteur ne revienne pas en arrière dans Home Assistant.
-                socle::Mqtt& m = socle::mqtt();
-                m.publier(m.sujet("production"), socle::noyau().productionReglee() ? "ON" : "OFF", true);
-            });
-            // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
-            // version publiée et installation si elle est plus récente.
-            m.abonner(m.sujet("maj/installer"),
-                      [](const std::string&, const std::string&) { socle::maj().installerDerniere("Home Assistant"); });
+            this->ha_module_.abonner();
         }
     }
     // Découverte : une étape à la fois, quand la précédente est partie : elle ne s'empile pas en mémoire.
@@ -302,13 +246,13 @@ void Radiateurs::ha_tick_() {
             this->ha_etats_ms_ = 0;  // états envoyés juste après la découverte
             socle::noyau().journal(
                 'S', "Home Assistant : pièces décrites, mémoire %u Ko (minimum %u, %u avant l'envoi), bloc %u Ko",
-                (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(esp_get_minimum_free_heap_size() / 1024),
-                (unsigned)this->ha_min_ko_, (unsigned)(ESP.getMaxAllocHeap() / 1024));
+                (unsigned)(socle::memoireLibre() / 1024), (unsigned)(socle::memoireMin() / 1024),
+                (unsigned)this->ha_min_ko_, (unsigned)(socle::memoireBloc() / 1024));
         }
         return;
     }
     if (this->ha_decrit_ == HA_A_DECRIRE && m.fileVide()) this->ha_decrit_ = m.reglages();
-    this->ha_alertes_();
+    this->ha_module_.alertes();
     // États : toutes les minutes, et 2 s après une nouvelle (rapport reçu, ordre envoyé).
     bool vite = this->counts_dirty_ && now - this->ha_etats_ms_ >= 2000;
     if (!vite && this->ha_etats_ms_ != 0 && now - this->ha_etats_ms_ < MQTT_STATE_MS) return;
@@ -367,7 +311,7 @@ void Radiateurs::ha_tick_() {
                          "\",\"signal\":" + (d ? std::to_string((int)lroundf(d->rssi)) : std::string("null")) +
                          ",\"liaison\":" + q(liaison) + ",\"hvac\":\"" + hvac + "\",\"preset\":\"" + preset +
                          "\",\"action\":\"" + action + "\",\"i\":" + std::to_string(i) +
-                         ",\"vu\":" + date_ha(this->ha_vu_[i]) + ",\"app\":" + app + "}";
+                         ",\"vu\":" + socle::jsonDate(this->ha_vu_[i]) + ",\"app\":" + app + "}";
         m.publier(m.sujet(("piece/" + std::to_string(i)).c_str()), st, true);
     }
     m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= PROG_ARRET ? this->maison_.prog : 0], true);
@@ -387,19 +331,11 @@ void Radiateurs::ha_tick_() {
     m.publier(m.sujet("maison/etat"),
               "{\"moyenne\":" + num_or_null(mesures > 0, mesures ? somme / mesures : 0) +
                   ",\"chauffent\":" + (connus ? std::to_string(chauffent) : std::string("null")) +
-                  ",\"arrivee\":" + date_ha(this->maison2_.arrivee) + ",\"moment\":\"" + moment + "\",\"app\":{" + app +
-                  ",\"meteo\":" + socle::meteo().jsonEtat() + "}}",
+                  ",\"arrivee\":" + socle::jsonDate(this->maison2_.arrivee) + ",\"moment\":\"" + moment +
+                  "\",\"app\":{" + app + ",\"meteo\":" + socle::meteo().jsonEtat() + "}}",
               true);
-    m.publier(m.sujet("production"), socle::noyau().productionReglee() ? "ON" : "OFF", true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
-    std::string maj = socle::maj().jsonEtat();
-    std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");
-    const char* ver = socle::noyau().identite().version;
-    m.publier(m.sujet("maj"),
-              "{\"installed_version\":" + q(ver) + ",\"latest_version\":" + q(der.empty() ? ver : der) +
-                  ",\"title\":\"Radiateurs LVI\",\"release_url\":" +
-                  q(std::string("https://github.com/") + socle::noyau().identite().depot + "/releases") + "}",
-              true);
+    this->ha_module_.etats("Radiateurs LVI");
 }
 
 }  // namespace lvi
