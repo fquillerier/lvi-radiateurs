@@ -280,6 +280,9 @@ void Radiateurs::ha_tick_() {
             });
             m.abonner(m.sujet("production/set"), [](const std::string&, const std::string& msg) {
                 socle::activerProduction(msg == "ON", "Home Assistant");
+                // Avant le redémarrage, pour que l'interrupteur ne revienne pas en arrière dans Home Assistant.
+                socle::Mqtt& m = socle::mqtt();
+                m.publier(m.sujet("production"), socle::noyau().productionReglee() ? "ON" : "OFF", true);
             });
             // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
             // version publiée et installation si elle est plus récente.
