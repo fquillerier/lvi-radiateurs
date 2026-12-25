@@ -12,8 +12,6 @@ CSS = """#tabs [data-tab=plus],#she{display:none!important}
 .seg.n6 button{padding:6px 0;font-size:13px}
 .squel{height:170px;border-radius:12px;background:var(--seg)}
 .empty p{margin:6px 0 14px;font-size:14px}
-#version{padding:0 6px 4px 38px;font-size:13px}
-#version b{color:var(--text);font-weight:600}
 """
 
 def lire(chemin):
