@@ -1,5 +1,10 @@
 # Versions
 
+## 2.12.3 — une seule clé de signature
+
+- **Version à installer avant les suivantes** : elle remplace la clé qui vérifie les mises à jour en ligne par celle du socle, commune aux radiateurs et au spa.
+- **Retour à la 2.12.3 ou avant** : par l'envoi de son fichier `lvi-complet.bin` (page Mise à jour), plus en ligne. La liste des anciennes versions ne les propose plus. Depuis une version plus ancienne, réinstaller d'abord la 2.12.3.
+
 ## 2.12.2 — version et heure de démarrage dans Home Assistant
 
 - **Tableau de bord Home Assistant** : sous la météo, la version du module et son heure de démarrage. Demande aussi la nouvelle carte « chauffage-carte.js ».

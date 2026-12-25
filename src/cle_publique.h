@@ -1,6 +1,6 @@
 #pragma once
-// Clé publique des versions publiées (ECDSA P-256). La CI signe chaque firmware avec la clé privée gardée dans
-// le secret GitHub LVI_CLE_SIGNATURE ; la mise à jour en ligne refuse tout fichier non signé par elle.
+// Ancienne clé publique (ECDSA P-256), lue par la CI seulement : la 2.12.3 est encore signée avec le secret GitHub
+// LVI_CLE_SIGNATURE, seule clé que les modules en 2.12.2 et avant acceptent. À supprimer à la version suivante.
 // Rien de secret ici : une clé publique ne permet que de vérifier.
 static const char LVI_CLE_PUBLIQUE[] =
     "-----BEGIN PUBLIC KEY-----\n"
