@@ -1,9 +1,11 @@
 // Chauffage pour Home Assistant (radiateurs LVI, module à partir de la version 2.12.0)
-// Carte personnalisée (type: custom:chauffage-carte) : la page Accueil du module, dans un cadre, avec les états et les
-// commandes de Home Assistant. Les pièces sont retrouvées seules : aucune n'est à déclarer, même ajoutée plus tard.
+// Carte personnalisée (type: custom:chauffage-carte) : l'Accueil et l'Historique de l'application du module, dans un
+// cadre, avec les états, les commandes et l'historique de Home Assistant. Les pièces sont retrouvées seules : aucune n'est à déclarer, même ajoutée plus tard.
 // Fichier généré par outils/carte_ha.py du dépôt lvi-radiateurs : ne pas le modifier ici.
 
 const PAGE = "@PAGE@";
+
+// @HISTORIQUE@
 
 const PROGRAMMES = ["Manuel", "Je suis là", "Absent, hors gel", "Absent, arrêt"];
 const PRESETS = {0: "Confort", 3: "Éco", 2: "Hors gel"};
@@ -53,7 +55,8 @@ class ChauffageCarte extends HTMLElement {
   chercher() {
     const {states, entities, devices} = this._hass;
     const appareil = id => entities[id] && entities[id].device_id;
-    const sur = (dev, domaine) => Object.keys(entities).find(id => entities[id].device_id === dev && id.startsWith(domaine + "."));
+    const sur = (dev, domaine, classe) => Object.keys(entities).find(id => entities[id].device_id === dev && id.startsWith(domaine + ".") &&
+      (!classe || (states[id] && states[id].attributes.device_class === classe)));
     const app = Object.values(states).filter(s => s.attributes.app && appareil(s.entity_id));
     const maison = app.find(s => s.attributes.app.maison);
     if (!maison) { this.lien = null; return; }
@@ -62,7 +65,10 @@ class ChauffageCarte extends HTMLElement {
       maison: maison.entity_id, programme: sur(dev, "select"), arrivee: sur(dev, "datetime"), annuler: sur(dev, "button"),
       pieces: app.filter(s => s.attributes.i != null && (devices[appareil(s.entity_id)] || {}).via_device_id === dev)
         .sort((a, b) => a.attributes.i - b.attributes.i)
-        .map(s => ({id: s.entity_id, thermostat: sur(appareil(s.entity_id), "climate"), interroger: sur(appareil(s.entity_id), "button")})),
+        .map(s => {
+          const d = appareil(s.entity_id);
+          return {id: s.entity_id, thermostat: sur(d, "climate"), interroger: sur(d, "button"), temperature: sur(d, "sensor", "temperature"), energie: sur(d, "sensor", "energy")};
+        }),
     };
   }
 
@@ -112,9 +118,53 @@ class ChauffageCarte extends HTMLElement {
     };
   }
 
-  historique(i) {
-    const p = this.lien.pieces[i];
-    if (p) this.dispatchEvent(new CustomEvent("hass-more-info", {bubbles: true, composed: true, detail: {entityId: p.thermostat}}));
+  // ---------- historique
+  historique(heures) {
+    if (!this.lien) throw new Error("module introuvable");
+    this.lecture = this.lecture || new HistoriqueHa(message => this._hass.callWS(message));
+    return heures > 168 ? this.parJour(heures) : this.detail(heures);
+  }
+
+  // Jusqu'à 7 jours, même forme que /api/historique du module : les états enregistrés, relus à intervalle fixe.
+  async detail(heures) {
+    const fin = Math.floor(Date.now() / 60000) * 60, debut = fin - heures * 3600, pas = heures > 24 ? 1800 : 600;
+    const {pieces} = this.lien, thermostats = pieces.map(p => p.thermostat).filter(Boolean);
+    const [etats, kwh] = await Promise.all([
+      thermostats.length ? this.lecture.etats(thermostats, debut, fin, true) : new Map(),
+      Promise.all(pieces.map(p => p.energie ? this.lecture.hausse(p.energie, debut, fin, {energy: "kWh"}) : 0)),
+    ]);
+    const nombre = v => v == null ? null : +v;
+    return {time_ok: true, now_min: fin / 60, rooms: pieces.map((p, i) => {
+      const lire = etats.get(p.thermostat) || (() => null), s = [];
+      for (let t = debut; t <= fin; t += pas) {
+        const e = lire(t), a = (e && e.a) || {}, action = a.hvac_action;
+        s.push([t / 60, nombre(a.current_temperature), nombre(a.temperature), action ? (action === "heating" ? 100 : 0) : null]);
+      }
+      const temps = s.map(x => x[1]).filter(x => x != null), connus = s.filter(x => x[3] != null), chauffe = connus.filter(x => x[3]).length;
+      const {watts} = this.etat().rooms[i] || {};
+      return {i, s: temps.length ? s : [], stats: {
+        min: temps.length ? Math.min(...temps) : null, max: temps.length ? Math.max(...temps) : null, kwh: kwh[i],
+        hours: watts ? kwh[i] * 1000 / watts : chauffe * pas / 3600, share: connus.length ? Math.round(100 * chauffe / connus.length) : 0,
+      }};
+    })};
+  }
+
+  // Au-delà : par pièce, [début du jour, moyenne, mini, maxi, kWh], en secondes.
+  async parJour(heures) {
+    const {pieces} = this.lien, ids = pieces.flatMap(p => [p.temperature, p.energie]).filter(Boolean);
+    const r = ids.length ? await this.lecture.parJour(ids, ["mean", "min", "max", "change"], {temperature: "°C", energy: "kWh"}) : {};
+    const minuit = new Date();
+    minuit.setHours(24, 0, 0, 0);
+    const fin = minuit / 1000, debut = fin - heures * 3600;
+    return {debut, fin, jours: pieces.map((p, i) => {
+      const jours = new Map(), jour = x => {
+        if (!jours.has(x.start)) jours.set(x.start, [x.start / 1000, null, null, null, 0]);
+        return jours.get(x.start);
+      };
+      (r[p.temperature] || []).forEach(x => { if (x.mean != null) jour(x).splice(1, 3, x.mean, x.min, x.max); });
+      (r[p.energie] || []).forEach(x => { jour(x)[4] = x.change || 0; });
+      return {i, jours: [...jours.values()].filter(j => j[0] >= debut).sort((a, b) => a[0] - b[0])};
+    })};
   }
 
   async commander(q) {
@@ -144,4 +194,4 @@ class ChauffageCarte extends HTMLElement {
 
 if (!customElements.get("chauffage-carte")) customElements.define("chauffage-carte", ChauffageCarte);
 window.customCards = window.customCards || [];
-window.customCards.push({type: "chauffage-carte", name: "Chauffage", description: "L'Accueil du module de chauffage, avec toutes ses pièces."});
+window.customCards.push({type: "chauffage-carte", name: "Chauffage", description: "L'Accueil et l'Historique du module de chauffage, avec toutes ses pièces."});

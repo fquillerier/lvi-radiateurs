@@ -5,16 +5,14 @@ api = async (chemin) => {
   const [route, q] = chemin.split("?");
   if (route === "/api/action") return CARTE.commander(new URLSearchParams(q));
   if (route === "/api/etat") return CARTE.etat();
+  if (route === "/api/historique") return CARTE.historique(+new URLSearchParams(q).get("heures"));
   if (route === "/api/trames") return {now: 0, last: 0, lost: false, frames: []};
   if (route === "/api/module") return {version: "ha", auth: true, connecte: true, meteo: CARTE.etat().meteo};
   throw new Error("absent de Home Assistant : " + route);
 };
-// Seuls l'Accueil et le détail d'une pièce existent ici ; l'historique est celui de Home Assistant.
+// Les pages de Plus règlent le module : elles restent dans l'application.
 const ouvrirVue = show;
-show = v => {
-  if (v === "home" || v === "room") ouvrirVue(v);
-  else if (v === "hist") CARTE.historique(S.hroom);
-};
+show = v => { if (["home", "room", "hist"].includes(v)) ouvrirVue(v); };
 // Sous la météo : version et heure de démarrage du module.
 const ligneModule = document.createElement("section");
 ligneModule.className = "wxcard";
