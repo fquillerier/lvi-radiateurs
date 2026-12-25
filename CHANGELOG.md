@@ -1,5 +1,10 @@
 # Versions
 
+## 2.12.1 — changement de programme allégé
+
+- **Home Assistant** : changer de programme n'envoie plus que l'état des pièces, pas toute leur description.
+- **Journal** : une pièce réglée à la main qui revient au programme y est notée (« suit de nouveau la maison »). Cette ligne d'information n'apparaît pas en mode production.
+
 ## 2.12.0 — Accueil dans Home Assistant et mode production
 
 - **Tableau de bord Home Assistant** : le module envoie tout ce que montre son Accueil (programme, horaires, puissance, âge des mesures, limites). La carte « chauffage-carte.js », fabriquée à partir de la même page, l'affiche avec les mêmes commandes et toutes les pièces, y compris celles ajoutées plus tard. Nouveau bouton « Interroger » par pièce.

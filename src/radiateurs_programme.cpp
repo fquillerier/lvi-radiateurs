@@ -46,6 +46,7 @@ void Radiateurs::aligner_maison_() {
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
         align_room_temps(this->temps_, i, this->maison_.def_c10, this->max_of_(i));
         this->aligner_[i] = true;
+        if (this->autonome_(i)) JOURNAL_R(TAG, "%s : suit de nouveau la maison", this->rooms_.rooms[i].name);
     }
     this->temps_a_ecrire_ = true;
     this->autonomes_ = 0;
@@ -68,7 +69,7 @@ void Radiateurs::programme_tick_() {
         memset(this->rel_, 0, sizeof(this->rel_));
         this->aligner_maison_();
         JOURNAL_R(TAG, "Arrivée : la maison passe en « Je suis là »");
-        this->ha_relire_ = true;
+        this->counts_dirty_ = true;
     }
     uint8_t maison = this->programme_voulu_();
     for (size_t i = 0; i < this->rooms_.n && i < 12; i++) {
@@ -162,7 +163,7 @@ std::string Radiateurs::set_programme(uint8_t prog) {
         memset(this->aligner_, 0, sizeof(this->aligner_));
         this->prog_a_renvoyer_();
     }
-    this->ha_relire_ = true;
+    this->counts_dirty_ = true;
     return "";
 }
 
