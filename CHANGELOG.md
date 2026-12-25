@@ -1,5 +1,9 @@
 # Versions
 
+## 2.12.4 — signée avec la clé commune
+
+- **Signature** : première version signée avec la clé commune aux radiateurs et au spa. En ligne, elle s'installe depuis la 2.12.3 seulement.
+
 ## 2.12.3 — une seule clé de signature
 
 - **Version à installer avant les suivantes** : elle remplace la clé qui vérifie les mises à jour en ligne par celle du socle, commune aux radiateurs et au spa.
