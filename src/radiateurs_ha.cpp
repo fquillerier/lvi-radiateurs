@@ -8,6 +8,7 @@
 #include <ctime>
 
 #include "radiateurs.h"
+#include "radiateurs_etat.h"
 #include "radiateurs_interne.h"
 #include "radio.h"
 
@@ -27,6 +28,17 @@ static const char* const LIAISON[] = {"OK", "Radiateur muet", "N'entend plus le 
 
 static std::string q(const std::string& s) { return json_str(s); }
 
+// Date pour Home Assistant, entre guillemets ; null si elle est inconnue.
+static std::string date_ha(uint32_t epoch) {
+    if (!epoch) return "null";
+    time_t t = epoch;
+    struct tm utc;
+    gmtime_r(&t, &utc);
+    char b[32];
+    strftime(b, sizeof(b), "\"%Y-%m-%dT%H:%M:%S+00:00\"", &utc);
+    return b;
+}
+
 template <size_t N>
 static std::string json_liste(const char* const (&noms)[N]) {
     std::string j = "[";
@@ -34,7 +46,7 @@ static std::string json_liste(const char* const (&noms)[N]) {
     return j + "]";
 }
 
-// Découverte par étapes (2.0.1) : une pièce par appel (au plus 17 messages), puis la maison et le module. Avant,
+// Découverte par étapes (2.0.1) : une pièce par appel (au plus 16 messages), puis la maison et le module. Avant,
 // les 136 messages des 12 emplacements partaient d'un coup à chaque connexion : la file MQTT (64) débordait
 // (messages perdus sans le dire) et prenait 30 à 40 Ko de mémoire en petits morceaux.
 void Radiateurs::ha_decouverte_(size_t etape) {
@@ -73,6 +85,8 @@ void Radiateurs::ha_decouverte_(size_t etape) {
         if (!existe) {  // une pièce supprimée disparaît de Home Assistant
             for (const Ent& e : ENTS) m.decouverte(e.comp, pi + e.key, "");
             m.decouverte("climate", pi + "thermostat", "");
+            m.decouverte("sensor", pi + "nouvelles", "");
+            m.decouverte("button", pi + "interroger", "");
             return;
         }
         dev = "{\"ids\":[" + q(std::string(nom) + "_p" + std::to_string(i)) + "],\"name\":" + q(room) +
@@ -82,9 +96,20 @@ void Radiateurs::ha_decouverte_(size_t etape) {
                               ",\"stat_t\":" + q(base) + ",\"val_tpl\":\"{{ value_json." + e.key + " }}\"" + dispo +
                               e.extra;
             if (strcmp(e.key, "liaison") == 0) cfg += json_liste(LIAISON);
-            if (strcmp(e.key, "temp") == 0) cfg += ",\"json_attr_t\":" + q(base);
             m.decouverte(e.comp, pi + e.key, cfg + ",\"dev\":" + dev + "}");
         }
+        // Dernier rapport du radiateur, avec tout ce que montre l'Accueil (« app ») : le tableau de bord s'en sert.
+        // Sans sujet de disponibilité : les dernières valeurs restent lisibles quand le module est déconnecté.
+        m.decouverte("sensor", pi + "nouvelles",
+                     "{\"name\":\"Dernières nouvelles\",\"uniq_id\":" + q(std::string(nom) + "_" + pi + "nouvelles") +
+                         ",\"stat_t\":" + q(base) +
+                         ",\"val_tpl\":\"{{ value_json.vu }}\",\"dev_cla\":\"timestamp\",\"ent_cat\":\"diagnostic\","
+                         "\"json_attr_t\":" +
+                         q(base) + ",\"dev\":" + dev + "}");
+        m.decouverte("button", pi + "interroger",
+                     "{\"name\":\"Interroger\",\"uniq_id\":" + q(std::string(nom) + "_" + pi + "interroger") +
+                         ",\"cmd_t\":" + q(base + "/interroger/set") +
+                         ",\"ent_cat\":\"diagnostic\",\"ic\":\"mdi:radio-tower\"" + dispo + ",\"dev\":" + dev + "}");
         // Thermostat : chauffe / arrêt, préréglages Confort, Éco, Hors gel ; la consigne est celle du mode.
         m.decouverte(
             "climate", pi + "thermostat",
@@ -120,6 +145,12 @@ void Radiateurs::ha_decouverte_(size_t etape) {
                      ",\"val_tpl\":\"{{ value_json.chauffent }}\",\"stat_cla\":\"measurement\","
                      "\"ic\":\"mdi:radiator\"" +
                      dispo + ",\"dev\":" + dev + "}");
+    // Ce que fait le programme en ce moment, avec le reste de l'Accueil (« app »), comme « Dernières nouvelles ».
+    m.decouverte("sensor", "programme",
+                 "{\"name\":\"En ce moment\",\"uniq_id\":" + q(std::string(nom) + "_programme") +
+                     ",\"stat_t\":" + resume +
+                     ",\"val_tpl\":\"{{ value_json.moment }}\",\"ic\":\"mdi:home-clock\",\"json_attr_t\":" + resume +
+                     ",\"dev\":" + dev + "}");
     // Home Assistant envoie l'heure en epoch (0 : annuler) ; une date refusée est remplacée par l'état du module.
     m.decouverte("datetime", "arrivee",
                  "{\"name\":\"J'arrive le\",\"uniq_id\":" + q(std::string(nom) + "_arrivee") + ",\"stat_t\":" + resume +
@@ -168,6 +199,8 @@ void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::stri
             err = "hors gel réglé pour toute la maison (Plus › Maison)";
         else
             err = this->room_command_main(i, ordre == 0x03 ? 0x03 : 0x00, c);
+    } else if (quoi == "interroger") {
+        err = this->room_poll(i);
     }
     if (!err.empty()) JOURNAL_R(TAG, "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
     this->counts_dirty_ = true;
@@ -185,7 +218,7 @@ void Radiateurs::ha_tick_() {
         if (!abonne) {
             abonne = true;
             for (size_t i = 0; i < MAX_ROOMS; i++)
-                for (const char* quoi : {"mode", "preset", "consigne"}) {
+                for (const char* quoi : {"mode", "preset", "consigne", "interroger"}) {
                     std::string s = m.sujet(("piece/" + std::to_string(i) + "/" + quoi + "/set").c_str());
                     m.abonner(s, [this, i, quoi](const std::string&, const std::string& msg) {
                         std::lock_guard<std::recursive_mutex> lock(this->mu_);
@@ -273,26 +306,38 @@ void Radiateurs::ha_tick_() {
                               : al.lost   ? LIAISON[2]
                               : d         ? LIAISON[0]
                                           : "None";
+        // Heure du dernier rapport : calculée une fois par rapport, pour ne pas varier d'une seconde à chaque envoi.
+        uint32_t recu = rx != devs.end() ? rx->second.last_ms : 0, epoch = socle::noyau().epoch();
+        if (recu != this->ha_vu_ms_[i] || !this->ha_vu_[i]) {
+            this->ha_vu_ms_[i] = recu;
+            this->ha_vu_[i] = rx != devs.end() && epoch ? epoch - (now - recu) / 1000 : 0;
+        }
+        Texte app;
+        this->json_piece_(app, i, now);
         std::string st = "{\"temp\":" + num_or_null(d && d->has_room, d ? this->shown_c_(i, d->room_c) : 0) +
                          ",\"set\":" + num_or_null(d && d->has_setpoint, d ? d->setpoint_c : 0) +
                          ",\"kwh\":" + (r.rx_id ? json_num3(this->energie_kwh(i)) : std::string("null")) +
                          ",\"cold\":\"" + froid + "\",\"fenetre\":\"" + fenetre +
                          "\",\"signal\":" + (d ? std::to_string((int)lroundf(d->rssi)) : std::string("null")) +
                          ",\"liaison\":" + q(liaison) + ",\"hvac\":\"" + hvac + "\",\"preset\":\"" + preset +
-                         "\",\"action\":\"" + action + "\"}";
+                         "\",\"action\":\"" + action + "\",\"i\":" + std::to_string(i) +
+                         ",\"vu\":" + date_ha(this->ha_vu_[i]) + ",\"app\":" + app + "}";
         m.publier(m.sujet(("piece/" + std::to_string(i)).c_str()), st, true);
     }
     m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= PROG_ARRET ? this->maison_.prog : 0], true);
-    char arrivee[32] = "null";
-    if (this->maison2_.arrivee) {
-        time_t t = this->maison2_.arrivee;
-        struct tm utc;
-        gmtime_r(&t, &utc);
-        strftime(arrivee, sizeof(arrivee), "\"%Y-%m-%dT%H:%M:%S+00:00\"", &utc);
-    }
+    Texte app;
+    this->json_maison_(app);
+    uint8_t voulu = this->programme_voulu_();
+    const char* moment = this->maison_.prog == PROG_AUCUN ? "Aucun programme"
+                         : voulu == 0x01                  ? "Arrêt"
+                                                          : "Heure inconnue";
+    for (size_t k = 0; k < NPRESETS; k++)
+        if (voulu == PRESET_MODES[k]) moment = PRESETS[k];
     m.publier(m.sujet("maison/etat"),
-              "{\"moyenne\":" + num_or_null(mesures > 0, mesures ? somme / mesures : 0) + ",\"chauffent\":" +
-                  (connus ? std::to_string(chauffent) : std::string("null")) + ",\"arrivee\":" + arrivee + "}",
+              "{\"moyenne\":" + num_or_null(mesures > 0, mesures ? somme / mesures : 0) +
+                  ",\"chauffent\":" + (connus ? std::to_string(chauffent) : std::string("null")) +
+                  ",\"arrivee\":" + date_ha(this->maison2_.arrivee) + ",\"moment\":\"" + moment + "\",\"app\":{" + app +
+                  ",\"meteo\":" + socle::meteo().jsonEtat() + "}}",
               true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();

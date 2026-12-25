@@ -109,6 +109,10 @@ class Radiateurs {
     void test_tick_();
     void finish_test_(const std::string& msg, bool ok);
     void set_result_(const std::string& msg);
+    template <class J>
+    void json_maison_(J& j);  // radiateurs_etat.h
+    template <class J>
+    void json_piece_(J& j, size_t i, uint32_t now);
     void sample_tick_();
     void pairing_tick_();
     void finish_pairing_(bool confirmed);
@@ -308,6 +312,7 @@ class Radiateurs {
     size_t ha_etape_{HA_ETAPE_FINIE};
     uint32_t ha_min_ko_{0};  // plus bas de mémoire avant l'envoi de la découverte
     uint32_t ha_etats_ms_{0};
+    uint32_t ha_vu_ms_[MAX_ROOMS]{}, ha_vu_[MAX_ROOMS]{};  // dernier rapport : millis, et heure (epoch, 0 : inconnue)
 };
 
 Radiateurs& radiateurs();
