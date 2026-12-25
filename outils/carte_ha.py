@@ -6,9 +6,8 @@
 import json, os, sys
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CSS = """header,#tabs [data-tab=plus],#she{display:none!important}
+CSS = """#tabs [data-tab=plus],#she{display:none!important}
 .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
-#main{padding-top:14px}
 .seg.n6{grid-template-columns:repeat(6,1fr);width:auto;padding:3px;margin-bottom:10px}
 .seg.n6 button{padding:6px 0;font-size:13px}
 .squel{height:170px;border-radius:12px;background:var(--seg)}

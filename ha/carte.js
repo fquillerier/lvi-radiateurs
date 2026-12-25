@@ -167,6 +167,22 @@ class ChauffageCarte extends HTMLElement {
     })};
   }
 
+  // Demande des nouvelles à chaque radiateur associé, l'un après l'autre : le module n'en interroge qu'un à la fois,
+  // pendant 8 s au plus, puis publie. Donne le message à afficher.
+  async rafraichir() {
+    if (!this.lien || this.horsDepuis()) return "Module déconnecté : rafraîchissement impossible";
+    const vu = id => (this._hass.states[id] || {attributes: {}}).attributes.vu, muets = [];
+    const {pieces} = this.lien, associees = pieces.map((p, i) => ({id: p.id, i, ...this._hass.states[p.id].attributes.app})).filter(p => p.rx);
+    for (const p of associees) {
+      const avant = vu(p.id), r = await this.commander(new URLSearchParams({interroger_piece: p.i}));
+      if (!r.ok) return r.error;
+      for (let fin = Date.now() + 11000; vu(p.id) === avant && Date.now() < fin;) await new Promise(suite => setTimeout(suite, 250));
+      if (vu(p.id) === avant) muets.push(p.name);
+    }
+    return !associees.length ? "Aucun radiateur associé" : !muets.length ? "Radiateurs à jour" :
+      muets.join(", ") + (muets.length > 1 ? " n'ont pas répondu" : " n'a pas répondu") + ", dernières valeurs gardées";
+  }
+
   async commander(q) {
     const {lien} = this, piece = lien.pieces[q.get("piece_cmd") || q.get("interroger_piece")];
     const service = (domaine, nom, entity_id, donnees) => {

@@ -7,7 +7,7 @@ api = async (chemin) => {
   if (route === "/api/etat") return CARTE.etat();
   if (route === "/api/historique") return CARTE.historique(+new URLSearchParams(q).get("heures"));
   if (route === "/api/trames") return {now: 0, last: 0, lost: false, frames: []};
-  if (route === "/api/module") return {version: "ha", auth: true, connecte: true, meteo: CARTE.etat().meteo};
+  if (route === "/api/module") return {version: "ha", titre: "Chauffage", auth: true, connecte: true, meteo: CARTE.etat().meteo};
   throw new Error("absent de Home Assistant : " + route);
 };
 // Les pages de Plus règlent le module : elles restent dans l'application.
@@ -28,16 +28,27 @@ function afficherVersion(hors) {
   const {version, demarre} = CARTE.module(), quand = demarre ? jourHeure(new Date(demarre * 1000)) : "";
   ligneModule.innerHTML = "<span>Module" + (version ? " version <b>" + esc(version) + "</b>" : "") + " · " + (!quand ? "heure de démarrage inconnue" : hors ? "dernier démarrage connu : " + quand : "démarré " + quand) + "</span>";
 }
-// L'en-tête est celui de Home Assistant : restent la météo, la version et le bandeau de déconnexion.
+// L'en-tête et la météo sont ceux du socle ; la liaison est celle du module avec Home Assistant.
+const moduleDuSocle = afficherModule;
 afficherModule = () => {
-  if (SOCLE.module) afficherMeteo(SOCLE.module.meteo);
   const hors = CARTE.horsDepuis(), d = new Date(hors);
+  SOCLE.enLigne = !hors;
+  moduleDuSocle();
   afficherVersion(hors);
   SOCLE.injoignable = !!hors;
   SOCLE.vuesCommande.forEach(v => $("v-" + v).classList.toggle("fige", !!hors));
   $("horsLigne").classList.toggle("show", !!hors);
   $("horsLigne").textContent = hors ? "Module déconnecté depuis " + (d.toDateString() === new Date().toDateString() ? pad(d.getHours()) + ":" + pad(d.getMinutes()) : "le " + heureTxt(hors / 1000)) +
     ". Voici les dernières valeurs reçues. S'il est alimenté, il continue son programme, mais les commandes sont bloquées ici." : "";
+};
+$("rfBtn").onclick = async () => {
+  const b = $("rfBtn");
+  if (b.disabled) return;
+  b.disabled = true;
+  b.classList.add("spin");
+  toast(await CARTE.rafraichir());
+  b.classList.remove("spin");
+  b.disabled = false;
 };
 appliquerTheme = () => {
   const sombre = CARTE.sombre();
