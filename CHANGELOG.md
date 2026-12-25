@@ -1,7 +1,9 @@
 # Versions
 
-## 2.12.1 — changement de programme allégé
+## 2.12.1 — signe de vie en mode production
 
+- **Mode production, journal** : la ligne de démarrage (version, cause, mode production) est toujours gardée. Le journal n'est plus jamais vide.
+- **Fichier du journal** : il commence par l'heure du téléchargement, la mémoire, le Wi-Fi et l'état de Home Assistant avec l'heure du dernier échange. En mode production, si le module ne répond pas, aucun fichier n'est créé.
 - **Home Assistant** : changer de programme n'envoie plus que l'état des pièces, pas toute leur description.
 - **Journal** : une pièce réglée à la main qui revient au programme y est notée (« suit de nouveau la maison »). Cette ligne d'information n'apparaît pas en mode production.
 
