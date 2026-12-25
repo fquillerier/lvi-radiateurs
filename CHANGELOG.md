@@ -1,5 +1,11 @@
 # Versions
 
+## 2.11.1 — historique de nouveau enregistré avec Home Assistant
+
+- **Historique** (socle 0.36.1) : avec Home Assistant actif au démarrage, le module fermait par erreur le fichier de l'historique. Les relevés n'étaient plus enregistrés, et les anciens n'étaient plus affichés. Les relevés déjà enregistrés sont conservés.
+- **Journal** : chaque coupure de la liaison avec Home Assistant est écrite avec son motif, puis la mémoire après l'envoi des pièces.
+- **À savoir** : les relevés faits en 2.11.0 avec Home Assistant actif ne sont qu'en mémoire, ils sont perdus à l'installation. Défaut reproduit et corrigé sur ordinateur, pas encore essayé sur un vrai module.
+
 ## 2.11.0 — mode installation, Home Assistant par pièce
 
 - **Home Assistant, un appareil par pièce** : chaque radiateur peut être rangé dans sa pièce. « Chauffage maison » reste à part, pour toute la maison. Les informations gardées conservent leur identifiant et leur historique.

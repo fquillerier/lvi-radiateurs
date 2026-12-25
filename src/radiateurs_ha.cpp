@@ -179,6 +179,7 @@ void Radiateurs::ha_tick_() {
     uint32_t now = millis();
     if (this->ha_relire_) {
         this->ha_relire_ = false;
+        this->ha_min_ko_ = esp_get_minimum_free_heap_size() / 1024;
         this->ha_etape_ = 0;
         static bool abonne = false;
         if (!abonne) {
@@ -222,6 +223,10 @@ void Radiateurs::ha_tick_() {
         if (++this->ha_etape_ > MAX_ROOMS) {
             this->ha_etape_ = HA_ETAPE_FINIE;
             this->ha_etats_ms_ = 0;  // états envoyés juste après la découverte
+            socle::noyau().journal(
+                'S', "Home Assistant : pièces décrites, mémoire %u Ko (minimum %u, %u avant l'envoi), bloc %u Ko",
+                (unsigned)(ESP.getFreeHeap() / 1024), (unsigned)(esp_get_minimum_free_heap_size() / 1024),
+                (unsigned)this->ha_min_ko_, (unsigned)(ESP.getMaxAllocHeap() / 1024));
         }
         return;
     }

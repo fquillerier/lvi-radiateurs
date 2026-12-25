@@ -156,7 +156,7 @@ void Radiateurs::ecrire_reglages_() {
 
 uint32_t Radiateurs::epoch_min_() { return socle::noyau().epoch() / 60; }
 
-// Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive) : le fichier reste ouvert,
+// Historique dans un fichier de la flash (36 Ko qui ne sont plus en mémoire vive), ouvert le temps de chaque accès :
 // les relevés y sont lus par morceaux et écrits toutes les 30 min (et avant un redémarrage).
 static const char* const FICHIER_HISTORIQUE_FLASH = "/historique5.bin";  // 750 relevés, radiateurs seuls (2.1.0)
 static const char* const FICHIER_HISTORIQUE_500 = "/historique4.bin";    // 500 relevés (2.0.1 et 2.0.2)
@@ -164,13 +164,11 @@ static const char* const FICHIER_HISTORIQUE_6000 = "/historique3.bin";   // 6000
 static const char* const FICHIER_HISTORIQUE_3000 = "/historique2.bin";   // 3000 relevés (1.1 à 1.9.1)
 class FichierHistorique : public HistoryDevice {
   public:
-    File f;
-    bool read(size_t o, void* p, size_t n) override { return f && f.seek(o) && f.read((uint8_t*)p, n) == n; }
-    bool write(size_t o, const void* p, size_t n) override {
-        if (!f || !f.seek(o) || f.write((const uint8_t*)p, n) != n) return false;
-        if (o == 0) f.flush();  // l'en-tête est écrit en dernier : le fichier est alors cohérent
-        return true;
-    }
+    bool read(size_t o, void* p, size_t n) override { return f_.lire(o, p, n); }
+    bool write(size_t o, const void* p, size_t n) override { return f_.ecrire(o, p, n); }
+
+  private:
+    socle::StockageFichier f_{FICHIER_HISTORIQUE_FLASH};
 };
 static FichierHistorique g_fichier_hist;
 
@@ -225,9 +223,8 @@ void Radiateurs::load_history_() {
         for (size_t k = 0; c && k < taille; k += sizeof(z)) c.write(z, taille - k < sizeof(z) ? taille - k : sizeof(z));
         if (c) c.close();
     }
-    g_fichier_hist.f = LittleFS.open(FICHIER_HISTORIQUE_FLASH, "r+");
     bool neuf = false;
-    if (!g_fichier_hist.f || !this->history_.open(&g_fichier_hist, neuf)) {
+    if (!this->history_.open(&g_fichier_hist, neuf)) {
         socle::noyau().journal('E', "Historique : fichier impossible à ouvrir");
         return;
     }

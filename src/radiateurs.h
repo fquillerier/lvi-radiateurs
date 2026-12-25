@@ -306,6 +306,7 @@ class Radiateurs {
     bool ha_relire_{true};
     static const size_t HA_ETAPE_FINIE = 0xFFFF;
     size_t ha_etape_{HA_ETAPE_FINIE};
+    uint32_t ha_min_ko_{0};  // plus bas de mémoire avant l'envoi de la découverte
     uint32_t ha_etats_ms_{0};
 };
 
