@@ -93,7 +93,9 @@ void Radiateurs::demarrer() {
     }
     uint8_t ec = 1;  // espion actif par défaut (50 messages, ~4 Ko) ; le choix fait dans l'application reste
     this->ecoute_pref_.load(&ec);
-    this->ecoute_ = ec != 0;
+    // Mode production : ni espion, ni historique, ni pages. Le pilotage et le programme ne changent pas.
+    const bool production = socle::noyau().production();
+    this->ecoute_ = ec != 0 && !production;
     int8_t pw = 10;
     if (this->puissance_pref_.load(&pw) && puissance_permise(pw)) this->puissance_dbm_ = pw;
     this->ring_.set_capacity(this->ecoute_ ? 50 : 0);  // espion : 50 messages au plus (~4 Ko), tournant
@@ -105,7 +107,7 @@ void Radiateurs::demarrer() {
     esp_efuse_mac_get_default(mac);
     this->ctrl_id_ = controller_id_from_mac(mac[4], mac[5]);
     // L'historique déjà enregistré reste consultable (il est en mémoire flash).
-    this->load_history_();
+    if (!production) this->load_history_();
 
     if (radio().demarrer(RADIO_FREQ_HZ + this->settings_.corr_hz, RADIO_DEBIT_BD, RADIO_ECART_HZ, 203e3f)) {
         if (this->puissance_dbm_ != 10) radio().reglerPuissance(this->puissance_dbm_);
@@ -118,26 +120,27 @@ void Radiateurs::demarrer() {
         this->on_packet(pk, foff, rssi, lqi);
     });
     this->set_result_("en écoute, aucun test lancé");
-    this->routes_();
-    socle::mqtt().quandConnecte([this]() { this->ha_relire_ = true; });
-    socle::noyau().avantRedemarrage([this]() {
+    if (!production) this->routes_();
+    socle::mqtt().quandConnecte([this]() { this->ha_connecte_(); });
+    socle::noyau().avantRedemarrage([this, production]() {
         this->ecrire_reglages_();
-        this->save_history_now();
+        if (!production) this->save_history_now();
         if (this->energy_dirty_) this->energy_pref_.save(&this->energy_);
     });
     // Étapes de la boucle : les trames reçues à chaque tour, le reste quatre fois par seconde.
     socle::etape("radio", [this]() { this->boucle(); });
     socle::etape(
         "chauffage",
-        [this]() {
+        [this, production]() {
             this->test_tick_();
             this->cmd_tick_();
             this->keepalive_tick_();
-            this->sample_tick_();
+            if (!production) this->sample_tick_();
             this->pairing_tick_();
             this->energy_tick_();
             this->programme_tick_();
             this->fenetres_tick_();
+            this->alertes_tick_();
             this->ha_tick_();
             if (this->hist_dirty_ && millis() - this->last_hist_save_ms_ >= HIST_SAVE_MS) this->save_history_now();
             this->ecrire_reglages_();
@@ -1018,6 +1021,30 @@ RoomAlert Radiateurs::alert_of_(size_t i, uint32_t now) {
                    heard ? this->shown_c_(i, rx->second.room_c) : 0, this->settings_.cold_c10 / 10.0f, now, SILENT_MS);
     a.lost = i < 12 && heard && !a.silent && this->link_[i].lost();
     return a;
+}
+
+// Alertes d'une pièce au journal (et donc dans « Dernière alerte » de Home Assistant), une fois à leur apparition.
+void Radiateurs::alertes_tick_() {
+    uint32_t now = millis();
+    if (now - this->alertes_ms_ < 5000) return;
+    this->alertes_ms_ = now;
+    std::lock_guard<std::recursive_mutex> lock(this->mu_);
+    const auto& devs = this->registry_.devices();
+    for (size_t i = 0; i < this->rooms_.n; i++) {
+        const RoomCfg& r = this->rooms_.rooms[i];
+        std::string nom(r.name, strnlen(r.name, NAME_LEN));
+        RoomAlert al = this->alert_of_(i, now);
+        auto rx = devs.find(r.rx_id);
+        float c = rx != devs.end() && rx->second.has_room ? this->shown_c_(i, rx->second.room_c) : NAN;
+        PieceAlertes& vu = this->alertes_[i];
+        if (al.cold && !vu.froid) socle::noyau().journal('W', "%s : température basse (%.1f °C)", nom.c_str(), c);
+        if (al.silent && !vu.muet) socle::noyau().journal('W', "%s : plus de nouvelles du radiateur", nom.c_str());
+        if (al.lost && !vu.perdu) socle::noyau().journal('W', "%s : le radiateur n'entend plus le module", nom.c_str());
+        // Froid : prêt à alerter de nouveau 0,5 °C au-dessus du seuil, pas à chaque dixième de degré.
+        vu.froid = al.cold || (vu.froid && !(c >= this->settings_.cold_c10 / 10.0f + 0.5f));
+        vu.muet = al.silent;
+        vu.perdu = al.lost;
+    }
 }
 
 void Radiateurs::set_cold_threshold(float c) {

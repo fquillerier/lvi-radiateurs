@@ -1,5 +1,17 @@
 # Versions
 
+## 2.12.0 — Accueil dans Home Assistant et mode production
+
+- **Tableau de bord Home Assistant** : le module envoie tout ce que montre son Accueil (programme, horaires, puissance, âge des mesures, limites). La carte « chauffage-carte.js », fabriquée à partir de la même page, l'affiche avec les mêmes commandes et toutes les pièces, y compris celles ajoutées plus tard. Nouveau bouton « Interroger » par pièce.
+- **Mode production** (Plus › Home Assistant, ou l'interrupteur dans Home Assistant) : le module redémarre et ne garde que Home Assistant, le Wi-Fi, la mise à jour et le téléchargement du journal. Radio, programme, hors gel, énergie, fenêtre et alertes continuent, même sans internet.
+- **S'arrêtent dans ce mode** : Accueil, historique, réglages du module et espion. Les relevés enregistrés sont conservés et reviennent en quittant le mode. Le journal ne garde que les erreurs et avertissements, 40 lignes au lieu de 120.
+- **Retour automatique** au mode complet après un plantage, ou si Home Assistant est désactivé.
+- **« Dernière alerte »** dans « Chauffage maison » : chaque erreur ou avertissement du module, avec le nom de la pièce s'il y a lieu. Une alerte survenue pendant une coupure part à la reconnexion, sauf si le module a redémarré entre-temps.
+- **Journal** : température basse, radiateur sans nouvelles et radiateur qui n'entend plus le module y sont écrits. Le fichier exporté commence par la mémoire libre.
+- **Reconnexion** : la description des pièces n'est plus renvoyée si rien n'a changé.
+- **Mémoire en mode production** : 20 à 25 Ko libérés d'après le calcul, et réserve du Wi-Fi limitée à une trentaine de Ko.
+- **À savoir** : essayé sur ordinateur, pas encore sur un vrai module. Les gains de mémoire et la tenue du Wi-Fi restent à mesurer, 6 h en mode production avant de déplacer le module.
+
 ## 2.11.1 — historique de nouveau enregistré avec Home Assistant
 
 - **Historique** (socle 0.36.1) : avec Home Assistant actif au démarrage, le module fermait par erreur le fichier de l'historique. Les relevés n'étaient plus enregistrés, et les anciens n'étaient plus affichés. Les relevés déjà enregistrés sont conservés.

@@ -114,6 +114,7 @@ class Radiateurs {
     template <class J>
     void json_piece_(J& j, size_t i, uint32_t now);
     void sample_tick_();
+    void alertes_tick_();
     void pairing_tick_();
     void finish_pairing_(bool confirmed);
     void after_pairing_(uint32_t rx);
@@ -131,6 +132,8 @@ class Radiateurs {
     // Web, Home Assistant, énergie (fichiers à part).
     void routes_();
     void ha_tick_();
+    void ha_connecte_();
+    void ha_alertes_();
     void ha_decouverte_(size_t etape);  // 0..MAX_ROOMS-1 : une pièce ; MAX_ROOMS : maison et module
     void ha_commande_(size_t room, const std::string& quoi, const std::string& valeur);
     void energy_tick_();
@@ -306,11 +309,23 @@ class Radiateurs {
     bool energy_dirty_{false};
     uint32_t energy_saved_ms_{0};
 
+    // Alertes déjà écrites au journal, par pièce.
+    struct PieceAlertes {
+        bool froid, muet, perdu;
+    };
+    PieceAlertes alertes_[MAX_ROOMS]{};
+    uint32_t alertes_ms_{0};
+
     // Home Assistant
     bool ha_relire_{true};
     static const size_t HA_ETAPE_FINIE = 0xFFFF;
     size_t ha_etape_{HA_ETAPE_FINIE};
     uint32_t ha_min_ko_{0};  // plus bas de mémoire avant l'envoi de la découverte
+    // Réglages MQTT (Mqtt::reglages) pour lesquels toute la découverte est partie : Home Assistant la garde, elle
+    // n'est pas renvoyée à chaque reconnexion.
+    static const uint32_t HA_A_DECRIRE = 0xFFFFFFFF;
+    uint32_t ha_decrit_{HA_A_DECRIRE};
+    uint32_t ha_alerte_{0};  // dernière ligne du journal vue pour « Dernière alerte »
     uint32_t ha_etats_ms_{0};
     uint32_t ha_vu_ms_[MAX_ROOMS]{}, ha_vu_[MAX_ROOMS]{};  // dernier rapport : millis, et heure (epoch, 0 : inconnue)
 };

@@ -400,6 +400,7 @@ function agoTxt(ms){const s=Math.max(0,Math.round((Date.now()-at(ms))/1000));ret
 const demander=SOCLE.demander;
 async function act(q,okMsg){try{const r=await api("/api/action?"+q,{method:"POST"});if(r.ok===false){toast(r.error||"refusé");return false}if(okMsg)toast(okMsg);setTimeout(tick,350);return true}catch(e){toast("Module injoignable");return false}}
 async function tick(){
+  if(SOCLE.enProduction)return;
   if(document.hidden&&!SOCLE.demo)return;// page cachée : pas d'interrogation du module
   // One at a time: two ticks at once would fetch the same frames twice.
   if(S.ticking)return;S.ticking=true;
@@ -820,6 +821,8 @@ const D={t0:Date.now(),seq:0,frames:[],tx:true,preset:0,crc:true,result:"",e:"",
   rooms:[{name:"Salon",watts:1500,rx:"D0E06571"},{name:"Chambre 2",watts:750,rx:"F12207B4"},{name:"Bureau",watts:1000,rx:"F1300009"}]};
 function dms(){return Date.now()-D.t0+3600000*30}
 function dpush(r,f,h,d,e){D.seq++;D.frames.push({n:D.seq,ms:dms(),r,f,h,d,e})}
+SOCLE.production={texte:"Les radiateurs se règlent dans Home Assistant. Le programme continue dans le module, même sans internet.",
+  continue:["Radio, programme et hors gel","Énergie, fenêtre ouverte et alertes"],arrete:["Accueil, Historique et réglages du module","Courbes et espion radio"]};
 SOCLE.demoAppareil=(p,q0,opt)=>p.startsWith("/api/")&&["/api/etat","/api/trames","/api/historique","/api/action"].includes(p)?demo(p+(q0&&q0.toString()?"?"+q0.toString():"")):null;
 function demo(path){
   if(path.startsWith("/api/action")){const q=new URLSearchParams(path.split("?")[1]);

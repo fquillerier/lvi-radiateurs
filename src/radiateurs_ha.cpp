@@ -3,6 +3,7 @@
 #include <LittleFS.h>
 #include <Socle.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <ctime>
@@ -161,6 +162,16 @@ void Radiateurs::ha_decouverte_(size_t etape) {
                  "{\"name\":\"Annuler l'arrivée\",\"uniq_id\":" + q(std::string(nom) + "_arrivee_annuler") +
                      ",\"cmd_t\":" + arrivee + ",\"pl_prs\":\"0\",\"ic\":\"mdi:calendar-remove\"" + dispo +
                      ",\"dev\":" + dev + "}");
+    // Dernière alerte, d'une pièce ou du module. Sans sujet de disponibilité : lisible module déconnecté.
+    std::string alerte = q(m.sujet("alerte")), prod = m.sujet("production");
+    m.decouverte("sensor", "alerte",
+                 "{\"name\":\"Dernière alerte\",\"uniq_id\":" + q(std::string(nom) + "_alerte") +
+                     ",\"stat_t\":" + alerte + ",\"val_tpl\":\"{{ value_json.texte }}\",\"json_attr_t\":" + alerte +
+                     ",\"ic\":\"mdi:alert-circle-outline\",\"dev\":" + dev + "}");
+    m.decouverte("switch", "production",
+                 "{\"name\":\"Mode production\",\"uniq_id\":" + q(std::string(nom) + "_production") +
+                     ",\"stat_t\":" + q(prod) + ",\"cmd_t\":" + q(prod + "/set") +
+                     ",\"ent_cat\":\"config\",\"ic\":\"mdi:memory\"" + dispo + ",\"dev\":" + dev + "}");
     // Module : signal Wi-Fi et mise à jour (comme la version ESPHome).
     m.decouverte("sensor", "wifi",
                  "{\"name\":\"Signal Wi-Fi\",\"uniq_id\":" + q(std::string(nom) + "_wifi") +
@@ -202,8 +213,34 @@ void Radiateurs::ha_commande_(size_t i, const std::string& quoi, const std::stri
     } else if (quoi == "interroger") {
         err = this->room_poll(i);
     }
-    if (!err.empty()) JOURNAL_R(TAG, "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
+    if (!err.empty()) socle::noyau().journal('W', "Home Assistant, pièce %u : %s", (unsigned)i + 1, err.c_str());
     this->counts_dirty_ = true;
+}
+
+// Reconnexion : Home Assistant a gardé la description des pièces, seuls les états repartent. Elle est renvoyée si son
+// envoi avait été interrompu ou si les réglages ont changé (ce n'est peut-être plus le même serveur).
+void Radiateurs::ha_connecte_() {
+    if (this->ha_decrit_ != socle::mqtt().reglages()) this->ha_relire_ = true;
+    this->ha_etats_ms_ = 0;
+}
+
+// « Dernière alerte » : les erreurs et avertissements du journal depuis le démarrage, une ligne par appel, dans
+// l'ordre. Ceux d'une coupure partent donc à la reconnexion.
+void Radiateurs::ha_alertes_() {
+    socle::Noyau& n = socle::noyau();
+    std::string message;
+    n.verrouJournal(true);
+    const socle::Journal& j = n.journalBrut();
+    if (j.dernier() > socle::JOURNAL_LIGNES)  // la numérotation continue d'un démarrage à l'autre
+        this->ha_alerte_ = std::max<uint32_t>(this->ha_alerte_, j.dernier() - socle::JOURNAL_LIGNES);
+    while (this->ha_alerte_ < j.dernier() && message.empty()) {
+        const socle::LigneJournal* l = j.ligne(++this->ha_alerte_);
+        if (!l || l->demarrage != n.numeroDemarrage() || (l->type != 'E' && l->type != 'W')) continue;
+        message = "{\"texte\":" + q(l->texte) + ",\"quand\":" + date_ha(l->epoch) + ",\"niveau\":\"" +
+                  (l->type == 'E' ? "erreur" : "avertissement") + "\"}";
+    }
+    n.verrouJournal(false);
+    if (!message.empty() && !socle::mqtt().publier(socle::mqtt().sujet("alerte"), message, true)) this->ha_alerte_--;
 }
 
 void Radiateurs::ha_tick_() {
@@ -212,6 +249,7 @@ void Radiateurs::ha_tick_() {
     uint32_t now = millis();
     if (this->ha_relire_) {
         this->ha_relire_ = false;
+        this->ha_decrit_ = HA_A_DECRIRE;
         this->ha_min_ko_ = esp_get_minimum_free_heap_size() / 1024;
         this->ha_etape_ = 0;
         static bool abonne = false;
@@ -229,7 +267,7 @@ void Radiateurs::ha_tick_() {
                 for (uint8_t k = 0; k <= PROG_ARRET; k++)
                     if (msg == PROGRAMMES[k]) {
                         std::string e = this->set_programme(k);
-                        if (!e.empty()) JOURNAL_R(TAG, "Home Assistant, maison : %s", e.c_str());
+                        if (!e.empty()) socle::noyau().journal('W', "Home Assistant, maison : %s", e.c_str());
                     }
                 this->counts_dirty_ = true;
             });
@@ -237,8 +275,11 @@ void Radiateurs::ha_tick_() {
                 char* fin = nullptr;
                 uint32_t epoch = (uint32_t)strtoul(msg.c_str(), &fin, 10);
                 std::string e = msg.empty() || *fin ? "date illisible" : this->set_arrivee(epoch);
-                if (!e.empty()) JOURNAL_R(TAG, "Home Assistant, arrivée : %s", e.c_str());
+                if (!e.empty()) socle::noyau().journal('W', "Home Assistant, arrivée : %s", e.c_str());
                 this->counts_dirty_ = true;
+            });
+            m.abonner(m.sujet("production/set"), [](const std::string&, const std::string& msg) {
+                socle::activerProduction(msg == "ON", "Home Assistant");
             });
             // Le module ne vérifie plus seul les versions (socle 0.20) : redémarrage, puis lecture de la dernière
             // version publiée et installation si elle est plus récente.
@@ -263,6 +304,8 @@ void Radiateurs::ha_tick_() {
         }
         return;
     }
+    if (this->ha_decrit_ == HA_A_DECRIRE && m.fileVide()) this->ha_decrit_ = m.reglages();
+    this->ha_alertes_();
     // États : toutes les minutes, et 2 s après une nouvelle (rapport reçu, ordre envoyé).
     bool vite = this->counts_dirty_ && now - this->ha_etats_ms_ >= 2000;
     if (!vite && this->ha_etats_ms_ != 0 && now - this->ha_etats_ms_ < MQTT_STATE_MS) return;
@@ -339,6 +382,7 @@ void Radiateurs::ha_tick_() {
                   ",\"arrivee\":" + date_ha(this->maison2_.arrivee) + ",\"moment\":\"" + moment + "\",\"app\":{" + app +
                   ",\"meteo\":" + socle::meteo().jsonEtat() + "}}",
               true);
+    m.publier(m.sujet("production"), socle::noyau().productionReglee() ? "ON" : "OFF", true);
     m.publier(m.sujet("wifi"), std::to_string(socle::reseau().rssi()), false);
     std::string maj = socle::maj().jsonEtat();
     std::string der = socle::jsonLireTexte(maj, nullptr, "derniere");

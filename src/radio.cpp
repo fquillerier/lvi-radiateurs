@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <RadioLib.h>
 #include <SPI.h>
+#include <Socle.h>
 
 namespace lvi {
 
@@ -70,7 +71,7 @@ bool Radio::demarrer(float freqHz, float debitBd, float ecartHz, float filtreHz)
     ok_ = true;
     erreur_[0] = 0;
     // Priorité au-dessus de la boucle, sur le même cœur : elle passe devant le serveur web.
-    xTaskCreatePinnedToCore(tache, "radio", 4096, this, 3, &g_tache, 1);
+    xTaskCreatePinnedToCore(tache, "radio", socle::noyau().production() ? 3072 : 4096, this, 3, &g_tache, 1);
     g_puce.setPacketReceivedAction(surPaquet);
     {
         Verrou v;

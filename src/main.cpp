@@ -10,7 +10,7 @@
 // Une seule version (depuis la 1.4.4).
 
 static const socle::Identite ID = {"lvi",       "Chauffage maison", LVI_VERSION, "fquillerier/lvi-radiateurs",
-                                   "LVI-Setup", LVI_CLE_PUBLIQUE};
+                                   "LVI-Setup", LVI_CLE_PUBLIQUE,   nullptr,     true};  // peut tourner sans ses pages
 
 void setup() {
     socle::demarrer(ID, "1.0.0", WEBUI_GZ, sizeof(WEBUI_GZ));
