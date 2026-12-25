@@ -373,6 +373,11 @@ void Radiateurs::ha_tick_() {
     m.publier(m.sujet("maison"), PROGRAMMES[this->maison_.prog <= PROG_ARRET ? this->maison_.prog : 0], true);
     Texte app;
     this->json_maison_(app);
+    // Heure de démarrage : calculée une fois, dès que l'heure est connue. 0 avant.
+    static uint32_t demarre = 0;
+    uint32_t maintenant = socle::noyau().epoch();
+    if (!demarre && maintenant) demarre = maintenant - socle::noyau().secondesDepuisDemarrage();
+    app += ",\"demarre\":" + std::to_string(demarre);
     uint8_t voulu = this->programme_voulu_();
     const char* moment = this->maison_.prog == PROG_AUCUN ? "Aucun programme"
                          : voulu == 0x01                  ? "Arrêt"

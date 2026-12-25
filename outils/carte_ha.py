@@ -8,6 +8,8 @@ import json, os, sys
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSS = """header,#tabs,#she{display:none!important}
 #main{padding-top:14px;padding-bottom:20px}
+#version{padding:0 6px 4px 38px;font-size:13px}
+#version b{color:var(--text);font-weight:600}
 """
 
 def lire(chemin):

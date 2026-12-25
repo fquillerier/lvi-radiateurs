@@ -15,10 +15,26 @@ show = v => {
   if (v === "home" || v === "room") ouvrirVue(v);
   else if (v === "hist") CARTE.historique(S.hroom);
 };
-// L'en-tête est celui de Home Assistant : restent la météo et le bandeau de déconnexion.
+// Sous la météo : version et heure de démarrage du module.
+const ligneModule = document.createElement("section");
+ligneModule.className = "wxcard";
+ligneModule.id = "version";
+$("wx").after(ligneModule);
+function jourHeure(d) {
+  const hier = new Date();
+  hier.setDate(hier.getDate() - 1);
+  const jour = d.toDateString() === new Date().toDateString() ? "aujourd'hui" : d.toDateString() === hier.toDateString() ? "hier" : "le " + d.toLocaleDateString("fr-FR", {day: "numeric", month: "short"});
+  return jour + " à " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function afficherVersion(hors) {
+  const {version, demarre} = CARTE.module(), quand = demarre ? jourHeure(new Date(demarre * 1000)) : "";
+  ligneModule.innerHTML = "<span>Module" + (version ? " version <b>" + esc(version) + "</b>" : "") + " · " + (!quand ? "heure de démarrage inconnue" : hors ? "dernier démarrage connu : " + quand : "démarré " + quand) + "</span>";
+}
+// L'en-tête est celui de Home Assistant : restent la météo, la version et le bandeau de déconnexion.
 afficherModule = () => {
   if (SOCLE.module) afficherMeteo(SOCLE.module.meteo);
   const hors = CARTE.horsDepuis(), d = new Date(hors);
+  afficherVersion(hors);
   SOCLE.injoignable = !!hors;
   SOCLE.vuesCommande.forEach(v => $("v-" + v).classList.toggle("fige", !!hors));
   $("horsLigne").classList.toggle("show", !!hors);

@@ -95,6 +95,12 @@ class ChauffageCarte extends HTMLElement {
     return s && s.state === "unavailable" ? Date.parse(s.last_changed) : 0;
   }
 
+  // Version connue de Home Assistant, et heure de démarrage envoyée par le module à partir de la 2.12.2 (secondes).
+  module() {
+    const {states, entities, devices} = this._hass, {maison} = this.lien;
+    return {version: (devices[entities[maison].device_id] || {}).sw_version, demarre: states[maison].attributes.app.demarre};
+  }
+
   // Même forme que /api/etat du module. Déconnecté : l'âge des mesures reste celui du moment de la coupure.
   etat() {
     if (!this.lien) throw new Error("module introuvable");

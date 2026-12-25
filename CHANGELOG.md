@@ -1,5 +1,10 @@
 # Versions
 
+## 2.12.2 — version et heure de démarrage dans Home Assistant
+
+- **Tableau de bord Home Assistant** : sous la météo, la version du module et son heure de démarrage. Demande aussi la nouvelle carte « chauffage-carte.js ».
+- **Mémoire affichée** (page Module et tête du fichier du journal) : seule la mémoire utilisable est comptée, comme dans la ligne « Mémoire au plus bas ». Les valeurs baissent d'environ 41 Ko, sans que le module en ait moins.
+
 ## 2.12.1 — signe de vie en mode production
 
 - **Mode production, journal** : la ligne de démarrage (version, cause, mode production) est toujours gardée. Le journal n'est plus jamais vide.
