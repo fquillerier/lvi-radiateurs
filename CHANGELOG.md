@@ -1,5 +1,10 @@
 # Versions
 
+## 2.13.1 — seulement les vrais avertissements
+
+- **Journal et « Dernière alerte »** : « Mémoire au plus bas » n'est écrit que sous 30 Ko. Au-dessus, la valeur se lit en tête du fichier du journal.
+- **Démarrage** : plus d'avertissement « heure inconnue » pendant que l'heure arrive. Il reste écrit si elle manque encore 2 minutes après la connexion au Wi-Fi.
+
 ## 2.13.0 — fonctions communes avec le spa
 
 - **Pièce supprimée** : la détection de fenêtre, la vitesse de chauffe apprise, l'aération en cours et les alertes suivent maintenant les pièces suivantes. Avant, elles pouvaient se retrouver sur la mauvaise pièce, et une aération en cours laisser une pièce en hors gel.
