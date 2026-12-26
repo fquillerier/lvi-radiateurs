@@ -7,7 +7,7 @@ api = async (chemin) => {
   if (route === "/api/etat") return CARTE.etat();
   if (route === "/api/historique") return CARTE.historique(+new URLSearchParams(q).get("heures"));
   if (route === "/api/trames") return {now: 0, last: 0, lost: false, frames: []};
-  if (route === "/api/module") return {version: "ha", titre: "Chauffage", auth: true, connecte: true, meteo: CARTE.etat().meteo};
+  if (route === "/api/module") return {version: "ha", titre: "Meschers", auth: true, connecte: true, meteo: CARTE.etat().meteo};
   throw new Error("absent de Home Assistant : " + route);
 };
 // Les pages de Plus règlent le module : elles restent dans l'application.
